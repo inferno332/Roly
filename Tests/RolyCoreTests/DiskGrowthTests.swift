@@ -33,7 +33,14 @@ import Testing
         let growth = history["/f"]?.growth(total: 130, sizes: ["/f/a": 90, "/f/b": 40, "/f/new": 5])
         #expect(growth?.since == start)
         #expect(growth?.totalChange == 30)
-        #expect(growth?.changes == ["/f/a": 30])
+        #expect(growth?.changes == ["/f/a": 30, "/f/new": 5])
+    }
+
+    @Test func namesANewFolderThatTookTheSpace() {
+        var history = ScanHistory()
+        history.record("/f", total: 10 * ScanGrowth.notable, sizes: ["/f/a": 10 * ScanGrowth.notable], now: start)
+        let growth = history["/f"]?.growth(total: 61 * ScanGrowth.notable, sizes: ["/f/a": 11 * ScanGrowth.notable, "/f/new": 50 * ScanGrowth.notable])
+        #expect(growth?.largestGrowers().map(\.path) == ["/f/new", "/f/a"])
     }
 
     @Test func namesTheGrowersOnlyAfterAGigabyte() {

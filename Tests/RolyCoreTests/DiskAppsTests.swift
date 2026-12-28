@@ -278,4 +278,17 @@ private func app(_ name: String, id: String = "org.example.app", used: Date? = n
         defer { chmod(folder.path, 0o755) }
         #expect(AppBlocker.check(plain) == .notWritable)
     }
+
+    /// macOS refuses to move a folder that the user cannot write to, as with apps from the App Store.
+    @Test func reportsAnAppThatIsItselfUnwritable() throws {
+        let sandbox = try Sandbox()
+        let app = try sandbox.file("Own.app/Contents/Info.plist").deletingLastPathComponent().deletingLastPathComponent()
+        #expect(AppBlocker.check(app) == nil)
+        let link = app.deletingLastPathComponent().appending(path: "Link.app")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: app)
+        chmod(app.path, 0o555)
+        defer { chmod(app.path, 0o755) }
+        #expect(AppBlocker.check(app) == .notWritable)
+        #expect(AppBlocker.check(link) == nil)
+    }
 }

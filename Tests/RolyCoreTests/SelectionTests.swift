@@ -177,8 +177,18 @@ struct SelectionTests {
     @Test func notifiesOncePerEpisode() {
         var alert = DiskAlert(hasNotified: false)
         // Roomy, low, still low, between the limits and the margin, low again, roomy, low again.
-        let told = [100, 20, 15, 32, 20, 40, 20].map { alert.shouldNotify(disk(freeGB: $0)) }
+        let told = [100, 20, 15, 28, 20, 40, 20].map { alert.shouldNotify(disk(freeGB: $0)) }
         #expect(told == [false, true, false, false, false, false, true])
+    }
+
+    /// Small and very large disks, each with free space that is plenty for its size.
+    @Test(arguments: [(128, 20), (1000, 60), (4000, 60)])
+    func warnsAgainAfterRecovering(total: Int64, roomy: Int64) {
+        var alert = DiskAlert(hasNotified: false)
+        let told = [5, roomy, 5].map { free in
+            alert.shouldNotify(.init(used: (total - free) * Self.gigabyte, total: total * Self.gigabyte))
+        }
+        #expect(told == [true, false, true])
     }
 
     @Test func aRestartRemembersTheWarning() {

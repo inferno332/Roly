@@ -22,8 +22,25 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// False when the window is too narrow for the right-hand studio stage, so slide toggle buttons hide automatically.
+    /// False when the window is too narrow for a stage beside the page, or the art is hidden. Pages then show
+    /// their wide table, and the slide button hides. An expanded table can hide the stage while there is room for it.
     @Entry var cottonStageAvailable: Bool = true
+}
+
+private struct StageRoom: ViewModifier {
+    @State private var hasRoom = true
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.cottonStageAvailable, hasRoom && !hidesArtwork)
+            .onGeometryChange(for: Bool.self) { CottonSheetMode.hasRoomForStage(in: $0.size.width) } action: { hasRoom = $0 }
+    }
+}
+
+extension View {
+    /// Tells the pages inside whether a stage fits beside them.
+    func measuresStageRoom() -> some View { modifier(StageRoom()) }
 }
 
 /// Controls how far the left cotton paper sheet extends across the window:
@@ -32,6 +49,9 @@ extension EnvironmentValues {
 enum CottonSheetMode: String, CaseIterable {
     case split
     case expandedTable
+
+    /// Whether a stage fits beside the narrow table. The wide one leaves room for it only in a larger window.
+    static func hasRoomForStage(in width: CGFloat) -> Bool { split.layout(for: width).showsStage }
 
     /// Computes the left UI sheet width and whether the trailing studio stage is shown for window width `W`.
     func layout(for width: CGFloat) -> (leftWidth: CGFloat, showsStage: Bool) {
@@ -100,7 +120,6 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
                 }
 
                 sheetContent
-                    .environment(\.cottonStageAvailable, showsStage)
                     .frame(width: leftW, height: H, alignment: .topLeading)
                     .clipped()
             }
@@ -118,7 +137,6 @@ struct CottonSheetSlideButton: View {
     /// The stage holds a map of the list, not a scene.
     var showsMap = false
     @Environment(\.cottonStageAvailable) private var isStageAvailable
-    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
 
     private var commandTitle: String {
         isTableExpanded ? (showsMap ? String(localized: "Show Larger Map") : String(localized: "Show Studio Scene")) : String(localized: "Expand Table")
@@ -140,9 +158,6 @@ struct CottonSheetSlideButton: View {
                     : String(localized: "Use a wider multi-column table (⌘\\)")
             )
             .focusedSceneValue(\.toggleScene, PageCommand(title: commandTitle, isEnabled: true, run: toggle))
-        } else if hidesArtwork, !isTableExpanded {
-            // Without the art there is room for every column and control.
-            Color.clear.frame(width: 0, height: 0).onAppear { isTableExpanded = true }
         }
     }
 

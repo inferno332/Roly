@@ -10,6 +10,10 @@ struct MaintenanceView: View {
     let startup: StartupModel
     @Binding var page: Page
     @AppStorage("systemTableExpanded") private var isTableExpanded = false
+    @Environment(\.cottonStageAvailable) private var hasStage
+
+    /// Without a stage beside it the table has room for every column and control.
+    private var showsWideTable: Bool { isTableExpanded || !hasStage }
 
     var body: some View {
         let muted = Surface.muted(scheme)
@@ -21,7 +25,7 @@ struct MaintenanceView: View {
                     SystemSubPicker(page: $page)
                 } trailing: {
                     HStack(spacing: 8) {
-                        if isTableExpanded {
+                        if showsWideTable {
                             Text(String(localized: "Run only when you have the problem"))
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(muted)

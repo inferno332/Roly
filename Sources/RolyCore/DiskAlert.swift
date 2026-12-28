@@ -29,7 +29,9 @@ public struct DiskAlert: Sendable {
         return true
     }
 
+    /// The two limits of `isAlmostFull` with a margin. As there, passing one of them is enough:
+    /// a small disk never has 35 GB to spare, and 12% of a large one is far more than it needs.
     private static func hasRecovered(_ disk: LiveMetrics.Usage) -> Bool {
-        disk.total > 0 && Double(disk.free) / Double(disk.total) > 0.12 && disk.free > 35_000_000_000
+        disk.total > 0 && (Double(disk.free) / Double(disk.total) > 0.12 || disk.free > 35_000_000_000)
     }
 }

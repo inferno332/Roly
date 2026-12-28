@@ -8,7 +8,8 @@ public struct ScanGrowth: Equatable, Sendable {
     /// Nil when the baseline is from before dates were kept.
     public let since: Date?
     public let totalChange: Int64?
-    /// Size change per path. Paths that did not change are left out.
+    /// Size change per path. A path that is new since the baseline grew by all of its size.
+    /// Paths that did not change are left out.
     public let changes: [String: Int64]
 
     /// The folders that grew most, only when the whole folder grew by a lot.
@@ -29,7 +30,8 @@ public struct ScanHistory: Codable, Equatable, Sendable {
 
         public func growth(total newTotal: Int64, sizes new: [String: Int64]) -> ScanGrowth {
             let changes = new.reduce(into: [String: Int64]()) { changes, item in
-                if let before = sizes[item.key], before != item.value { changes[item.key] = item.value - before }
+                let change = item.value - (sizes[item.key] ?? 0)
+                if change != 0 { changes[item.key] = change }
             }
             return ScanGrowth(since: date, totalChange: total.map { newTotal - $0 }, changes: changes)
         }

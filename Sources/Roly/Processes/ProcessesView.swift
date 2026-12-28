@@ -12,10 +12,14 @@ struct ProcessesView: View {
     @State private var revealed: ProcessGroup.ID?
     @AppStorage("processesGrouped") private var isGrouped = true
     @AppStorage("processesTableExpanded") private var isTableExpanded = true
+    @Environment(\.cottonStageAvailable) private var hasStage
     @AppStorage("processSortKey") private var sortKey = ProcessSort.Key.memory
     @AppStorage("processSortAscending") private var sortAscending = false
     @State private var focus = MapFocus()
     @Environment(\.colorScheme) private var scheme
+
+    /// Without a stage beside it the table has room for every column and control.
+    private var showsWideTable: Bool { isTableExpanded || !hasStage }
 
     var body: some View {
         SlidingCottonSheet(mode: isTableExpanded ? .expandedTable : .split, keepsStage: true) {
@@ -31,9 +35,9 @@ struct ProcessesView: View {
                         LedgerSearchField(
                             text: $search,
                             prompt: String(localized: "Search name, PID, or :port"),
-                            width: isTableExpanded ? 196 : 156
+                            width: showsWideTable ? 196 : 156
                         )
-                        if isTableExpanded {
+                        if showsWideTable {
                             LedgerSegmentedControl(
                                 selection: $isGrouped,
                                 options: [
@@ -60,7 +64,7 @@ struct ProcessesView: View {
                     isGrouped: isGrouped,
                     revealed: $revealed,
                     focus: focus,
-                    compactColumns: !isTableExpanded
+                    compactColumns: !showsWideTable
                 )
             }
         } wideStage: {
@@ -72,7 +76,7 @@ struct ProcessesView: View {
             }
         }
         .onChange(of: search) { _, q in
-            if !q.isEmpty && !isTableExpanded {
+            if !q.isEmpty && !showsWideTable {
                 withMotion(Motion.settle) { isTableExpanded = true }
             }
         }

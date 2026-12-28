@@ -7835,6 +7835,16 @@
         }
       }
     },
+    "Roly may not be able to move these apps: %@. Select one at a time to see why.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly có thể không chuyển được các ứng dụng này: %@. Chọn từng ứng dụng để xem lý do."
+          }
+        }
+      }
+    },
     "Roly needs your administrator password to update an app.": {
       "localizations": {
         "vi": {
@@ -9345,16 +9355,6 @@
         }
       }
     },
-    "The folder holding this app is read-only, so moving it may fail. Finder can ask for your password.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thư mục chứa ứng dụng này ở chế độ chỉ đọc nên việc chuyển có thể thất bại. Finder có thể hỏi mật khẩu của bạn."
-          }
-        }
-      }
-    },
     "The item is protected": {
       "localizations": {
         "vi": {
@@ -9581,6 +9581,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ứng dụng này bị khóa. Hãy mở khóa trong Finder bằng Lấy thông tin, rồi thử lại."
+          }
+        }
+      }
+    },
+    "This app or its folder is read-only, so moving it may fail. Finder can ask for your password.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng này hoặc thư mục chứa nó ở chế độ chỉ đọc nên việc chuyển có thể thất bại. Finder có thể hỏi mật khẩu của bạn."
           }
         }
       }

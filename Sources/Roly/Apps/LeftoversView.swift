@@ -23,7 +23,8 @@ struct LeftoversView: View {
 
         return GeometryReader { geo in
             let W = max(1, geo.size.width)
-            let showsSideStage = !hidesArtwork && (isTableExpanded ? W >= 760 : W >= 680)
+            let hasRoom = !hidesArtwork && W >= 680
+            let showsSideStage = hasRoom && (!isTableExpanded || W >= 760)
             let artW: CGFloat = isTableExpanded
                 ? min(260, max(200, floor(W * 0.24)))
                 : min(440, max(300, floor(W * 0.44)))
@@ -49,14 +50,14 @@ struct LeftoversView: View {
                     .frame(width: W, height: geo.size.height)
 
                     selectedChecklistColumn(app: app, ink: ink, muted: muted)
-                        .environment(\.cottonStageAvailable, true)
+                        .environment(\.cottonStageAvailable, hasRoom)
                         .frame(width: leftW, height: geo.size.height)
                         .clipped()
                 }
                 .movement(Motion.settle, value: isTableExpanded)
             } else {
                 selectedChecklistColumn(app: app, ink: ink, muted: muted)
-                    .environment(\.cottonStageAvailable, false)
+                    .environment(\.cottonStageAvailable, hasRoom)
                     .frame(width: W, height: geo.size.height)
             }
         }

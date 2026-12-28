@@ -16,7 +16,8 @@ struct BatchUninstallView: View {
 
         GeometryReader { geo in
             let W = max(1, geo.size.width)
-            let showsSideStage = !hidesArtwork && (isTableExpanded ? W >= 760 : W >= 680)
+            let hasRoom = !hidesArtwork && W >= 680
+            let showsSideStage = hasRoom && (!isTableExpanded || W >= 760)
             let artW: CGFloat = isTableExpanded
                 ? min(260, max(200, floor(W * 0.24)))
                 : min(440, max(300, floor(W * 0.44)))
@@ -37,7 +38,7 @@ struct BatchUninstallView: View {
                     ScrollView {
                         batchChecklist(ink: ink, muted: muted)
                     }
-                    .environment(\.cottonStageAvailable, true)
+                    .environment(\.cottonStageAvailable, hasRoom)
                     .frame(width: leftW, height: geo.size.height)
                     .clipped()
                 }
@@ -46,7 +47,7 @@ struct BatchUninstallView: View {
                 ScrollView {
                     batchChecklist(ink: ink, muted: muted)
                 }
-                .environment(\.cottonStageAvailable, false)
+                .environment(\.cottonStageAvailable, hasRoom)
                 .frame(width: W, height: geo.size.height)
             }
         }
@@ -70,6 +71,13 @@ struct BatchUninstallView: View {
                 Text("Only data named after each app is included. To choose other data, select one app at a time.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(muted)
+                if !model.blockedApps.isEmpty {
+                    Label("Roly may not be able to move these apps: \(model.blockedApps.map(\.displayName).formatted(.list(type: .and))). Select one at a time to see why.",
+                          systemImage: "lock.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Surface.warn(scheme))
+                        .padding(.top, 4)
+                }
                 if !model.plan.running.isEmpty {
                     Label("These apps are open and will be asked to quit first: \(model.plan.running.map(\.app.displayName).formatted(.list(type: .and))).",
                           systemImage: "play.circle.fill")

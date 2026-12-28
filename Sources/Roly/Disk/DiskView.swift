@@ -10,7 +10,6 @@ struct DiskView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
-    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     let model: DiskModel
     @AppStorage("diskLayout") private var layout = DiskLayout.list
     @State private var pending: DiskReport.Entry?
@@ -22,6 +21,10 @@ struct DiskView: View {
     @State private var kind: FileKind?
     @AppStorage("largeFilesByAge") private var groupsByAge = false
     @AppStorage("diskSheetExpanded") private var isTableExpanded = false
+    @Environment(\.cottonStageAvailable) private var hasStage
+
+    /// Without a stage beside it the table has room for every column and control.
+    private var showsWideTable: Bool { isTableExpanded || !hasStage }
 
     var body: some View {
         Group {
@@ -118,7 +121,7 @@ struct DiskView: View {
                 .background(Surface.card(scheme), in: navShape)
                 .overlay { navShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.42), lineWidth: 1) }
 
-                if isTableExpanded && !model.isScanning {
+                if showsWideTable && !model.isScanning {
                     LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)
                 }
             }
@@ -134,7 +137,7 @@ struct DiskView: View {
                 .accessibilityLabel("View as")
                 .help("List everything in this folder, or the largest files at any depth")
 
-                if isTableExpanded {
+                if showsWideTable {
                     Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
                         .ledgerButton()
                         .help("Choose another folder to scan (⌘O)")
@@ -177,7 +180,7 @@ struct DiskView: View {
         switch layout {
         case .list:
             // Without room beside the list the map has its place above it.
-            if hidesArtwork || isTableExpanded {
+            if showsWideTable {
                 map(report, showsRoly: false)
                     .frame(height: 240)
                     .padding(.horizontal, 20)
@@ -186,7 +189,7 @@ struct DiskView: View {
             let ranks = Dictionary(model.entries.enumerated().map { ($0.element.path, $0.offset) }) { first, _ in first }
             DiskEntryList(model: model, entries: model.entries, highlighted: hoveredPath, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
                 DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path],
-                        color: DiskPaperMap.color(of: entry, rank: ranks[entry.path] ?? 0, scheme), compact: !isTableExpanded) {
+                        color: DiskPaperMap.color(of: entry, rank: ranks[entry.path] ?? 0, scheme), compact: !showsWideTable) {
                     hoveredPath = nil
                     model.open(entry)
                 }
