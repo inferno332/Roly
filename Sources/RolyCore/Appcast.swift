@@ -3,17 +3,36 @@ import Foundation
 
 public enum Version {
     public static func isNewer(_ candidate: String, than current: String) -> Bool {
-        let new = numbers(candidate), old = numbers(current)
+        let (new, newStage) = parse(candidate), (old, oldStage) = parse(current)
         guard !new.isEmpty, !old.isEmpty else { return false }
         for index in 0..<max(new.count, old.count) {
             let a = index < new.count ? new[index] : 0, b = index < old.count ? old[index] : 0
             if a != b { return a > b }
         }
-        return false
+        return oldStage.lexicographicallyPrecedes(newStage)
     }
 
+    /// The numbers of a version, and how far it is on the way to its release: "5.0b3" is 5.0, beta 3.
+    private static func parse(_ text: String) -> (numbers: [Int], stage: [Int]) {
+        // Words count after a separator too. A single letter does not: "1.2-b3" is as often a build as a beta.
+        let words = /^[^0-9]*([0-9][0-9.]*?)[-._ ]?(?i:(alpha|beta|rc|preview|prerelease|pre|dev))(?![A-Za-z])[-._ ]?([0-9]*)/
+        let letters = /^[^0-9]*([0-9][0-9.]*?)([ab])([0-9]+)/
+        guard let found = text.prefixMatch(of: words)?.output ?? text.prefixMatch(of: letters)?.output else {
+            return (numbers(text), [released])
+        }
+        let stage = switch found.2.lowercased() {
+        case "a", "alpha": 1
+        case "b", "beta": 2
+        case "rc": 3
+        default: 0
+        }
+        return (numbers(String(found.1)), [stage, Int(found.3) ?? 0])
+    }
+
+    private static let released = 4
+
     private static func numbers(_ text: String) -> [Int] {
-        // "1.2.0-beta" compares as 1.2.0: a prerelease is never offered as newer.
+        // A build or a hash after the version says nothing about its age.
         text.prefix { $0 != "-" && $0 != "+" && $0 != " " }.split(separator: ".").map { Int($0.filter(\.isNumber)) ?? 0 }
     }
 }

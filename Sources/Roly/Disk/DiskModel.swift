@@ -186,13 +186,15 @@ final class DiskModel {
         result = outcome
         let failed = Set(outcome.failures.map(\.path))
         selection.remove(under: entries.map(\.path).filter { !failed.contains($0) })
-        removeFromView(outcome.moved)
+        removeFromView(outcome.moved, picked: entries)
     }
 
     /// The scans already made lose what moved, so nothing is scanned again and the list keeps its place.
-    private func removeFromView(_ moved: [TrashedItem]) {
+    private func removeFromView(_ moved: [TrashedItem], picked: [DiskReport.Entry]) {
         guard !moved.isEmpty else { return }
-        let items = moved.map { (path: $0.original.path, size: $0.size) }
+        // An item moves from its real place. In a folder scanned through a link the list has another path for it.
+        let listed = Dictionary(picked.map { (Self.place(of: $0.path), $0.path) }) { first, _ in first }
+        let items = moved.map { (path: listed[Self.place(of: $0.original.path)] ?? $0.original.path, size: $0.size) }
         scanned = scanned.compactMapValues { known in known.report.removing(items).map { ($0, known.growth) } }
         guard let folder = nav?.current.path else { return }
         if let updated = scanned[folder] {
@@ -202,5 +204,11 @@ final class DiskModel {
             before = nil
             scan()
         }
+    }
+
+    /// The path with the links in its folder resolved. The item itself is gone, and may have been a link.
+    private static func place(of path: String) -> String {
+        let url = URL(filePath: path)
+        return url.deletingLastPathComponent().resolvingSymlinksInPath().appending(path: url.lastPathComponent).path
     }
 }

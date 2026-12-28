@@ -15,7 +15,7 @@ struct RemovalFailures: View {
                     ForEach(RemovalFailure.Kind.allCases, id: \.self) { kind in
                         let group = failures.filter { $0.kind == kind }
                         if !group.isEmpty {
-                            header(kind, count: group.count)
+                            header(kind, of: group)
                             ForEach(group, content: FailureRow.init)
                         }
                     }
@@ -26,11 +26,12 @@ struct RemovalFailures: View {
         }
     }
 
-    private func header(_ kind: RemovalFailure.Kind, count: Int) -> some View {
+    private func header(_ kind: RemovalFailure.Kind, of group: [RemovalFailure]) -> some View {
         HStack {
-            Text("\(kind.title) (\(count))").font(.callout.weight(.medium))
+            Text("\(kind.title) (\(group.count))").font(.callout.weight(.medium))
             Spacer()
-            if kind == .permission {
+            // Full Disk Access does not help with what belongs to root.
+            if kind == .permission, group.contains(where: { AppBlocker.check(URL(filePath: $0.path)) != .rootOwned }) {
                 Link("Allow Full Disk Access…", destination: FullDiskAccess.settingsURL)
             }
         }

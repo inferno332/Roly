@@ -15,8 +15,12 @@ struct HistoryView: View {
     /// The move just clicked in the scene, until the list has scrolled to it.
     @State private var revealed: UUID?
     @AppStorage("historySheetExpanded") private var isTableExpanded = false
+    @Environment(\.cottonStageAvailable) private var hasStage
 
     private var days: [HistoryDay] { HistoryBatch.days(of: history.batches.filter { $0.matches(query) }) }
+
+    /// Without a stage beside it the table has room for every column and control.
+    private var showsWideTable: Bool { isTableExpanded || !hasStage }
 
     var body: some View {
         SlidingCottonSheet(mode: (!history.batches.isEmpty && isTableExpanded) ? .expandedTable : .split) {
@@ -28,9 +32,9 @@ struct HistoryView: View {
                 ) {
                     HStack(spacing: 6) {
                         if !history.batches.isEmpty {
-                            LedgerSearchField(text: $query, prompt: String(localized: "Search by path"), width: isTableExpanded ? 210 : 168)
+                            LedgerSearchField(text: $query, prompt: String(localized: "Search by path"), width: showsWideTable ? 210 : 168)
                         }
-                        if !history.emptied.isEmpty && isTableExpanded {
+                        if !history.emptied.isEmpty && showsWideTable {
                             Button("Clear Unavailable", systemImage: "text.badge.minus", action: history.forgetEmptied)
                                 .ledgerButton()
                                 .help("Remove entries whose files are no longer in the Trash")
@@ -83,7 +87,7 @@ struct HistoryView: View {
                     HStack {
                         Text("Items stay recoverable here until you empty the macOS Trash.")
                         Spacer()
-                        if !history.emptied.isEmpty && !isTableExpanded {
+                        if !history.emptied.isEmpty && !showsWideTable {
                             Button("Clear Unavailable", action: history.forgetEmptied)
                                 .ledgerGhostButton(compact: true)
                                 .help("Remove entries whose files are no longer in the Trash")

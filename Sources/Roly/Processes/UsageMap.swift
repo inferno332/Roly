@@ -45,7 +45,7 @@ struct UsageMap: View {
             isPointerInside = inside
             if !inside { arrange() }
         }
-        .onChange(of: model.readings, initial: true) { if !isPointerInside { arrange() } }
+        .onChange(of: model.readings, initial: true) { if !isPointerInside || !isLaidOut { arrange() } }
         .onChange(of: measure) {
             steady = SteadySlices(limit: Self.limit)
             desk = SteadySlices(limit: Self.limit + 2)
@@ -59,6 +59,9 @@ struct UsageMap: View {
     }
 
     private func value(_ group: ProcessGroup) -> Double { measure == .memory ? Double(group.memory) : group.cpu }
+
+    /// False until the first readings are in. The pointer can already be there when the page opens.
+    private var isLaidOut: Bool { !steady.slices.isEmpty && (measure == .cpu || latest[Self.free] ?? 0 > 0) }
 
     private func arrange() {
         steady.update(Dictionary(model.groups.map { ($0.id, value($0)) }) { first, _ in first })

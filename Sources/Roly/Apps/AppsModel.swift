@@ -18,6 +18,8 @@ final class AppsModel {
     private var found: [String: LeftoverSearch] = [:]
     /// What stops the selected app from moving, when anything does.
     private(set) var blocker: AppBlocker?
+    /// The selected apps that macOS may not let Roly move.
+    private(set) var blockedApps: [InstalledApp] = []
     /// Files in /Library that stay behind, for each selected app. Only shown.
     private(set) var systemFiles: [InstalledApp.ID: [String]] = [:]
     /// Casks of uninstalled apps that Homebrew still lists.
@@ -176,6 +178,7 @@ final class AppsModel {
         }
         checkRunning()
         blocker = selected.flatMap { AppBlocker.check($0.url) }
+        blockedApps = selectedApps.filter { AppBlocker.check($0.url) != nil }
         systemFiles = Dictionary(uniqueKeysWithValues: selectedApps.map { ($0.id, SystemFiles().paths(of: $0)) })
         isFindingLeftovers = true
         for app in selectedApps where found[app.cacheKey] == nil {

@@ -45,7 +45,7 @@ extension AppBlocker {
         switch self {
         case .rootOwned: String(localized: "The system owns this app, so moving it may fail. Finder can ask for your password.")
         case .locked: String(localized: "This app is locked. Unlock it in Finder with Get Info, then try again.")
-        case .notWritable: String(localized: "The folder holding this app is read-only, so moving it may fail. Finder can ask for your password.")
+        case .notWritable: String(localized: "This app or its folder is read-only, so moving it may fail. Finder can ask for your password.")
         }
     }
 }

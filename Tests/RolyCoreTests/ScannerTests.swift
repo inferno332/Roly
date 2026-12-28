@@ -89,6 +89,12 @@ struct ScannerTests {
 struct UpdateTests {
     @Test(arguments: [
         ("1.10", "1.9", true), ("1.0", "1.0.0", false), ("2.0-beta", "2.0", false), ("1.2", "1.3", false), ("", "1", false),
+        // A beta comes before its release, and after the release before it.
+        ("1.2b3", "1.3", false), ("5.0", "5.0b3", true), ("5.0b3", "5.0", false), ("5.0b4", "5.0b3", true),
+        ("5.0b1", "4.9", true), ("2.0", "2.0-beta.2", true), ("2.0-rc1", "2.0 Beta 3", true), ("v2.0", "2.0alpha", true),
+        // Letters that are no sign of a beta.
+        ("3.4", "3.4a", false), ("3.4a", "3.4", false), ("1.2", "1.2-b3", false), ("1.2+12a4", "1.2", false),
+        ("21A600", "21A559", true), ("2.1 (345)", "2.1", false),
     ])
     func comparesVersions(new: String, old: String, expected: Bool) {
         #expect(Version.isNewer(new, than: old) == expected)

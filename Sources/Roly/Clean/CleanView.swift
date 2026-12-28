@@ -21,7 +21,11 @@ struct CleanView: View {
     /// The user chose to look at the list before the scan ended.
     @State private var isPeeking = false
     @AppStorage("cleanSheetExpanded") private var isTableExpanded = false
+    @Environment(\.cottonStageAvailable) private var hasStage
     @FocusState private var isListFocused: Bool
+
+    /// Without a stage beside it the table has room for every column and control.
+    private var showsWideTable: Bool { isTableExpanded || !hasStage }
 
     var body: some View {
         let sheetMode: CottonSheetMode = (showsList && isTableExpanded) ? .expandedTable : .split
@@ -318,8 +322,8 @@ struct CleanView: View {
     private var resultsStrip: some View {
         LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle) {
             HStack(spacing: 6) {
-                LedgerSearchField(text: $filter.search, prompt: String(localized: "Search items"), width: isTableExpanded ? 190 : 140)
-                if isTableExpanded {
+                LedgerSearchField(text: $filter.search, prompt: String(localized: "Search items"), width: showsWideTable ? 190 : 140)
+                if showsWideTable {
                     LedgerSegmentedControl(
                         selection: $filter.order,
                         options: [

@@ -45,6 +45,31 @@ struct DiskModelTests {
         }
     }
 
+    @Test func aFolderScannedThroughALinkLosesWhatMoved() async throws {
+        try await TestHome.run { home in
+            let old = try home.file("Real/old.mov")
+            try home.file("Real/other.mov")
+            let link = home.home.appending(path: "Linked")
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: home.home.appending(path: "Real"))
+            // Mole lists a folder by the path it was given.
+            let model = DiskModel(folder: home.support) { folder in
+                let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+                let entries = names.map { ["name": $0, "path": folder.path + "/" + $0, "size": 100, "is_dir": false] as [String: Any] }
+                let report: [String: Any] = ["path": folder.path, "entries": entries, "total_size": 100 * names.count, "scan_status": "complete"]
+                return try MoleJSON.decode(DiskReport.self, from: JSONSerialization.data(withJSONObject: report))
+            }
+            model.start(at: link)
+            await wait { !model.isScanning }
+
+            model.toggle(try entry("old.mov", in: model))
+            await model.trash(model.selection.toMove, using: home.history)
+
+            #expect(!home.exists(old))
+            #expect(model.entries.map(\.name) == ["other.mov"])
+            #expect(model.report?.totalSize == 100)
+        }
+    }
+
     @Test func keepsAFileThatChangedAfterTheScan() async throws {
         try await TestHome.run { home in
             let file = try home.file("Documents/film.mov")
