@@ -6,7 +6,8 @@ mkdir -p .build
 log=.build/check.log
 swift build >"$log" 2>&1 && swift test >>"$log" 2>&1
 status=$?
-grep -E 'error:|warning:|fatal|✘' "$log" | sort -u | cut -c1-300 | head -30
+# Loading the app's frameworks in a test makes macOS log a CoreData line. Roly does not use CoreData.
+grep -E 'error:|warning:|fatal|✘' "$log" | grep -v '^CoreData: ' | sort -u | cut -c1-300 | head -30
 grep -E 'Executed [0-9]+ tests|Test run with' "$log" | sed 's/^[[:space:]]*//' | sort -u | tail -2
 [ $status -eq 0 ] && echo "OK" || echo "FAILED, see $log"
 exit $status

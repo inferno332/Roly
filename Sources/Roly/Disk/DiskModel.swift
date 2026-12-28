@@ -22,8 +22,14 @@ final class DiskModel {
     /// What was on screen before the scan that runs, for when it is cancelled or fails.
     private typealias Shown = (nav: FolderTrail, scanned: [String: (report: DiskReport, growth: ScanGrowth?)])
     @ObservationIgnored private var before: Shown?
-    private let snapshots = JSONStore<ScanHistory>(name: "scans.json")
+    private let snapshots: JSONStore<ScanHistory>
+    private let analyze: @Sendable (URL) async throws -> DiskReport
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
+
+    init(folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await MoleCLI.locate().analyze($0) }) {
+        snapshots = JSONStore(name: "scans.json", folder: folder)
+        self.analyze = analyze
+    }
 
     /// True when the last move went into a folder, false when it came back out.
     private(set) var isGoingDeeper = true
@@ -111,7 +117,7 @@ final class DiskModel {
         isScanning = true
         task = Task {
             do {
-                let found = try await MoleCLI.locate().analyze(folder)
+                let found = try await analyze(folder)
                 // A newer scan may have replaced this one while it ran.
                 guard !Task.isCancelled else { return }
                 let growth = compare(found)
@@ -174,7 +180,7 @@ final class DiskModel {
         defer { isMoving = false }
         let title = entries.count == 1 ? entries[0].name : String(localized: "\(entries.count) items from the disk map")
         let outcome = await OperationGate.shared.run(title) {
-            await history.remove(entries.map { .init(path: $0.path, size: $0.size, purpose: .userFile) }, title: title)
+            await history.remove(entries.map(\.removal), title: title)
         }
         guard let outcome else { return }
         result = outcome

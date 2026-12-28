@@ -190,6 +190,16 @@ public struct AppCatalog: Sendable {
         guard InstalledApp.isIdentifier(app.bundleID) else {
             return .init(items: [], skipped: .noIdentifier)
         }
+        let items: [Leftover] = places(of: app, installed: installed).compactMap { path, reason in
+            guard FileManager.default.fileExists(atPath: path) else { return nil }
+            let size = FileSize.allocated(at: URL(filePath: path))
+            return Leftover(path: path, size: size, reason: reason, caution: app.caution(forDataOfSize: size))
+        }
+        return .init(items: items, skipped: nil)
+    }
+
+    /// Where data of the app can be, and why each place is taken to be its own. Not all of them exist.
+    func places(of app: InstalledApp, installed: [InstalledApp]) -> [(path: String, reason: Leftover.Reason)] {
         let id = app.bundleID
         let others = installed.filter { $0.id != app.id }
         let hasCopy = others.contains { $0.bundleID.lowercased() == id.lowercased() }
@@ -220,13 +230,6 @@ public struct AppCatalog: Sendable {
         }
         var seen = Set<String>()
         let candidates = agents.map { ($0, Leftover.Reason.backgroundJob) } + exact.map { ($0, hasCopy ? .otherCopy : .identifier) } + possible
-        let items: [Leftover] = candidates.compactMap { relative, reason in
-            let url = library.appending(path: relative)
-            guard seen.insert(relative.lowercased()).inserted,
-                  FileManager.default.fileExists(atPath: url.path) else { return nil }
-            let size = FileSize.allocated(at: url)
-            return Leftover(path: url.path, size: size, reason: reason, caution: app.caution(forDataOfSize: size))
-        }
-        return .init(items: items, skipped: nil)
+        return candidates.filter { seen.insert($0.0.lowercased()).inserted }.map { (library.appending(path: $0.0).path, $0.1) }
     }
 }

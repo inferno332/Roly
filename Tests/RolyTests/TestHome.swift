@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Testing
+@testable import Roly
+@testable import RolyCore
+
+/// A throwaway home folder with its own history and settings, so no test touches the real ones.
+@MainActor
+final class TestHome {
+    let root: URL
+    let home: URL
+    let apps: URL
+    let support: URL
+    let history: HistoryStore
+    let skipList: ProtectedPaths
+
+    private init() throws {
+        // The full path, as files are listed: `/var` is a link to `/private/var`.
+        let temporary = try #require(PathGuard.canonical(URL.temporaryDirectory.path))
+        root = URL(filePath: temporary).appending(path: "RolyTests-\(UUID().uuidString)")
+        (home, apps, support) = (root.appending(path: "home"), root.appending(path: "Applications"), root.appending(path: "support"))
+        for folder in [home, apps, support] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let pathGuard = PathGuard(home: home.path, applicationFolders: [apps.path], temporaryFolders: [])
+        let skipList = ProtectedPaths(store: JSONStore(name: "protected.json", folder: support))
+        self.skipList = skipList
+        history = HistoryStore(folder: support, startup: StartupManager(folders: [], launchctl: { _ in Data() })) {
+            Trasher(pathGuard: pathGuard, protected: skipList.load())
+        }
+    }
+
+    /// Runs the test, then removes the folder and what the test itself put in the Trash.
+    static func run(_ test: (TestHome) async throws -> Void) async throws {
+        let home = try TestHome()
+        defer {
+            for item in home.history.batches.flatMap(\.items) { try? FileManager.default.removeItem(at: item.trashed) }
+            try? FileManager.default.removeItem(at: home.root)
+        }
+        try await test(home)
+    }
+
+    @discardableResult
+    func file(_ path: String, _ text: String = "first") throws -> URL {
+        let url = home.appending(path: path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+        return url
+    }
+
+    /// Installs an app, or puts another one in its place.
+    func install(_ name: String, id: String, version: String = "1") throws {
+        let contents = apps.appending(path: name + ".app/Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info = ["CFBundleIdentifier": id, "CFBundleShortVersionString": version, "CFBundleVersion": version]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: contents.appending(path: "Info.plist"))
+    }
+
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+}
+
+/// Waits for work that a model starts by itself.
+@MainActor
+func wait(until isDone: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
+    let end = ContinuousClock.now + .seconds(10)
+    while !isDone() {
+        guard ContinuousClock.now < end else {
+            Issue.record("Timed out", sourceLocation: sourceLocation)
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+}

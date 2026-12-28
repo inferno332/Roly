@@ -51,7 +51,10 @@ public struct DiskReport: Decodable, Sendable {
         public let size: Int64
         public let isDir: Bool
         public let scanStatus: ScanStatus?
+        /// What was at the path when the scan came in. The move is refused when it differs later.
+        let stamp: FileStamp
         public var id: String { path }
+        public var removal: RemovalRequest { .init(path: path, size: size, purpose: .userFile, stamp: stamp) }
 
         private enum CodingKeys: CodingKey { case name, path, size, isDir, scanStatus }
 
@@ -63,6 +66,7 @@ public struct DiskReport: Decodable, Sendable {
             // The list of large files names no folders.
             isDir = try values.decodeIfPresent(Bool.self, forKey: .isDir) ?? false
             scanStatus = try values.decodeIfPresent(ScanStatus.self, forKey: .scanStatus)
+            stamp = FileStamp(path: path)
         }
     }
 

@@ -103,7 +103,10 @@ final class RemovedAppsModel {
                 message = String(localized: "\(removed.app.displayName) is installed again, so its data was not moved.")
                 return
             }
-            result = await history.remove(data.map { .init(path: $0.path, size: $0.size, purpose: .leftover) }, title: title)
+            let (own, failures) = catalog.recheck(data, of: removed.app, installed: apps)
+            var outcome = await history.remove(own.map { .init(path: $0.path, size: $0.size, purpose: .leftover) }, title: title)
+            outcome.failures += failures
+            result = outcome
             found[removed.id] = nil
         }
     }
