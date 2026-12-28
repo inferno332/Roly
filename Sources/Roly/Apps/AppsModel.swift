@@ -13,7 +13,7 @@ final class AppsModel {
     private var orderSizes: [String: Int64]
     /// Measured since Roly started or since the last refresh.
     @ObservationIgnored private var measured: Set<String> = []
-    @ObservationIgnored private let sizeStore = JSONStore<[String: Int64]>(name: "app-sizes.json")
+    @ObservationIgnored private let sizeStore: JSONStore<[String: Int64]>
     /// What was found for each app that was selected.
     private var found: [String: LeftoverSearch] = [:]
     /// What stops the selected app from moving, when anything does.
@@ -34,9 +34,12 @@ final class AppsModel {
     private var runningIDs: Set<InstalledApp.ID> = []
     /// The selection that `keepsApp` and `message` belong to.
     @ObservationIgnored private var inspectedIDs: Set<InstalledApp.ID> = []
-    private let catalog = AppCatalog()
+    private let catalog: AppCatalog
+    private let home: URL
 
-    init() {
+    init(catalog: AppCatalog = AppCatalog(), home: URL = .homeDirectory, folder: URL = AppSupport.folder) {
+        (self.catalog, self.home) = (catalog, home)
+        sizeStore = JSONStore(name: "app-sizes.json", folder: folder)
         let saved = sizeStore.load() ?? [:]
         (sizes, orderSizes) = (saved, saved)
     }
@@ -104,7 +107,7 @@ final class AppsModel {
         // Shown at once; asking Spotlight takes longer.
         if apps.isEmpty { apps = installed }
         AppIconStore.shared.prewarm(installed.prefix(40).map(\.url.path))
-        let elsewhere = await catalog.appsElsewhere()
+        let elsewhere = await catalog.appsElsewhere(home: home)
         isLoading = false
         // A search that was cut short finds nothing, which must not drop apps from the list.
         guard !Task.isCancelled else { return }
@@ -202,13 +205,15 @@ final class AppsModel {
     }
 
     private func uninstall(_ app: InstalledApp, data: [Leftover], isDataOnly: Bool, using history: HistoryStore) async {
+        // Before the app quits, so nothing slow stands between that and the move.
+        let installed = await installedNow()
         // Moving the files of an open app can lose its unsaved work.
         if !(await quit([app])).isEmpty {
             message = String(localized: "\(app.displayName) did not quit within 10 seconds. It may be asking you to save changes. Nothing was moved.")
             return
         }
         if isDataOnly {
-            result = await removeData(data, of: app, using: history)
+            result = await removeData(data, of: app, installed: installed, using: history)
             found[app.cacheKey] = nil
             keepsApp = false
             await findLeftovers()
@@ -217,7 +222,7 @@ final class AppsModel {
         var outcome = await removeApp(app, using: history)
         // Keep the data when the app itself could not be moved.
         if !outcome.moved.isEmpty {
-            let rest = await removeData(data, of: app, using: history)
+            let rest = await removeData(data, of: app, installed: installed, using: history)
             outcome.moved += rest.moved
             outcome.failures += rest.failures
             forget([app.id])
@@ -234,7 +239,7 @@ final class AppsModel {
     }
 
     private func move(_ plan: UninstallPlan, using history: HistoryStore) async {
-        let open = await quit(plan.running.map(\.app))
+        let installed = await installedNow(), open = await quit(plan.running.map(\.app))
         var outcome = RemovalResult(), moved: Set<InstalledApp.ID> = [], notMoved = open.map(\.displayName)
         for app in plan.entries.map(\.app) where !open.contains(app) {
             // It may have been opened again since.
@@ -245,7 +250,7 @@ final class AppsModel {
             outcome.failures += part.failures
         }
         for (app, items) in plan.data(afterMoving: moved) {
-            let part = await removeData(items, of: app, using: history)
+            let part = await removeData(items, of: app, installed: installed, using: history)
             outcome.moved += part.moved
             outcome.failures += part.failures
         }
@@ -257,15 +262,26 @@ final class AppsModel {
         message = notMoved.isEmpty ? nil : String(localized: "Not uninstalled because still open after 10 seconds: \(notMoved.formatted(.list(type: .and))). They may be asking you to save changes.")
     }
 
+    /// The list on screen can be hours old.
+    private func installedNow() async -> [InstalledApp] {
+        await catalog.installedApps() + catalog.appsElsewhere(home: home)
+    }
+
     private func removeApp(_ app: InstalledApp, using history: HistoryStore) async -> RemovalResult {
-        await history.remove(
+        if let failure = catalog.replacement(of: app) { return RemovalResult(failures: [failure]) }
+        return await history.remove(
             // Outside the Applications folders an app is a file like any other, so the stricter rules for those apply.
             [.init(path: app.url.path, size: size(of: app) ?? 0, purpose: app.isElsewhere ? .userFile : .app)], title: uninstallTitle(app))
     }
 
-    private func removeData(_ data: [Leftover], of app: InstalledApp, using history: HistoryStore) async -> RemovalResult {
-        await history.remove(
-            data.map { .init(path: $0.path, size: $0.size, purpose: .leftover) }, title: dataTitle(app))
+    private func removeData(
+        _ data: [Leftover], of app: InstalledApp, installed: [InstalledApp], using history: HistoryStore
+    ) async -> RemovalResult {
+        let (own, failures) = catalog.recheck(data, of: app, installed: installed)
+        var outcome = await history.remove(
+            own.map { .init(path: $0.path, size: $0.size, purpose: .leftover) }, title: dataTitle(app))
+        outcome.failures += failures
+        return outcome
     }
 
     private func uninstallTitle(_ app: InstalledApp) -> String { String(localized: "Uninstall \(app.displayName)") }

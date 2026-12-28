@@ -7,6 +7,8 @@ public struct Leftover: Identifiable, Equatable, Sendable {
         case identifier, backgroundJob
         /// Guesses, which the user has to confirm.
         case name, relatedIdentifier, otherCopy
+
+        var isCertain: Bool { self == .identifier || self == .backgroundJob }
     }
 
     public let path: String
@@ -16,7 +18,7 @@ public struct Leftover: Identifiable, Equatable, Sendable {
     public var caution: DataCaution?
     public var id: String { path }
     /// True when the location is named after the app's own identifier.
-    public var isCertain: Bool { reason == .identifier || reason == .backgroundJob }
+    public var isCertain: Bool { reason.isCertain }
     /// Ticked without asking. Sensitive and very large data waits for the user.
     public var startsTicked: Bool { isCertain && caution == nil }
     public var kind: LibraryKind? { LibraryKind(path: path) }

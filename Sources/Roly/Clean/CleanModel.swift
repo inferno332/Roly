@@ -23,6 +23,17 @@ final class CleanModel {
     private(set) var skipped: Skipped?
     var selection: Set<CleanItem.ID> = []
     private var task: Task<Void, Never>?
+    private let skipList: ProtectedPaths
+    private let orphanScanner: OrphanScanner
+    private let runningApps: @Sendable () -> OpenApps
+
+    init(
+        skipList: ProtectedPaths = ProtectedPaths(), orphanScanner: OrphanScanner = OrphanScanner(),
+        runningApps: @escaping @Sendable () -> OpenApps = { OpenApps.running() }
+    ) {
+        (self.skipList, self.orphanScanner, self.runningApps) = (skipList, orphanScanner, runningApps)
+    }
+
     /// The last copy of each duplicate. Never offered under another heading.
     private var kept: Set<String> = []
 
@@ -141,7 +152,7 @@ final class CleanModel {
         let installed = await apps
         async let installers = scanner.installers(installed: installed)
         async let sessions = Self.sessions(scanner, olderThan: days)
-        async let orphans = OrphanScanner().scan(installed: installed)
+        async let orphans = orphanScanner.scan(installed: installed)
         await add(await installers)
         progress.finish(.installers)
         await add(await sessions)
@@ -172,10 +183,11 @@ final class CleanModel {
         return await scanner.aiSessions(olderThan: days)
     }
 
-    private func add(_ found: [CleanItem]) async {
+    /// Puts what a search found on the page, less what may not be offered.
+    func add(_ found: [CleanItem]) async {
         let new = await found.checkingSync()
         guard !Task.isCancelled else { return }
-        let protected = ProtectedPaths().load()
+        let protected = skipList.load()
         // Mole and the orphan search can report the same cache.
         let known = Set(items.values.joined().flatMap(\.requests).map(\.path))
         let usable = new.usable(listed: known, kept: kept, protected: protected)
@@ -227,7 +239,8 @@ final class CleanModel {
     func checkOpenApps() {
         guard hasResults || isScanning else { return }
         Task { [weak self] in
-            let now = await Task.detached(priority: .userInitiated) { OpenApps.running() }.value
+            guard let runningApps = self?.runningApps else { return }
+            let now = await Task.detached(priority: .userInitiated) { runningApps() }.value
             guard let self else { return }
             let before = self.openApps, all = self.items.values.joined()
             self.openApps = now
@@ -260,7 +273,7 @@ final class CleanModel {
 
     /// Hides the item now and refuses to move it later.
     func protect(_ item: CleanItem) {
-        let store = ProtectedPaths(), saved = store.load(), paths = item.skipPaths()
+        let store = skipList, saved = store.load(), paths = item.skipPaths()
         do {
             try store.save(saved + paths)
             // A skipped folder can hold files of another row.
@@ -272,7 +285,7 @@ final class CleanModel {
 
     func undoSkip() {
         guard let last = skipped else { return }
-        let store = ProtectedPaths()
+        let store = skipList
         do {
             try store.save(store.load().filter { !last.paths.contains($0) })
             items.merge(Dictionary(grouping: last.items, by: \.category)) { $0 + $1 }
@@ -291,7 +304,7 @@ final class CleanModel {
 
     func moveSelected(using history: HistoryStore) async {
         skipped = nil
-        let back = OrphanScanner().backAgain(moving)
+        let back = orphanScanner.backAgain(moving)
         drop(back)
         if !back.isEmpty { warnings = back.map { String(localized: "\($0.title) is installed again, so its data was not moved.") } }
         let chosen = moving, ids = selection
@@ -301,10 +314,11 @@ final class CleanModel {
         let title = chosen.count == 1
             ? String(localized: "Clean up \(chosen[0].title)")
             : String(localized: "Clean up \(chosen.count) groups")
+        let runningApps = runningApps
         let outcome = await OperationGate.shared.run(title) {
             await history.remove(chosen.flatMap(\.requests).map(\.removal), title: title) {
                 // An app may have opened after the files were selected.
-                OpenApps.running().owner(of: $0)?.name
+                runningApps().owner(of: $0)?.name
             }
         }
         guard let outcome else { return }

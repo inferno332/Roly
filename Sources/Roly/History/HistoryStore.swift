@@ -11,12 +11,19 @@ final class HistoryStore {
     private(set) var error: String?
     /// Everything moved so far, less what was put back.
     private(set) var total: MovedTotal
-    private let totalStore = JSONStore<MovedTotal>(name: "moved-total.json")
-    private let store = JSONStore<[HistoryBatch]>(name: "history.json")
-    private let journal = RemovalJournal()
+    private let totalStore: JSONStore<MovedTotal>
+    private let store: JSONStore<[HistoryBatch]>
+    private let journal: RemovalJournal
+    private let startup: StartupManager
+    /// Made anew for each move, so it knows the Always Skip list of that moment.
+    private let trasher: () -> Trasher
     @ObservationIgnored private var activeMoves = 0
 
-    init() {
+    init(folder: URL = AppSupport.folder, startup: StartupManager = StartupManager(), trasher: @escaping () -> Trasher = { Trasher() }) {
+        totalStore = JSONStore(name: "moved-total.json", folder: folder)
+        store = JSONStore(name: "history.json", folder: folder)
+        journal = RemovalJournal(folder: folder)
+        (self.startup, self.trasher) = (startup, trasher)
         let saved = store.loadOrSetAside() ?? []
         // Picks up files moved just before a crash or a forced quit.
         let recovered = HistoryBatch.withoutReplaced(journal.recover(into: saved))
@@ -33,9 +40,8 @@ final class HistoryStore {
     ) async -> RemovalResult {
         var batch = HistoryBatch(title: title, items: [])
         activeMoves += 1
-        let startup = StartupManager()
         let stopped = await startup.unload(before: requests)
-        let result = await Trasher().move(requests, onMove: { [journal, batch] in journal.append($0, to: batch) }, openApp: openApp)
+        let result = await trasher().move(requests, onMove: { [journal, batch] in journal.append($0, to: batch) }, openApp: openApp)
         await startup.reload(stopped, except: result.moved)
         activeMoves -= 1
         if !result.moved.isEmpty {
@@ -50,9 +56,9 @@ final class HistoryStore {
     /// Restores the whole batch, or only the given item.
     func restore(_ batch: HistoryBatch, only item: TrashedItem? = nil) async {
         let outcome = await OperationGate.shared.run(String(localized: "Restore “\(batch.title)”")) {
-            let outcome = await Trasher().restore(item.map { [$0] } ?? batch.items)
+            let outcome = await trasher().restore(item.map { [$0] } ?? batch.items)
             // Its job was stopped when the launch file went to the Trash.
-            await StartupManager().load(after: outcome.restored)
+            await startup.load(after: outcome.restored)
             return outcome
         }
         guard let outcome else { return }

@@ -38,7 +38,7 @@ public struct TrashedItem: Codable, Equatable, Sendable, Identifiable {
 public struct RemovalResult: Sendable {
     public var moved: [TrashedItem] = []
     public var failures: [RemovalFailure] = []
-    public init() {}
+    public init(failures: [RemovalFailure] = []) { self.failures = failures }
     public var movedSize: Int64 { moved.reduce(0) { $0 + $1.size } }
 }
 

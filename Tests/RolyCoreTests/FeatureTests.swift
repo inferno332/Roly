@@ -417,8 +417,9 @@ struct ProcessCPUTests {
         let used = Double(try busyNanoseconds() - before) / 1e9
         let elapsed = begin.duration(to: .now) / .seconds(1)
         #expect(sum > 0)
-        // One thread spinning uses about one core; other tests running at once may add some.
-        #expect((0.4...4).contains(used / elapsed), "\(used) s of processor time in \(elapsed) s")
+        // One thread spinning uses about one core; other tests running at once can fill the rest, but not more.
+        let cores = Double(ProcessInfo.processInfo.activeProcessorCount)
+        #expect((0.4...cores + 0.5).contains(used / elapsed), "\(used) s of processor time in \(elapsed) s")
     }
 }
 
