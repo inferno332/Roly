@@ -1,6 +1,9 @@
 # Text for the site
 
-A draft for the page that sells Roly, the refund rule and the privacy page. Nothing here is online. Words in [brackets] wait for the owner: see "Choices for the owner" in [commercial-plan.md](commercial-plan.md).
+A draft for the page that sells Roly, the refund rule and the privacy page. Nothing here is online.
+
+A first version of the page is in [site/index.html](site/index.html). It is one file with its pictures beside it, so any web host can serve the folder, GitHub Pages too. It leaves out the price, the refund rule and the contact address, because those are not decided, and it describes the version after 0.6.0. Its pictures show made-up files. To see it, open the file in a browser.
+ Words in [brackets] wait for the owner: see "Choices for the owner" in [commercial-plan.md](commercial-plan.md).
 
 Everything the page says about the app was checked in the code on 2026-12-29. Check it again before it goes online, and whenever the app starts to use the network for something new.
 
@@ -101,6 +104,6 @@ We keep the message to answer it. Ask, and we delete it.
 
 - Have a lawyer read the refund and privacy parts for the countries you sell to. This is a draft, not legal advice.
 - Check what the payment service shows the seller about a buyer.
-- Take the screenshots again with the version that is sold.
+- Take the screenshots again with the version that is sold. Use a made-up home folder, so that no real file names show.
 - Decide where buyers write to. Report a Problem opens a public GitHub issue, which not every buyer wants.
 - Do not use Mole's name to advertise the app.
