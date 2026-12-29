@@ -163,7 +163,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | 5 | License, model, price and name | See below | | Owner |
 | 6 | Build folders without Mole | Ends the need for Mole in a scan, and makes it 7 instead of 14 seconds | 2 to 3 days | Owner first: how the rules may be written depends on the license |
 | 7 | Tests on macOS 14 and on a clean system in CI | Buyers have other Macs than ours | Half a day | Now |
-| 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Now, but only as "not tested" |
+| 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Done. It starts and passes the tests as Intel code on an Apple chip; not tried on a real Intel Mac |
 | 9 | Rewrite `ManagedData` and `SystemUpkeep` | Only for another license | 1 day | Owner |
 | 10 | Bundle ID, with settings carried over | Once, before the first sale | 1 day | Owner picks the ID |
 | 11 | Site with one page, one video, a refund rule and a privacy page | Buyers need it, and the payment service will ask for it | 2 days | Text now, posting is for the owner |

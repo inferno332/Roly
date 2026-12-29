@@ -25,7 +25,7 @@ notarize() {
   fi
 }
 
-scripts/build-app.sh
+UNIVERSAL=1 scripts/build-app.sh
 app="dist/Roly.app"
 plist="$app/Contents/Info.plist"
 version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$plist")
