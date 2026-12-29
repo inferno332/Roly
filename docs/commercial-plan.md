@@ -146,7 +146,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | Needs Mole | Build folders and the deeper search. Disk Usage and battery health no longer need it | Own searches | Can be done now, except build folders |
 | Bundle ID `dev.local.roly` | A placeholder | A final ID on an own domain, before the first paid copy. A change loses permissions and settings, so it is done once | Owner picks. The move of settings can be prepared |
 | No shop | No site, payment or license keys | One page, one payment service | Owner |
-| Tested on one Mac | Apple silicon, one macOS version | A second Mac, macOS 14, a Mac without developer tools | Partly: macOS 14 and a clean system can be tested in CI |
+| Tested on one Mac | Apple silicon, one macOS version | A second Mac, macOS 14, a Mac without developer tools | Partly: a clean system, macOS 15 and Intel can be tested on GitHub's Macs. They no longer have macOS 14 |
 | Name | "Roly" in the app, "MacTidy" in the brand notes | One name. TidyMac and Tidy My Mac already exist, so MacTidy is easy to confuse. No trademark register was searched | Owner |
 | Artwork | Nothing in the repo says how the pictures were made | A note on their origin, and that they may be sold | Owner |
 
@@ -162,11 +162,11 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | 4 | Join the Apple Developer Program | Nothing can be sold before this | $99 a year, a few days | Owner |
 | 5 | License, model, price and name | See below | | Owner |
 | 6 | Build folders without Mole | Ends the need for Mole in a scan, and makes it 7 instead of 14 seconds | 2 to 3 days | Owner first: how the rules may be written depends on the license |
-| 7 | Tests on macOS 14 and on a clean system in CI | Buyers have other Macs than ours | Half a day | Now |
+| 7 | Tests on a clean system, macOS 15 and Intel in CI | Buyers have other Macs than ours | Half a day | Written, but GitHub needs the owner's permission to add a workflow. macOS 14 needs a Mac or a virtual one |
 | 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Done. It starts and passes the tests as Intel code on an Apple chip; not tried on a real Intel Mac |
 | 9 | Rewrite `ManagedData` and `SystemUpkeep` | Only for another license | 1 day | Owner |
 | 10 | Bundle ID, with settings carried over | Once, before the first sale | 1 day | Owner picks the ID |
-| 11 | Site with one page, one video, a refund rule and a privacy page | Buyers need it, and the payment service will ask for it | 2 days | Text now, posting is for the owner |
+| 11 | Site with one page, one video, a refund rule and a privacy page | Buyers need it, and the payment service will ask for it | 2 days | [Text drafted](site-text.md). Video, page and posting: owner |
 | 12 | License keys in the app | Only if there is a limit to lift | 2 days | Owner |
 | 13 | Launch posts | Without them nobody knows the app | 1 day | Owner |
 
