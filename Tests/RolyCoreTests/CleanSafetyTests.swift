@@ -252,6 +252,29 @@ struct InstallerTests {
     }
 }
 
+struct OldDownloadTests {
+    @Test func offersOnlyFilesLeftForThreeMonths() async throws {
+        let sandbox = try Sandbox(), day = 86_400.0
+        for name in ["film.mov", "small.zip", "Tool.dmg", ".hidden.zip", "Project/film.mov", "App.app/Contents/a"] {
+            try sandbox.file("Downloads/" + name, bytes: name == "small.zip" ? 10 : 200_000)
+        }
+        try sandbox.file("Documents/film.mov", bytes: 200_000)
+        let touched = try sandbox.file("Downloads/new.pdf", bytes: 200_000), downloads = sandbox.home.appending(path: "Downloads")
+        try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(50 * day)], ofItemAtPath: touched.path)
+        try FileManager.default.createSymbolicLink(
+            at: downloads.appending(path: "link.mov"), withDestinationURL: sandbox.home.appending(path: "Documents/film.mov"))
+        let scanner = CleanScanner(home: sandbox.home.path)
+        #expect(await scanner.oldDownloads(minimum: 100_000, now: .now.addingTimeInterval(80 * day)).isEmpty)
+        let found = await scanner.oldDownloads(minimum: 100_000, now: .now.addingTimeInterval(100 * day))
+        #expect(found.map(\.title) == ["film.mov"] && found.map(\.category) == [.download])
+        let request = try #require(found.first?.requests.first)
+        #expect(request.purpose == .userFile && found.first?.previewURL?.path == request.path)
+        // Listed as a large file or a duplicate already, or the copy that stays.
+        #expect(found.usable(listed: [request.path], kept: [], protected: []).isEmpty)
+        #expect(found.usable(listed: [], kept: [request.path], protected: []).isEmpty)
+    }
+}
+
 struct SyncedFileTests {
     @Test func marksSyncedFilesAndLeavesOutSyncedProjects() async {
         func row(_ category: CleanCategory, _ path: String) -> CleanItem {
