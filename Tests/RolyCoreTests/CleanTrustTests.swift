@@ -47,6 +47,16 @@ struct CleanRowTextTests {
         #expect(CleanScanner(home: "/u").title("/u/.vscode/extensions") != "extensions")
         #expect(CleanScanner(home: "/u").title("/u/.vscode/extensions").contains("VS Code"))
     }
+
+    @Test func namesACacheAfterItsInstalledApp() {
+        let scanner = CleanScanner(home: "/u") { $0 == "com.acme.editor" ? "Acme Editor" : nil }
+        #expect(scanner.title("/u/Library/Caches/com.acme.editor") == "Acme Editor")
+        #expect(scanner.title("/u/Library/Containers/com.acme.editor") == "Acme Editor")
+        #expect(scanner.title("/u/Library/Caches/com.acme.other") == "com.acme.other")
+        #expect(scanner.title("/u/Library/Containers/com.apple.geod") == "Maps")
+        // Not a bundle ID, but the name of a tool or folder.
+        #expect(CleanScanner(home: "/u") { _ in "Wrong" }.title("/u/Library/Caches/pnpm") == "pnpm")
+    }
 }
 
 struct ExtensionOwnerTests {
