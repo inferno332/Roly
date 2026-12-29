@@ -49,6 +49,8 @@ public struct ManagedData: Sendable {
         ("Claude virtual machine", "Library/Application Support/Claude/vm_bundles"),
         ("VS Code extensions", ".vscode/extensions"),
         ("Cursor extensions", ".cursor/extensions"),
+        // One database with all chats, and a copy that Cursor makes of it.
+        ("Cursor chats", "Library/Application Support/Cursor/User/globalStorage"),
         ("Playwright browsers", "Library/Caches/ms-playwright"),
         ("Zalo files", "Library/Application Support/ZaloData/media"),
         ("Spotify data", "Library/Application Support/Spotify/PersistentCache"),

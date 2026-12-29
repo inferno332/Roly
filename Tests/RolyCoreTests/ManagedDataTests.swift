@@ -43,6 +43,14 @@ struct ManagedDataTests {
         #expect(await search(canReadProtected: false).map(\.name) == ["VS Code extensions", "Zalo files"])
     }
 
+    @Test func listsTheChatsOfCursor() async throws {
+        try sandbox.file("Library/Application Support/Cursor/User/globalStorage/state.vscdb", bytes: 200_000)
+        try sandbox.file("Library/Application Support/Cursor/User/settings.json", bytes: 900_000)
+        let found = await search()
+        #expect(found.map(\.title) == ["Cursor chats"])
+        #expect(try #require(found.first).size < 400_000)
+    }
+
     @Test func listsMediaAndTheSoundsOfAllUsers() async throws {
         try sandbox.file("Library/Application Support/Spotify/PersistentCache/Storage/a", bytes: 600_000)
         try sandbox.file("Library/Group Containers/243LU875E5.groups.com.apple.podcasts/Library/Cache/a.mp3", bytes: 400_000)

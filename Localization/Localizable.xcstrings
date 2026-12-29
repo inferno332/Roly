@@ -11900,6 +11900,26 @@
     },
     "Swift Package Manager": {
       "shouldTranslate": false
+    },
+    "%@ chats": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện của %@"
+          }
+        }
+      }
+    },
+    "Delete chats you do not need in Cursor. It may keep the space for new ones.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa các cuộc trò chuyện không cần trong Cursor. Cursor có thể giữ lại chỗ đó cho các cuộc trò chuyện mới."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
