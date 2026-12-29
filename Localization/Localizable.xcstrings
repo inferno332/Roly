@@ -1544,7 +1544,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cấp quyền Trợ năng để khoá cả phím độ sáng, âm lượng và phím chức năng."
+            "value": "Cấp quyền Trợ năng để khóa cả phím độ sáng, âm lượng và phím chức năng."
           }
         }
       }
@@ -1564,7 +1564,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cho phép truy cập toàn bộ ổ đĩa"
+            "value": "Cho phép truy cập đầy đủ vào ổ đĩa"
           }
         }
       }
@@ -1574,7 +1574,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cho phép truy cập toàn bộ ổ đĩa…"
+            "value": "Cho phép truy cập đầy đủ vào ổ đĩa…"
           }
         }
       }
@@ -3012,7 +3012,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lõi"
+            "value": "Nhân"
           }
         }
       }
@@ -3252,7 +3252,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Icon trên desktop"
+            "value": "Biểu tượng trên màn hình nền"
           }
         }
       }
@@ -3920,7 +3920,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finder, Dock, Trung tâm điều khiển, thông báo, bộ nhớ tạm hoặc menu nhập liệu."
+            "value": "Finder, Dock, Trung tâm điều khiển, thông báo, bảng nhớ tạm hoặc menu bàn phím."
           }
         }
       }
@@ -4116,14 +4116,21 @@
       }
     },
     "Full Disk Access": {
-      "shouldTranslate": false
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền truy cập đầy đủ vào ổ đĩa"
+          }
+        }
+      }
     },
     "Full Disk Access (optional)": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toàn quyền truy cập đĩa (không bắt buộc)"
+            "value": "Quyền truy cập đầy đủ vào ổ đĩa (không bắt buộc)"
           }
         }
       }
@@ -4373,7 +4380,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn biểu tượng màn hình nền"
+            "value": "Ẩn biểu tượng trên màn hình nền"
           }
         }
       }
@@ -4393,7 +4400,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn icon trên desktop?"
+            "value": "Ẩn biểu tượng trên màn hình nền?"
           }
         }
       }
@@ -4803,7 +4810,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Các mục vẫn có thể khôi phục tại đây cho đến khi bạn đổ Thùng rác macOS."
+            "value": "Các mục vẫn có thể khôi phục tại đây cho đến khi bạn dọn Thùng rác của macOS."
           }
         }
       }
@@ -5293,7 +5300,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm thư mục build trong project…"
+            "value": "Đang tìm thư mục build trong dự án…"
           }
         }
       }
@@ -6047,7 +6054,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tác vụ nào xóa tệp của bạn. Các lệnh Terminal tuỳ chọn có thể yêu cầu mật khẩu quản trị viên."
+            "value": "Không tác vụ nào xóa tệp của bạn. Các lệnh Terminal tùy chọn có thể yêu cầu mật khẩu quản trị viên."
           }
         }
       }
@@ -6775,7 +6782,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở Mục khởi động"
+            "value": "Mở Khởi động cùng máy"
           }
         }
       }
@@ -7265,7 +7272,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thư mục build trong project"
+            "value": "Thư mục build trong dự án"
           }
         }
       }
@@ -7831,7 +7838,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khởi động lại từ menu Apple để dọn bộ nhớ ảo và các tiến trình bị kẹt."
+            "value": "Khởi động lại từ menu Apple để dọn swap và các tiến trình bị kẹt."
           }
         }
       }
@@ -8500,7 +8507,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm mục khởi động"
+            "value": "Tìm mục"
           }
         }
       }
@@ -8790,7 +8797,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiện lại icon trên desktop?"
+            "value": "Hiện lại biểu tượng trên màn hình nền?"
           }
         }
       }
@@ -9260,7 +9267,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bộ nhớ hoán đổi đang dùng: %@."
+            "value": "Swap đang dùng: %@."
           }
         }
       }
@@ -9381,6 +9388,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "nơi app này thường lưu dữ liệu"
+          }
+        }
+      }
+    },
+    "the app keeps its updates here": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nơi app lưu bản cập nhật tải về"
           }
         }
       }
@@ -9810,7 +9827,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ứng dụng này có tiện ích mở rộng hệ thống. Nó có thể vẫn còn trong Cài đặt Hệ thống sau khi gỡ ứng dụng."
+            "value": "Ứng dụng này có tiện ích mở rộng hệ thống. Nó có thể vẫn còn trong Cài đặt hệ thống sau khi gỡ ứng dụng."
           }
         }
       }
@@ -9900,7 +9917,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thao tác này dùng cùng công tắc với Cài đặt Hệ thống, mục Màn hình nền & Dock, và nên có tác dụng ngay. Nếu biểu tượng vẫn còn, hãy chọn Khởi động lại Finder thay thế. Việc này sẽ đóng các cửa sổ Finder đang mở."
+            "value": "Thao tác này dùng cùng công tắc với Cài đặt hệ thống, mục Màn hình nền & Dock, và nên có tác dụng ngay. Nếu biểu tượng vẫn còn, hãy chọn Khởi động lại Finder thay thế. Việc này sẽ đóng các cửa sổ Finder đang mở."
           }
         }
       }
@@ -10397,6 +10414,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cập nhật tất cả (%lld)…"
+          }
+        }
+      }
+    },
+    "Update that is installed (%@)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật đã cài xong (%@)"
           }
         }
       }
@@ -11276,7 +11303,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS không cho Roly gửi thông báo. Hãy cho phép trong System Settings > Notifications rồi bật lại mục này."
+            "value": "macOS không cho Roly gửi thông báo. Hãy cho phép trong Cài đặt hệ thống > Thông báo rồi bật lại mục này."
           }
         }
       }
@@ -11306,7 +11333,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS ẩn một số thư mục khỏi Roly cho đến khi bạn cho phép Toàn quyền truy cập đĩa."
+            "value": "macOS ẩn một số thư mục khỏi Roly cho đến khi bạn cấp Quyền truy cập đầy đủ vào ổ đĩa."
           }
         }
       }
@@ -11406,7 +11433,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "node_modules, dist, .venv… Bạn cần cài hoặc build lại project trước khi chạy."
+            "value": "node_modules, dist, .venv… Bạn cần cài hoặc build lại dự án trước khi chạy."
           }
         }
       }
@@ -11560,6 +11587,319 @@
           }
         }
       }
+    },
+    "Trash": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thùng rác"
+          }
+        }
+      }
+    },
+    "macOS updates cache": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật macOS đã tải"
+          }
+        }
+      }
+    },
+    "Messages attachments": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đính kèm trong Tin nhắn"
+          }
+        }
+      }
+    },
+    "Claude virtual machine": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy ảo của Claude"
+          }
+        }
+      }
+    },
+    "%@ virtual machines": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy ảo %@"
+          }
+        }
+      }
+    },
+    "%@ render files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp render của %@"
+          }
+        }
+      }
+    },
+    "%@ media cache": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm media của %@"
+          }
+        }
+      }
+    },
+    "%@ local repository": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho cục bộ %@"
+          }
+        }
+      }
+    },
+    "%@ system images": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh hệ thống %@"
+          }
+        }
+      }
+    },
+    "%@ data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu %@"
+          }
+        }
+      }
+    },
+    "%@ cache": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm %@"
+          }
+        }
+      }
+    },
+    "%@ files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp %@"
+          }
+        }
+      }
+    },
+    "%@ models": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô hình %@"
+          }
+        }
+      }
+    },
+    "%@ extensions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiện ích của %@"
+          }
+        }
+      }
+    },
+    "%@ downloads": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải về của %@"
+          }
+        }
+      }
+    },
+    "%@ sounds": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âm thanh của %@"
+          }
+        }
+      }
+    },
+    "%@ packages": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói %@"
+          }
+        }
+      }
+    },
+    "%@ versions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các phiên bản %@"
+          }
+        }
+      }
+    },
+    "%@ games": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chơi %@"
+          }
+        }
+      }
+    },
+    "%@ backups": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu %@"
+          }
+        }
+      }
+    },
+    "%@ archives": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản lưu trữ %@"
+          }
+        }
+      }
+    },
+    "Delete them in iMovie, under Settings > Render Files. iMovie makes them again when needed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trong iMovie, ở Settings > Render Files. iMovie tự dựng lại khi cần."
+          }
+        }
+      }
+    },
+    "Select the library in Final Cut Pro, then choose File > Delete Generated Library Files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn thư viện trong Final Cut Pro, rồi chọn File > Delete Generated Library Files."
+          }
+        }
+      }
+    },
+    "Delete it in DaVinci Resolve, under Playback > Delete Render Cache.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trong DaVinci Resolve, ở Playback > Delete Render Cache."
+          }
+        }
+      }
+    },
+    "Clear the cache in the settings of the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bộ nhớ đệm trong phần cài đặt của ứng dụng."
+          }
+        }
+      }
+    },
+    "%@ browsers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình duyệt của %@"
+          }
+        }
+      }
+    },
+    "%@ emulators": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy giả lập %@"
+          }
+        }
+      }
+    },
+    "%@ toolchains": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ công cụ %@"
+          }
+        }
+      }
+    },
+    "Maps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản đồ"
+          }
+        }
+      }
+    },
+    "Help pages": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang trợ giúp"
+          }
+        }
+      }
+    },
+    "Siri and Spotlight suggestions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gợi ý của Siri và Spotlight"
+          }
+        }
+      }
+    },
+    "Swift Package Manager": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

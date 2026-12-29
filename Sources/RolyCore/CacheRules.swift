@@ -64,6 +64,16 @@ enum CacheRules {
         static let programs: Set<String> = ["Microsoft Edge", "EdgeUpdater"]
     }
 
+    /// Electron apps keep the update they downloaded after it is installed, until the next one. It is as large as the app.
+    enum InstalledUpdates {
+        static let folders = ["Library/Application Support/Caches", "Library/Caches"]
+        static let download = "pending"
+        /// The copy that macOS installs from.
+        static let copy = "update.zip"
+        /// Written beside the download by the updater itself.
+        static let record = "update-info.json"
+    }
+
     /// Programs that write the Clang module cache in the temporary folder.
     static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
 
@@ -77,6 +87,8 @@ enum CacheRules {
         "Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GraphiteDawnCache",
         "GrShaderCache", "ShaderCache", "CachedData", "CachedExtensionVSIXs", "component_crx_cache", "logs",
     ]
+    /// Some apps keep a cache in `Cache.noindex`, which Spotlight leaves out, with a link named `Cache` to it.
+    static let unindexed = ".noindex"
     /// A folder is a profile when one of these is in it. Without that, a folder named `Cache` can hold anything.
     static let profileMarks: Set<String> = ["Local State", "Local Storage", "Preferences", "Network Persistent State", "Cookies"]
     /// Data of web apps and extensions, some of it kept for use without a connection. Never entered.

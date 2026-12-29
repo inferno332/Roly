@@ -64,7 +64,7 @@ public struct CacheFinder: Sendable {
 
     private func candidates() -> [Candidate] {
         appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions()
-            + edgeUpdates() + shell()
+            + edgeUpdates() + installedUpdates() + shell()
             + (canReadContainers ? containers() : [])
     }
 
@@ -96,6 +96,10 @@ public struct CacheFinder: Sendable {
         return names.flatMap { name -> [String] in
             let path = folder + "/" + name
             if CacheRules.profileCaches.contains(name) { return isProfile && isRealFolder(path) ? [path] : [] }
+            if name.hasSuffix(CacheRules.unindexed), CacheRules.profileCaches.contains(String(name.dropLast(CacheRules.unindexed.count))) {
+                // The folder stays. Without it the link would lead nowhere, and the app could not write its cache.
+                return isProfile ? contents(of: path) : []
+            }
             guard depth > 0, !CacheRules.profileData.contains(name), !CacheRules.keeps(name), isRealFolder(path) else { return [] }
             return profileCaches(in: path, depth: depth - 1, needsMarks: needsMarks)
         }
@@ -191,6 +195,29 @@ public struct CacheFinder: Sendable {
         return folders(in: root).filter { version in
             version.wholeMatch(of: /[0-9]+(\.[0-9]+)+/) != nil && installed.allSatisfy { Version.isNewer($0, than: version) }
         }.map { Candidate(section: Self.browsers, path: root + "/" + $0, programs: Rule.programs) }
+    }
+
+    /// A download that is older than the app beside it: that update is installed, or a newer one took its place.
+    private func installedUpdates() -> [Candidate] {
+        typealias Rule = CacheRules.InstalledUpdates
+        return [applications, home + "/Applications"].flatMap { folder in
+            Self.names(in: folder).filter { $0.hasSuffix(".app") }.map { folder + "/" + $0 + "/Contents" }
+        }.flatMap { app -> [Candidate] in
+            guard let feed = try? String(contentsOfFile: app + "/Resources/app-update.yml", encoding: .utf8),
+                  let info = NSDictionary(contentsOfFile: app + "/Info.plist"), let id = info["CFBundleIdentifier"] as? String,
+                  // The date of the file is that of the build. This one is from when it was put here.
+                  let installed = Self.info(app + "/Info.plist")?.st_ctimespec.tv_sec,
+                  let name = ElectronFeed.downloadFolder(in: feed, of: id) else { return [] }
+            let programs = Set([info["CFBundleExecutable"] as? String].compactMap(\.self))
+            return Rule.folders.map { home + "/" + $0 + "/" + name }.filter(isRealFolder).flatMap { folder -> [Candidate] in
+                let download = folder + "/" + Rule.download, inside = contents(of: download)
+                let isOwn = inside.contains(download + "/" + Rule.record)
+                return [(download, isOwn ? inside : []), (folder + "/" + Rule.copy, [folder + "/" + Rule.copy])].filter { _, files in
+                    // A file that cannot be looked at counts as new.
+                    !files.isEmpty && files.allSatisfy { Self.info($0).map { $0.st_mtimespec.tv_sec < installed } ?? false }
+                }.map { Candidate(section: Self.apps, path: $0.0, programs: programs) }
+            }
+        }
     }
 
     private func shell() -> [Candidate] {

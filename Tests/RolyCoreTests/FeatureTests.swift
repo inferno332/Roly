@@ -134,8 +134,14 @@ struct ProcessTests {
         // Same number, different program: as after the number was reused.
         let stale = RunningProcess(pid: child.processIdentifier, owner: getuid(), cpu: 0, memory: 0, path: "/opt/other")
         #expect(throws: ProcessListError.self) { try ProcessList.stop(stale, force: true) }
+        // Same number and program, but another copy that started at another time.
+        var twin = RunningProcess(pid: child.processIdentifier, owner: getuid(), cpu: 0, memory: 0, path: "/opt/sleep")
+        twin.started = 1
+        #expect(!ProcessList.isRunning(twin))
+        #expect(throws: ProcessListError.self) { try ProcessList.stop(twin, force: true) }
         #expect(child.isRunning)
-        try ProcessList.stop(.init(pid: child.processIdentifier, owner: getuid(), cpu: 0, memory: 0, path: "/opt/sleep"), force: false)
+        twin.started = try #require(ProcessList.usage(of: child.processIdentifier)).ri_proc_start_abstime
+        try ProcessList.stop(twin, force: false)
         child.waitUntilExit()
         #expect(child.terminationReason == .uncaughtSignal)
     }

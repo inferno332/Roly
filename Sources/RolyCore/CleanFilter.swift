@@ -19,7 +19,7 @@ public struct CleanFilter: Equatable, Sendable {
     }
 
     public func matches(_ item: ManagedItem) -> Bool {
-        search.isEmpty || item.name.localizedStandardContains(search) || (item.path as NSString).abbreviatingWithTildeInPath.localizedStandardContains(search)
+        search.isEmpty || item.title.localizedStandardContains(search) || item.name.localizedStandardContains(search) || (item.path as NSString).abbreviatingWithTildeInPath.localizedStandardContains(search)
     }
 
     public func apply(to items: [CleanItem]) -> [CleanItem] {

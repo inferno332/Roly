@@ -4,7 +4,21 @@ import Foundation
 
 public struct CleanScanner: Sendable {
     let home: String
-    public init(home: String = URL.homeDirectory.path) { self.home = home }
+    /// The name of the installed app with a bundle ID.
+    private let appName: @Sendable (String) -> String?
+
+    public init(home: String = URL.homeDirectory.path) { self.init(home: home, appName: Self.installedApp) }
+
+    init(home: String, appName: @escaping @Sendable (String) -> String?) {
+        self.home = home
+        self.appName = appName
+    }
+
+    /// Nil as well when only a copy in the Trash is left.
+    private static func installedApp(_ id: String) -> String? {
+        let copies = LSCopyApplicationURLsForBundleIdentifier(id as CFString, nil)?.takeRetainedValue() as? [URL] ?? []
+        return copies.first { !$0.pathComponents.contains(".Trash") }?.deletingPathExtension().lastPathComponent
+    }
 
     public func caches(from entries: [PreviewEntry]) -> [CleanItem] {
         // Emptying the Trash is permanent, so that stays in Finder.
@@ -132,6 +146,7 @@ public struct CleanScanner: Sendable {
         }
         let edge = home + "/" + CacheRules.EdgeUpdates.folder
         if path.hasPrefix(edge + "/") { return edge }
+        if let update = installedUpdate(path) { return update }
         let parts = path.dropFirst(home.count + 1).split(separator: "/")
         let isDeviceFile = path.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/")
             && parts.count > 4 && parts[3].hasSuffix(CacheRules.DeviceFiles.suffix)
@@ -139,10 +154,19 @@ public struct CleanScanner: Sendable {
         return home + "/" + parts.prefix(depth).joined(separator: "/")
     }
 
+    /// The download of an update and the copy of it share one row, which is named after the download.
+    private func installedUpdate(_ path: String) -> String? {
+        typealias Rule = CacheRules.InstalledUpdates
+        let folder = (path as NSString).deletingLastPathComponent, name = (path as NSString).lastPathComponent
+        guard name == Rule.download || name == Rule.copy,
+              Rule.folders.contains(where: { home + "/" + $0 == (folder as NSString).deletingLastPathComponent }) else { return nil }
+        return folder + "/" + Rule.download
+    }
+
     /// `/var/folders/…/C/clang`, which Clang and Swift share.
     private static func isCompilerCache(_ path: String) -> Bool { path.hasSuffix("/C/clang") }
 
-    /// Folder names such as `install` or `_cacache` say nothing without the tool they belong to.
+    /// What the user knows the folder by. Names such as `install` or `_cacache` say nothing without the tool they belong to.
     func title(_ location: String) -> String {
         let name = (location as NSString).lastPathComponent
         let parts = location.hasPrefix(home + "/") ? location.dropFirst(home.count + 1).split(separator: "/") : []
@@ -157,8 +181,27 @@ public struct CleanScanner: Sendable {
             return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
         }
         if location == home + "/" + CacheRules.EdgeUpdates.folder { return String(localized: "Old updates of Microsoft Edge") }
+        if installedUpdate(location) == location {
+            let app = ((location as NSString).deletingLastPathComponent as NSString).lastPathComponent
+            let name = app.hasSuffix("-updater") ? String(app.dropLast(8)) : appName(app) ?? app
+            return String(localized: "Update that is installed (\(name))")
+        }
         if !location.hasPrefix(home), Self.isCompilerCache(location) { return String(localized: "Compiler cache of Swift and Clang") }
-        return location.hasPrefix(home) ? name : String(localized: "System temporary files (\(name))")
+        guard location.hasPrefix(home) else { return String(localized: "System temporary files (\(name))") }
+        // `com.tinyspeck.slackmacgap` says little. The path below the title still shows it.
+        guard parts.first == "Library", name.contains(".") else { return name }
+        return Self.serviceName(name) ?? appName(name) ?? name
+    }
+
+    /// Parts of macOS and Xcode that have no app of that ID.
+    private static func serviceName(_ id: String) -> String? {
+        switch id {
+        case "com.apple.geod": String(localized: "Maps")
+        case "com.apple.helpd": String(localized: "Help pages")
+        case "com.apple.parsecd": String(localized: "Siri and Spotlight suggestions")
+        case "org.swift.swiftpm": String(localized: "Swift Package Manager")
+        default: nil
+        }
     }
 
     private func single(_ url: URL, category: CleanCategory) -> CleanItem {

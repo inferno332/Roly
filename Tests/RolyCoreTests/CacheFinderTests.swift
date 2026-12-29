@@ -131,6 +131,62 @@ struct CacheFinderTests {
         #expect(await find() == [folder + "99.0.1.2"])
     }
 
+    @Test func aCacheBehindALinkKeepsItsFolder() async throws {
+        let profile = "Library/Application Support/Example/"
+        for file in ["Local State", "Cache.noindex/Cache_Data/a", "Code Cache.noindex/js/a", "Notes.noindex/a"] {
+            try sandbox.file(profile + file, bytes: 9000)
+        }
+        try FileManager.default.createSymbolicLink(atPath: sandbox.home.path + "/" + profile + "Cache", withDestinationPath: "Cache.noindex")
+        try sandbox.file("Library/Application Support/Not a profile/Cache.noindex/a", bytes: 9000)
+        #expect(await find() == [profile + "Cache.noindex/Cache_Data", profile + "Code Cache.noindex/js"])
+    }
+
+    @Test func onlyUpdatesThatAreInstalledAreListed() async throws {
+        let files = FileManager.default
+        func install(_ name: String, _ id: String, downloads: String) throws {
+            let contents = sandbox.apps.appending(path: name + ".app/Contents")
+            try files.createDirectory(at: contents.appending(path: "Resources"), withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": id, "CFBundleExecutable": name], format: .xml, options: 0)
+                .write(to: contents.appending(path: "Info.plist"))
+            try Data("provider: custom\nupdaterCacheDirName: \(downloads)\n".utf8).write(to: contents.appending(path: "Resources/app-update.yml"))
+        }
+        func download(_ path: String, hoursAgo: Double) throws {
+            let file = try sandbox.file("Library/" + path, bytes: 9000)
+            try files.setAttributes([.modificationDate: Date.now.addingTimeInterval(-hoursAgo * 3600)], ofItemAtPath: file.path)
+        }
+        try install("Chat", "com.acme.chat", downloads: "chat-updater")
+        try install("Editor", "com.acme.editor", downloads: "com.acme.editor")
+        try install("Notes", "com.acme.notes", downloads: "notes-updater")
+        // Such a name could be anyone's.
+        try install("Odd", "com.acme.odd", downloads: "Google")
+        for (folder, hours) in [("Application Support/Caches/chat-updater", 5.0), ("Caches/com.acme.editor", 5), ("Application Support/Caches/notes-updater", -1),
+                                ("Caches/Google", 5), ("Application Support/Caches/gone-updater", 5)] {
+            try download(folder + "/pending/App.zip", hoursAgo: hours)
+            try download(folder + "/pending/update-info.json", hoursAgo: hours)
+        }
+        try download("Caches/com.acme.editor/update.zip", hoursAgo: 5)
+        // Without the updater's own record it is some other folder.
+        try install("Plain", "com.acme.plain", downloads: "plain-updater")
+        try download("Application Support/Caches/plain-updater/pending/a", hoursAgo: 5)
+
+        let chat = "Library/Application Support/Caches/chat-updater/pending", editor = "Library/Caches/com.acme.editor/"
+        #expect(await find() == [chat, editor + "pending", editor + "update.zip"])
+        #expect(await find { ["/Applications/Chat.app/Contents/MacOS/Chat"] } == [editor + "pending", editor + "update.zip"])
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(Set(rows.map(\.title)) == ["Update that is installed (chat)", "Update that is installed (com.acme.editor)"])
+        #expect(rows.map(\.category) == [.appCache, .appCache])
+        for request in rows.flatMap(\.requests) { #expect(throws: Never.self) { try sandbox.pathGuard.validate(request.path, for: .cache) } }
+
+        // Uninstalling the app takes the whole folder along.
+        let catalog = AppCatalog(folders: [sandbox.apps], library: sandbox.home.appending(path: "Library")), installed = await catalog.installedApps()
+        for (name, folder) in [("Chat", "chat-updater"), ("Odd", nil)] {
+            let app = try #require(installed.first { $0.name == name })
+            let found = await catalog.leftovers(of: app, installed: installed).items
+            #expect(found.map { ($0.path as NSString).lastPathComponent } == [folder].compactMap(\.self))
+            #expect(found.allSatisfy { $0.isCertain && $0.reason == .updates })
+        }
+    }
+
     @Test func onlyOldXcodeDeviceFilesAreListed() async throws {
         let folder = "Library/Developer/Xcode/iOS DeviceSupport/", home = sandbox.home.path
         func copied(_ version: String, daysAgo: Double, in folder: String = folder) throws {

@@ -6,17 +6,21 @@ import os
 /// Measures everything in a folder for the Disk Usage page, and finds its largest files. Only reads.
 /// Several threads share the folders still to read, so one large folder does not hold up the rest.
 public struct DiskScanner: Sendable {
-    /// How many files the list of large files holds, and what counts as one.
-    static let largeFileCount = 20
+    /// What counts as a large file.
     static let largeFileMinimum: Int64 = 1_000_000
 
     /// More than six wait for the same disk, and two cores stay free for other work.
     private static let threads = max(2, min(6, ProcessInfo.processInfo.activeProcessorCount - 2))
     private let home: String
+    /// How many files the list of large files holds. The page can show one kind only, so there have to be some of each.
+    private let largeFileCount: Int
 
     public init() { self.init(home: URL.homeDirectory.path) }
 
-    init(home: String) { self.home = home }
+    init(home: String, largeFileCount: Int = 200) {
+        self.home = home
+        self.largeFileCount = largeFileCount
+    }
 
     /// Sizes are the space used on disk. A file with several names counts once, and what exists only online counts as nothing.
     /// Links are not followed, except when `folder` itself is one. Other volumes are left out.
@@ -25,13 +29,13 @@ public struct DiskScanner: Sendable {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { done in
                 DispatchQueue.global(qos: .userInitiated).async {
-                    done.resume(with: Result { try Self.scan(folder.path, walk) })
+                    done.resume(with: Result { try Self.scan(folder.path, walk, largeFileCount: largeFileCount) })
                 }
             }
         } onCancel: { walk.stop() }
     }
 
-    private static func scan(_ root: String, _ walk: DiskWalk) throws -> DiskReport {
+    private static func scan(_ root: String, _ walk: DiskWalk, largeFileCount: Int) throws -> DiskReport {
         let base = root == "/" ? "/" : root + "/"
         let reader = FolderReader()
         var items: [FolderReader.Item] = []
@@ -44,12 +48,12 @@ public struct DiskScanner: Sendable {
 
         let count = items.count, parts = OSAllocatedUnfairLock(initialState: [DiskTally]())
         DispatchQueue.concurrentPerform(iterations: threads) { _ in
-            let part = FolderReader.withoutDownloads { work(walk, count: count) }
+            let part = FolderReader.withoutDownloads { work(walk, count: count, largeFileCount: largeFileCount) }
             parts.withLock { $0.append(part) }
         }
         if walk.isStopped { throw CancellationError() }
 
-        var tally = DiskTally(count: count)
+        var tally = DiskTally(count: count, largeFileCount: largeFileCount)
         for (index, item) in items.enumerated() where !item.isFolder {
             tally.add(item, path: base + item.name, owner: index, isToolData: isToolData)
         }
@@ -71,9 +75,9 @@ public struct DiskScanner: Sendable {
         return [device, data.st_dev]
     }
 
-    private static func work(_ walk: DiskWalk, count: Int) -> DiskTally {
+    private static func work(_ walk: DiskWalk, count: Int, largeFileCount: Int) -> DiskTally {
         let reader = FolderReader()
-        var tally = DiskTally(count: count)
+        var tally = DiskTally(count: count, largeFileCount: largeFileCount)
         while let folder = walk.next() {
             var inside: [DiskWalk.Folder] = []
             do {
@@ -203,15 +207,17 @@ private struct DiskTally {
 
     var sizes: [Int64]
     var status: [ScanStatus]
+    private let largeFileCount: Int
     private var files: [File] = []
     private var linked: [FileID: Linked] = [:]
 
-    init(count: Int) {
+    init(count: Int, largeFileCount: Int) {
+        self.largeFileCount = largeFileCount
         sizes = Array(repeating: 0, count: count)
         status = Array(repeating: .complete, count: count)
     }
 
-    var largest: [File] { Array(files.sorted(by: File.isLarger).prefix(DiskScanner.largeFileCount)) }
+    var largest: [File] { Array(files.sorted(by: File.isLarger).prefix(largeFileCount)) }
 
     /// `path` is only put together for the few files that need it.
     mutating func add(_ item: FolderReader.Item, path: @autoclosure () -> String, owner: Int, isToolData: Bool) {

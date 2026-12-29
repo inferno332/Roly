@@ -12,6 +12,8 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     public var innerName: String?
     /// The folder that an editor of JetBrains, or Android Studio, says it keeps its data in.
     public var dataFolder: String?
+    /// The folder in a cache folder where an Electron app keeps the updates it downloads.
+    var updateFolder: String?
     public let bundleID: String
     public let version: String
     public let build: String
@@ -154,7 +156,10 @@ public struct AppCatalog: Sendable {
         app.innerName = info["CFBundleName"] as? String
         app.dataFolder = Self.dataFolder(of: url)
         if used == nil { app.lastActivity = latestActivity(of: id) }
-        app.electronFeed = (try? String(contentsOf: url.appending(path: "Contents/Resources/app-update.yml"), encoding: .utf8)).flatMap(ElectronFeed.parse)
+        if let feed = try? String(contentsOf: url.appending(path: "Contents/Resources/app-update.yml"), encoding: .utf8) {
+            app.electronFeed = ElectronFeed.parse(feed)
+            app.updateFolder = ElectronFeed.downloadFolder(in: feed, of: id)
+        }
         let dates = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey])
         app.installed = dates?.addedToDirectoryDate ?? dates?.creationDate
         app.cask = brewed[url.path] ?? brewed[url.resolvingSymlinksInPath().path]
@@ -244,6 +249,7 @@ public struct AppCatalog: Sendable {
             // Electron apps update themselves with a helper that keeps the last download here.
             "Caches/\(id).ShipIt", "HTTPStorages/\(id).ShipIt",
         ] + settingsOfThisMac(id)
+        let updates = app.updateFolder.map { name in CacheRules.InstalledUpdates.folders.map { String($0.dropFirst("Library/".count)) + "/" + name } } ?? []
         // Background jobs that start a program inside the app, whatever their name.
         let agents = ((try? FileManager.default.contentsOfDirectory(
             at: library.appending(path: "LaunchAgents"), includingPropertiesForKeys: nil)) ?? []).filter { file in
@@ -272,7 +278,8 @@ public struct AppCatalog: Sendable {
             }.map { ("\(folder)/\($0)", .relatedIdentifier) }
         }
         var seen = Set<String>()
-        let candidates = agents.map { ($0, Leftover.Reason.backgroundJob) } + exact.map { ($0, hasCopy ? .otherCopy : .identifier) } + possible
+        let candidates = agents.map { ($0, Leftover.Reason.backgroundJob) } + exact.map { ($0, hasCopy ? .otherCopy : .identifier) }
+            + updates.map { ($0, hasCopy ? .otherCopy : .updates) } + possible
         return candidates.filter { seen.insert($0.0.lowercased()).inserted }.map { (library.appending(path: $0.0).path, $0.1) }
     }
 }

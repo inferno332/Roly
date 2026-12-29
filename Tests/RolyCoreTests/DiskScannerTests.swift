@@ -125,9 +125,9 @@ struct DiskScannerTests {
     }
 
     @Test func listsTheLargestFilesOnly() async throws {
-        for index in 0..<(DiskScanner.largeFileCount + 5) { try sandbox.file("Projects/\(index % 3)/\(index)", bytes: 2_000_000 + index * 100_000) }
-        let files = try await scan().largeFilesBySize
-        let names = (5..<(DiskScanner.largeFileCount + 5)).reversed().map { "\($0)" }
+        for index in 0..<25 { try sandbox.file("Projects/\(index % 3)/\(index)", bytes: 2_000_000 + index * 100_000) }
+        let files = try await DiskScanner(home: sandbox.home.path, largeFileCount: 20).report(of: folder).largeFilesBySize
+        let names = (5..<25).reversed().map { "\($0)" }
         #expect(files.map(\.name) == names)
     }
 
