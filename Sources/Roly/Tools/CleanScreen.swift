@@ -21,6 +21,7 @@ final class CleanScreen {
     static let holdSeconds = 1.5
     private static let escape: UInt16 = 53
     private var windows: [NSWindow] = []
+    /// Set for as long as Clean Screen runs. There can be no covers meanwhile, when every display is gone.
     private var state: CleanScreenState?
     private var monitor: Any?
     private var tap: KeyboardTap?
@@ -36,7 +37,7 @@ final class CleanScreen {
 
     /// Ends after the time the user chose. The tap, when allowed, also holds back brightness, volume and function keys.
     func start() {
-        guard windows.isEmpty else { return }
+        guard state == nil else { return }
         endMonitoring()
         let seconds = ((UserDefaults.standard.object(forKey: "cleanScreenDuration") as? Int).flatMap(CleanScreenDuration.init) ?? .twoMinutes).limit
         let state = CleanScreenState(ends: .now.addingTimeInterval(seconds))
@@ -51,14 +52,14 @@ final class CleanScreen {
             let isKey = event.type == .keyDown || event.type == .keyUp
             let (isDown, code, isRepeat) = (event.type == .keyDown, isKey ? event.keyCode : 0, isKey && event.isARepeat)
             let swallow = MainActor.assumeIsolated {
-                isKey ? CleanScreen.shared.shouldSwallowKey(isDown: isDown, code, isRepeat) : !CleanScreen.shared.windows.isEmpty
+                isKey ? CleanScreen.shared.shouldSwallowKey(isDown: isDown, code, isRepeat) : CleanScreen.shared.state != nil
             }
             return swallow ? nil : event
         }
         tap = KeyboardTap { type, code, isRepeat in
             switch type {
             case .keyDown, .keyUp: CleanScreen.shared.shouldSwallowKey(isDown: type == .keyDown, code, isRepeat)
-            default: !CleanScreen.shared.windows.isEmpty
+            default: CleanScreen.shared.state != nil
             }
         }
         tap?.start()
@@ -77,7 +78,7 @@ final class CleanScreen {
     /// After Esc was held, its release would reach the app behind. It is
     /// swallowed too, but only for a moment, so nothing stays locked.
     private func stop(waitingForEscape: Bool) {
-        guard !windows.isEmpty else { return }
+        guard state != nil else { return }
         limit?.cancel()
         hold?.cancel()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
@@ -104,7 +105,7 @@ final class CleanScreen {
 
     private func shouldSwallowKey(isDown: Bool, _ code: UInt16, _ isRepeat: Bool) -> Bool {
         let isEscape = code == Self.escape
-        if windows.isEmpty {
+        if state == nil {
             if isEscape && !isDown { endMonitoring() }
             return true
         }
