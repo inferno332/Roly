@@ -11950,6 +11950,26 @@
           }
         }
       }
+    },
+    "Drop an app to see what uninstalling it removes, or a folder to see what fills it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thả một ứng dụng để xem gỡ nó sẽ xóa những gì, hoặc một thư mục để xem thứ gì chiếm chỗ."
+          }
+        }
+      }
+    },
+    "Not in the list: %@. Roly leaves out the apps of macOS and those outside your Applications and home folders.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có trong danh sách: %@. Roly bỏ qua ứng dụng của macOS và ứng dụng nằm ngoài thư mục Ứng dụng và thư mục nhà."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -108,6 +108,7 @@ final class AppsModel {
         let installed = await catalog.installedApps()
         // Shown at once; asking Spotlight takes longer.
         if apps.isEmpty { apps = installed }
+        selectWanted(isComplete: false)
         AppIconStore.shared.prewarm(installed.prefix(40).map(\.url.path))
         let elsewhere = await catalog.appsElsewhere(home: home)
         isLoading = false
@@ -118,6 +119,7 @@ final class AppsModel {
         staleCasks = HomebrewRecord().stale(staleCasks)
         let gone = selectedIDs.subtracting(apps.map(\.id))
         if !gone.isEmpty { selectedIDs.subtract(gone) }
+        selectWanted(isComplete: true)
         if refresh { await findLeftovers() }
         await measure(apps)
         guard !Task.isCancelled else { return }
@@ -150,6 +152,31 @@ final class AppsModel {
         if !pending.isEmpty {
             for (k, v) in pending { sizes[k] = v }
         }
+    }
+
+    /// Apps that were dropped on Roly, until the list has them.
+    @ObservationIgnored private var wanted: [URL] = []
+
+    /// Selects dropped apps, so that what belongs to them can be reviewed. Those not in the list yet follow with `load`.
+    func review(_ urls: [URL]) {
+        // What is moving now must stay what was confirmed.
+        guard !isMoving else { return }
+        wanted = urls
+        selectWanted(isComplete: false)
+    }
+
+    private func selectWanted(isComplete: Bool) {
+        guard !wanted.isEmpty, !isMoving else { return }
+        let listed = Dictionary(apps.map { ($0.url.standardizedFileURL.path, $0.id) }) { first, _ in first }
+        let found = wanted.compactMap { listed[$0.standardizedFileURL.path] }
+        guard isComplete || found.count == wanted.count else { return }
+        let missing = wanted.filter { listed[$0.standardizedFileURL.path] == nil }.map { $0.deletingPathExtension().lastPathComponent }
+        wanted = []
+        if !found.isEmpty { selectedIDs = Set(found) }
+        guard !missing.isEmpty else { return }
+        // Keeps the message through the search that the new selection starts.
+        (inspectedIDs, keepsApp) = (selectedIDs, false)
+        message = String(localized: "Not in the list: \(missing.formatted(.list(type: .and))). Roly leaves out the apps of macOS and those outside your Applications and home folders.")
     }
 
     /// Shows the app's data for review, with the app itself kept.
