@@ -43,6 +43,38 @@ struct OrphanTests {
         let scanner = OrphanScanner(library: sandbox.home.appending(path: "Library")) { _ in false }
         #expect(await scanner.scan(installed: []).isEmpty)
     }
+
+    /// The date of a folder does not change with a file further down.
+    @Test func aRecentFileDeepInsideKeepsIt() async throws {
+        let sandbox = try Sandbox(), library = sandbox.home.appending(path: "Library")
+        for name in ["com.gone.editor", "com.daily.tool"] { try sandbox.file("Library/Application Support/\(name)/a/b/data") }
+        let support = library.appending(path: "Application Support")
+        for path in try FileManager.default.subpathsOfDirectory(atPath: support.path) where path != "com.daily.tool/a/b/data" {
+            try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: support.path + "/" + path)
+        }
+        let items = await OrphanScanner(library: library) { _ in false }.scan(installed: [])
+        #expect(items.map(\.title) == ["com.gone.editor"])
+        #expect(items.first?.size ?? 0 > 0)
+    }
+
+    @Test func dataOfAnInstalledPlugInStays() async throws {
+        let sandbox = try Sandbox(), library = sandbox.home.appending(path: "Library"), shared = sandbox.root.appending(path: "Library")
+        for name in ["com.synth.Lead", "com.reverb.Hall", "com.gone.editor"] {
+            let file = try sandbox.file("Library/Preferences/\(name).plist")
+            try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: file.path)
+        }
+        for (folder, id) in [
+            (library.appending(path: "Audio/Plug-Ins/Components/Lead.component"), "com.synth.audio.Lead"),
+            (shared.appending(path: "Audio/Plug-Ins/VST3/Reverb Makers/Hall.vst3"), "com.reverb.vst3.hall"),
+        ] {
+            let contents = folder.appending(path: "Contents")
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": id], format: .xml, options: 0)
+                .write(to: contents.appending(path: "Info.plist"))
+        }
+        let items = await OrphanScanner(library: library, shared: shared) { _ in false }.scan(installed: [])
+        #expect(items.map(\.title) == ["com.gone.editor"])
+    }
 }
 
 struct ProtectedPathTests {

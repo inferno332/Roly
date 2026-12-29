@@ -3,21 +3,22 @@ import CoreServices
 import Foundation
 
 /// Finds data of apps that are no longer installed. It prefers to miss some:
-/// anything from a developer who still has an app here is skipped.
+/// anything from a developer who still has an app or a plug-in here is skipped.
 public struct OrphanScanner: Sendable {
     private let library: URL
+    /// The library of all users, where most plug-ins are.
+    private let shared: URL?
     private let isKnown: @Sendable (String) -> Bool
 
     public init() {
-        self.init(library: .libraryDirectory) { id in
+        self.init(library: .libraryDirectory, shared: URL(filePath: "/Library")) { id in
             // Launch Services also knows apps outside the usual folders.
             (LSCopyApplicationURLsForBundleIdentifier(id as CFString, nil)?.takeRetainedValue() as? [URL])?.isEmpty == false
         }
     }
 
-    init(library: URL, isKnown: @escaping @Sendable (String) -> Bool) {
-        self.library = library
-        self.isKnown = isKnown
+    init(library: URL, shared: URL? = nil, isKnown: @escaping @Sendable (String) -> Bool) {
+        (self.library, self.shared, self.isKnown) = (library, shared, isKnown)
     }
 
     private static let folders = [
@@ -28,7 +29,7 @@ public struct OrphanScanner: Sendable {
     private static let ignoredVendors: Set<String> = ["com.apple", "org.swift", "com.github", "io.github", "org.python", "org.nodejs"]
 
     public func scan(installed: [InstalledApp], unusedFor days: Int = 30, now: Date = .now) async -> [CleanItem] {
-        let vendors = Set(installed.map { Self.vendor($0.bundleID) })
+        let vendors = Set((installed.map(\.bundleID) + plugIns()).map(Self.vendor))
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         var groups: [String: [URL]] = [:], recent = Set<String>()
         for (folder, suffix) in Self.folders {
@@ -45,12 +46,36 @@ public struct OrphanScanner: Sendable {
                 groups[id, default: []].append(url)
             }
         }
-        return groups.filter { !recent.contains($0.key) && !isKnown($0.key) }.map { id, urls in
-            CleanItem(category: .orphan, title: id, location: urls[0].path, requests: urls.map {
-                .init(path: $0.path, size: FileSize.allocated(at: $0), purpose: .leftover)
-            })
+        return groups.filter { !recent.contains($0.key) && !isKnown($0.key) }.compactMap { id, urls in
+            var requests: [CleanItem.RequestInfo] = []
+            for url in urls {
+                let (size, changed) = FileSize.allocatedAndChanged(at: url)
+                guard let changed, changed <= limit, !Task.isCancelled else { return nil }
+                requests.append(.init(path: url.path, size: size, purpose: .leftover))
+            }
+            return CleanItem(category: .orphan, title: id, location: urls[0].path, requests: requests)
         }
         .sorted { $0.size > $1.size }
+    }
+
+    /// Identifiers of what runs inside other apps. Launch Services does not know most of it, and its data can hold a license.
+    private func plugIns() -> [String] {
+        func identifiers(in folder: URL, depth: Int) -> [String] {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            return names.filter { !$0.hasPrefix(".") }.flatMap { name -> [String] in
+                let item = folder.appending(path: name)
+                if let info = NSDictionary(contentsOf: item.appending(path: "Contents/Info.plist")) {
+                    return [info["CFBundleIdentifier"] as? String].compactMap(\.self)
+                }
+                return depth > 1 ? identifiers(in: item, depth: depth - 1) : []
+            }
+        }
+        return [library, shared].compactMap(\.self).flatMap { library in
+            // Audio plug-ins are sorted by kind, and some makers add a folder of their own.
+            ["Audio/Plug-Ins", "Input Methods", "PreferencePanes", "QuickLook", "Screen Savers", "Services"].flatMap {
+                identifiers(in: library.appending(path: $0), depth: 3)
+            }
+        }
     }
 
     /// Rows whose app was installed again after the scan. Its data is no longer left over.

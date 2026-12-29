@@ -6,20 +6,33 @@ public enum FileSize {
     /// Space used on disk, without following links or entering other volumes.
     /// `fts` reads a large folder in about two thirds of the time `FileManager` takes.
     public static func allocated(at url: URL) -> Int64 {
+        var total: Int64 = 0
+        walk(url) { kind, info in if kind != FTS_D { total += Int64(info.st_blocks) * 512 } }
+        return total
+    }
+
+    /// The size, and when anything inside last changed. A folder's own date does not show changes further down.
+    static func allocatedAndChanged(at url: URL) -> (size: Int64, changed: Date?) {
+        var total: Int64 = 0, latest: Int?
+        walk(url) { kind, info in
+            if kind != FTS_D { total += Int64(info.st_blocks) * 512 }
+            latest = max(latest ?? .min, info.st_mtimespec.tv_sec)
+        }
+        return (total, latest.map { Date(timeIntervalSince1970: Double($0)) })
+    }
+
+    /// Reports each folder before what it holds, and each file and link.
+    private static func walk(_ url: URL, _ report: (_ kind: Int32, _ info: stat) -> Void) {
         url.withUnsafeFileSystemRepresentation { path in
-            guard let path else { return 0 }
+            guard let path else { return }
             var roots = [UnsafeMutablePointer(mutating: path), nil]
             // Without FTS_NOCHDIR the walk would change the working directory.
-            guard let tree = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return 0 }
+            guard let tree = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return }
             defer { fts_close(tree) }
-            var total: Int64 = 0
             while !Task.isCancelled, let entry = fts_read(tree) {
-                switch Int32(entry.pointee.fts_info) {
-                case FTS_F, FTS_SL, FTS_DEFAULT: total += Int64(entry.pointee.fts_statp.pointee.st_blocks) * 512
-                default: break
-                }
+                let kind = Int32(entry.pointee.fts_info)
+                if [FTS_D, FTS_F, FTS_SL, FTS_DEFAULT].contains(kind) { report(kind, entry.pointee.fts_statp.pointee) }
             }
-            return total
         }
     }
 
