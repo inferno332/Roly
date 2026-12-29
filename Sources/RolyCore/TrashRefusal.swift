@@ -7,7 +7,7 @@ public enum TrashRefusal {
         for path: String, pathGuard: PathGuard = PathGuard(), protected: [String] = ProtectedPaths().load()
     ) -> PathRejection? {
         do {
-            _ = try pathGuard.check(path, for: .userFile, protected: protected + protected.compactMap(PathGuard.canonical))
+            _ = try pathGuard.check(path, for: .userFile, protected: ProtectedPaths.withTargets(protected))
             return nil
         } catch {
             return error as? PathRejection
