@@ -68,7 +68,7 @@ public enum ProcessList {
         return parse(String(decoding: data, as: UTF8.self)).map { process in
             var process = process
             // A program can rename itself in the list; the kernel knows its file.
-            if let path = path(of: process.pid) { process.path = path }
+            if let path = path(of: process.pid) { process.path = original(of: path, listed: process.path) }
             let usage = usage(of: process.pid)
             if let memory = usage.map({ Int64($0.ri_phys_footprint) }) ?? systemMemory[process.pid] { process.memory = memory }
             process.cpuTime = usage.map(ProcessCPU.nanoseconds)
@@ -82,6 +82,15 @@ public enum ProcessList {
         var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
         return String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+    }
+
+    /// Chrome, Edge and other Chromium browsers run from a copy of themselves in a temporary folder, `….app.bundle`,
+    /// so that an update can replace the app meanwhile. The list still names the app that was opened.
+    static func original(of path: String, listed: String) -> String {
+        // Checked first, as the expression below is slow for a list of hundreds.
+        guard path.contains(".app.bundle/"), let copy = path.wholeMatch(of: /.+\.code_sign_clone\/[^\/]+(\/[^\/]+\.app)\.bundle(\/.+)/),
+              listed.hasPrefix("/"), listed.hasSuffix(copy.1 + copy.2) else { return path }
+        return listed
     }
 
     /// Nil for processes of other users.
