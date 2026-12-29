@@ -220,7 +220,9 @@ struct DiskView: View {
             .overlay { if files.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } }
             .task(id: report.path) {
                 kind = nil
-                usage = await Self.lastUse(of: all)
+                let found = await Self.lastUse(of: all)
+                // Another folder may be open by now, and its answer can be there already.
+                if !Task.isCancelled { usage = found }
             }
         }
     }
