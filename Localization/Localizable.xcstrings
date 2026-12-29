@@ -5118,22 +5118,12 @@
         }
       }
     },
-    "Looking for caches. This can take about a minute…": {
+    "Looking for caches…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm bộ nhớ đệm, có thể mất khoảng một phút…"
-          }
-        }
-      }
-    },
-    "Looking for caches: %@…": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang tìm bộ nhớ đệm: %@…"
+            "value": "Đang tìm bộ nhớ đệm…"
           }
         }
       }
@@ -5164,6 +5154,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang tìm tệp cài đặt. Nếu macOS hỏi, hãy cho phép đọc Downloads và Desktop…"
+          }
+        }
+      }
+    },
+    "Looking for more caches: %@…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tìm thêm bộ nhớ đệm: %@…"
+          }
+        }
+      }
+    },
+    "Looking for more caches…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tìm thêm bộ nhớ đệm…"
           }
         }
       }
@@ -9275,12 +9285,12 @@
         }
       }
     },
-    "The Mole command-line tool is not installed, so caches and project build folders are left out. Everything else is still searched. To add them, run this in Terminal and scan again: %@": {
+    "The Mole command-line tool is not installed, so project build folders and some caches are left out. Everything else is still searched. To add them, run this in Terminal and scan again: %@": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa cài công cụ dòng lệnh Mole nên bỏ qua bộ nhớ đệm và thư mục build của dự án. Các phần khác vẫn được tìm. Để có thêm hai phần này, chạy lệnh sau trong Terminal rồi quét lại: %@"
+            "value": "Chưa cài công cụ dòng lệnh Mole nên bỏ qua thư mục build của dự án và một số bộ nhớ đệm. Các phần khác vẫn được tìm. Để có thêm hai phần này, chạy lệnh sau trong Terminal rồi quét lại: %@"
           }
         }
       }
@@ -10761,12 +10771,12 @@
         }
       }
     },
-    "You can move items when the scan ends": {
+    "You can move items in a moment": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quét xong mới chuyển được"
+            "value": "Chờ một chút là chuyển được"
           }
         }
       }

@@ -56,6 +56,13 @@ public struct CleanItem: Identifiable, Equatable, Sendable {
         with(requests.filter(isKept))
     }
 
+    /// The same row with the files of `other` as well.
+    public func adding(_ other: CleanItem) -> CleanItem {
+        var copy = self
+        copy.requests += other.requests
+        return copy
+    }
+
     /// Measures caches again after the app that writes them has quit. A chat
     /// that was used in the meantime is no longer old, so it is left out.
     public func remeasured() async -> CleanItem? {

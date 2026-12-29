@@ -36,8 +36,8 @@ final class CleanModel {
 
     /// The last copy of each duplicate. Never offered under another heading.
     private var kept: Set<String> = []
-    /// Everything Mole's cache search reported in this scan.
-    private var cachePaths: Set<String> = []
+    /// What Mole must not add in this scan: caches a program uses, and what is in the Trash already.
+    private var leftOut: Set<String> = []
 
     /// The last "Always Skip", kept until the next action so it can be undone.
     struct Skipped { let title: String, paths: Set<String>, items: [CleanItem] }
@@ -68,6 +68,9 @@ final class CleanModel {
         if inUseSize != safe.inUse { inUseSize = safe.inUse }
     }
 
+    /// While Mole looks for more caches, what is listed can move already.
+    var canMove: Bool { !isMoving && (!isScanning || progress.isReadyToMove) }
+
     /// With sessions turned off the results stay, since the menu to turn them on is there.
     var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && sessionDays == nil) }
 
@@ -86,7 +89,7 @@ final class CleanModel {
         cancel()
         UserDefaults.standard.set(true, forKey: Self.hasScannedOnceKey)
         managed = []
-        cachePaths = []
+        leftOut = []
         sessionDays = SessionAge.saved
         items = [:]
         hasScanned = false
@@ -95,8 +98,7 @@ final class CleanModel {
         result = nil
         skipped = nil
         // Otherwise the page shows the last scan as done until the new one has started.
-        progress = .scan(withMole: !isMoleMissing, withSessions: sessionDays != nil)
-        isScanning = true
+        begin(.scan(withMole: !isMoleMissing, withSessions: sessionDays != nil))
         isStopped = false
         checkMole()
         checkOpenApps()
@@ -111,6 +113,11 @@ final class CleanModel {
                 String(localized: "The scan is done"),
                 body: String(localized: "\(bytes(readySize)) is safe to clean, \(bytes(reviewSize)) is worth a look."), on: .clean)
         }
+    }
+
+    func begin(_ progress: ScanProgress) {
+        self.progress = progress
+        isScanning = true
     }
 
     /// Ends the scan for good: coming back to the page must not start it over.
@@ -139,32 +146,39 @@ final class CleanModel {
         await withTaskGroup(of: MoleSearch.self) { group in
             if let mole {
                 group.addTask {
-                    do { return .caches(try await mole.cleanPreview { sections.continuation.yield($0) }) } catch { return .failed(error) }
+                    do { return .moreCaches(try await mole.cleanPreview { sections.continuation.yield($0) }) } catch { return .failed(.moreCaches, error) }
                 }
                 group.addTask {
-                    do { return .builds(try await mole.purgePreview()) } catch { return .failed(error) }
+                    do { return .builds(try await mole.purgePreview()) } catch { return .failed(.builds, error) }
                 }
             }
             await searchWithoutMole(scanner, olderThan: days)
             // Mole's two searches take the longest. Each is shown as soon as it ends.
             for await search in group where !Task.isCancelled {
                 switch search {
-                case let .caches(preview): await show(caches: scanner.caches(from: preview.entries), managed: preview.managed)
-                case let .builds(entries): await show(builds: scanner.projects(from: entries))
-                case let .failed(error):
-                    let message = error.localizedDescription
-                    if !warnings.contains(message) { warnings.append(message) }
+                case let .moreCaches(preview): show(more: preview)
+                case let .builds(entries):
+                    await add(scanner.projects(from: entries))
+                    if !Task.isCancelled { progress.finish(.builds) }
+                case let .failed(step, error): fail(step, error)
                 }
             }
         }
     }
 
-    private enum MoleSearch: Sendable { case caches(CleanPreview), builds([PreviewEntry]), failed(any Error) }
+    private enum MoleSearch: Sendable { case moreCaches(CleanPreview), builds([PreviewEntry]), failed(ScanProgress.Step, any Error) }
+
+    /// The search has ended all the same, so nothing waits for it.
+    func fail(_ step: ScanProgress.Step, _ error: any Error) {
+        let message = error.localizedDescription
+        if !warnings.contains(message) { warnings.append(message) }
+        progress.finish(step)
+    }
 
     private func searchWithoutMole(_ scanner: CleanScanner, olderThan days: Int?) async {
         async let found = DuplicateFinder().scan()
         async let large = scanner.largeFiles()
-        async let bun = scanner.bunCache()
+        async let caches = CacheFinder().search()
         // The first look into Downloads and Desktop waits until the user answers macOS.
         async let apps = AppCatalog().installedApps()
 
@@ -177,7 +191,6 @@ final class CleanModel {
         progress.finish(.duplicates)
         await add(await large)
         progress.finish(.largeFiles)
-        if let bun = await bun { await add([bun]) }
         let installed = await apps
         async let installers = scanner.installers(installed: installed)
         async let sessions = Self.sessions(scanner, olderThan: days)
@@ -186,31 +199,31 @@ final class CleanModel {
         progress.finish(.installers)
         await add(await sessions)
         progress.finish(.sessions)
-        // Orphans go before Mole's caches, which can name the same folder.
+        // Orphans go before the caches, which can name the same folder.
         await add(await orphans)
         progress.finish(.orphans)
+        show(caches: await caches)
     }
 
-    func show(builds found: [CleanItem]) async {
-        await add(found.filter { !cachePaths.contains($0.location) })
+    func show(caches found: CacheFinder.Result) {
         guard !Task.isCancelled else { return }
-        progress.finish(.builds)
-    }
-
-    /// Mole can list the same folder as a cache and as a build folder. It stays with the caches, whichever search ends first.
-    func show(caches found: [CleanItem], managed: [ManagedItem]) async {
-        let caches = await found.checkingSync()
-        guard !Task.isCancelled else { return }
-        cachePaths = Set(found.flatMap(\.requests).map(\.path))
-        var all = items
-        let builds = all.removeValue(forKey: .project) ?? []
-        merge(caches, into: &all)
-        merge(builds.filter { !cachePaths.contains($0.location) }, into: &all)
-        items = all
-        // A cache row can hold more than the build folder that was ticked, so it does not take over the tick.
-        selection.subtract(Set(builds.map(\.id)).subtracting((all[.project] ?? []).map(\.id)))
-        self.managed = managed.filter { !cachePaths.contains($0.path) }
+        leftOut.formUnion(found.inUse)
+        addCaches(found.entries)
         progress.finish(.caches)
+    }
+
+    /// Mole's list, less everything that is on the page, was moved, or is in use.
+    func show(more found: CleanPreview) {
+        guard !Task.isCancelled else { return }
+        addCaches(found.entries)
+        let caches = leftOut.union(found.entries.map(\.path)).union(listed)
+        managed = found.managed.filter { !caches.contains($0.path) }
+        progress.finish(.moreCaches)
+    }
+
+    /// Compares path by path: one row can hold files that are listed and files that are new.
+    private func addCaches(_ found: [PreviewEntry]) {
+        merge(CleanScanner().caches(from: found.apart(from: listed.union(leftOut))))
     }
 
     private nonisolated static func sessions(_ scanner: CleanScanner, olderThan days: Int?) async -> [CleanItem] {
@@ -222,14 +235,34 @@ final class CleanModel {
     func add(_ found: [CleanItem]) async {
         let new = await found.checkingSync()
         guard !Task.isCancelled else { return }
-        merge(new, into: &items)
+        merge(new)
     }
 
-    private func merge(_ new: [CleanItem], into items: inout [CleanCategory: [CleanItem]]) {
-        // Mole and the orphan search can report the same cache.
-        let known = Set(items.values.joined().flatMap(\.requests).map(\.path))
-        let usable = new.usable(listed: known, kept: kept, protected: skipList.load())
-        items.merge(Dictionary(grouping: usable, by: \.category)) { $0 + $1 }
+    /// Every path on the page.
+    private var listed: Set<String> { Set(items.values.joined().flatMap(\.requests).map(\.path)) }
+
+    /// Two searches can report the same folder.
+    private func merge(_ new: [CleanItem]) {
+        place(new.usable(listed: listed, kept: kept, protected: skipList.load()))
+    }
+
+    /// New files of a folder that has a row join that row, unless it is ticked: what was ticked must not grow.
+    private func place(_ rows: [CleanItem]) {
+        // The totals are counted once, at the end.
+        var all = items
+        for row in rows {
+            // Mole can file the same folder under another heading.
+            let headings = row.category.isRebuildable ? CleanCategory.allCases.filter(\.isRebuildable) : [row.category]
+            let found = headings.lazy.compactMap { heading in
+                all[heading]?.firstIndex { $0.location == row.location }.map { (heading, $0) }
+            }.first
+            guard let (heading, index) = found, let same = all[heading]?[index] else {
+                all[row.category, default: []].append(row)
+                continue
+            }
+            if !selection.contains(same.id) { all[heading]?[index] = same.adding(row) }
+        }
+        items = all
     }
 
     /// Searches for sessions again and leaves every other group as it is.
@@ -240,8 +273,7 @@ final class CleanModel {
         skipped = nil
         drop(items[.aiSession] ?? [])
         guard let days else { return }
-        progress = ScanProgress(steps: [.sessions])
-        isScanning = true
+        begin(ScanProgress(steps: [.sessions]))
         task = Task {
             await add(await CleanScanner().aiSessions(olderThan: days))
             guard !Task.isCancelled else { return }
@@ -326,7 +358,10 @@ final class CleanModel {
         let store = skipList
         do {
             try store.save(store.load().filter { !last.paths.contains($0) })
-            items.merge(Dictionary(grouping: last.items, by: \.category)) { $0 + $1 }
+            // Mole may have listed more in the same folder since, and a ticked row takes nothing in.
+            let places = Set(last.items.map(\.location))
+            selection.subtract(items.values.joined().filter { places.contains($0.location) }.map(\.id))
+            place(last.items)
             skipped = nil
         } catch { warnings = [error.localizedDescription] }
     }
@@ -365,6 +400,8 @@ final class CleanModel {
         let moved = Set(chosen.flatMap(\.requests).map(\.path)).subtracting(outcome.failures.map(\.path))
         items = items.mapValues { $0.afterMoving(moved) }.filter { !$0.value.isEmpty }
         selection.subtract(ids)
+        // Mole may have measured these before they moved.
+        leftOut.formUnion(moved)
         saveTotals()
     }
 }

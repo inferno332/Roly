@@ -78,7 +78,7 @@ struct CleanView: View {
         .refreshCommand(model.hasScanned ? String(localized: "Scan Again") : String(localized: "Scan Mac"), isEnabled: !model.isScanning && !model.isMoving, run: model.scan)
     }
 
-    /// Opens with the first result. The rest joins while Mole, which can take a minute, still searches.
+    /// Opens with the first result. The rest joins while the other searches run.
     private var showsList: Bool { model.hasResults }
 
     @ViewBuilder private var notices: some View {
@@ -359,8 +359,8 @@ struct CleanView: View {
             TrashBar(
                 count: moving.count,
                 size: moving.reduce(0) { $0 + $1.size },
-                isWorking: model.isMoving || model.isScanning,
-                waiting: model.isScanning ? String(localized: "You can move items when the scan ends") : nil,
+                isWorking: !model.canMove,
+                waiting: model.canMove || model.isMoving ? nil : String(localized: "You can move items in a moment"),
                 question: hiddenCount == 0
                     ? String(localized: "Move the selected items to the Trash?")
                     : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),

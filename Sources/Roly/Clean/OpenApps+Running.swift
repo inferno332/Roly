@@ -4,10 +4,14 @@ import RolyCore
 
 extension OpenApps {
     static func running() -> OpenApps {
-        OpenApps(NSWorkspace.shared.runningApplications.compactMap { app in
+        let running = NSWorkspace.shared.runningApplications
+        let byProcess = Dictionary(running.map { ($0.processIdentifier, $0) }) { first, _ in first }
+        return OpenApps(running.compactMap { app in
             guard let id = app.bundleIdentifier, !app.isTerminated else { return nil }
             return OpenApp(bundleID: id, name: app.localizedName ?? id,
                            canQuit: app.activationPolicy == .regular && id != "com.apple.finder" && app != .current)
+        }, folders: ProfileLocks.holders().compactMapValues { lock in
+            byProcess[lock.process].flatMap { lock.isHeld(byLaunchOf: $0.launchDate) ? $0.bundleIdentifier : nil }
         })
     }
 }

@@ -7,6 +7,16 @@ public struct PreviewEntry: Equatable, Sendable {
     public let size: Int64
 }
 
+extension [PreviewEntry] {
+    /// Leaves out what is at, inside or around one of `paths`, and what is gone by now.
+    public func apart(from paths: Set<String>) -> [PreviewEntry] {
+        let around = Set(paths.flatMap(\.pathAndFolders))
+        return filter { entry in
+            !around.contains(entry.path) && !entry.path.pathAndFolders.contains(where: paths.contains) && FileStamp(path: entry.path).exists
+        }
+    }
+}
+
 /// Large data that Mole only reports. It is shown, never offered for removal.
 public struct ManagedItem: Identifiable, Equatable, Sendable {
     public let name: String

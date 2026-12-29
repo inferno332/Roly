@@ -12,9 +12,20 @@ struct ScanProgressTests {
         #expect(MolePreview.section(in: "➤ ") == nil)
     }
 
+    @Test func itemsCanMoveWhileOnlyMolesLongSearchRuns() {
+        var progress = ScanProgress.scan(withMole: true, withSessions: true)
+        for step in progress.steps where step != .moreCaches {
+            #expect(!progress.isReadyToMove, "\(step) is not done")
+            progress.finish(step)
+        }
+        #expect(progress.isReadyToMove && !progress.isFinished)
+        // One group searched again.
+        #expect(!ScanProgress(steps: [.sessions]).isReadyToMove)
+    }
+
     @Test func leavesOutMoleStepsWithoutMole() {
         let progress = ScanProgress.scan(withMole: false, withSessions: false)
-        #expect(!progress.steps.contains(.caches) && !progress.steps.contains(.builds) && !progress.steps.contains(.sessions))
+        #expect(progress.steps.contains(.caches) && !progress.steps.contains(.moreCaches) && !progress.steps.contains(.builds) && !progress.steps.contains(.sessions))
     }
 
     @Test func movesForwardWithEachSectionAndEndsAtOne() {
@@ -37,7 +48,7 @@ struct ScanProgressTests {
     }
 
     @Test func namesTheFirstUnfinishedStep() {
-        var progress = ScanProgress(steps: [.orphans, .caches])
+        var progress = ScanProgress(steps: [.orphans, .moreCaches])
         #expect(progress.label == String(localized: "Looking for data from removed apps…"))
         progress.finish(.orphans)
         progress.startCacheSection("Browsers")

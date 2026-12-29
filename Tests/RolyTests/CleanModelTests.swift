@@ -99,28 +99,124 @@ struct CleanModelTests {
         }
     }
 
+    private func entry(_ file: URL, _ section: String = "Developer tools") -> PreviewEntry { .init(section: section, path: file.path, size: 100) }
+
     /// Mole's two searches can name the same folder and end in any order.
     @Test(arguments: [true, false])
-    func theOrderOfMolesSearchesDoesNotMatter(buildsFirst: Bool) async throws {
+    func aFolderFoundTwiceIsListedOnce(buildsFirst: Bool) async throws {
         try await TestHome.run { home in
             let shared = try home.file("Code/app/.next/a").deletingLastPathComponent()
-            let inside = try home.file("Code/app/.next/node_modules/a").deletingLastPathComponent()
-            let own = try home.file("Code/app/dist/a").deletingLastPathComponent(), other = try home.file("Library/Caches/next/a")
-            let builds = [shared, inside, own].map { row($0, .project, .userFile) }
-            let cache = CleanItem(category: .developer, title: "Next.js", location: shared.path, requests: [shared, other].map {
-                .init(path: $0.path, size: 100, purpose: .cache)
-            })
+            let inside = try home.file("Code/app/.next/cache/a").deletingLastPathComponent()
+            let own = try home.file("Code/app/dist/a").deletingLastPathComponent(), other = try home.file("Code/app/.turbo/a")
+            let builds = [shared, own].map { row($0, .project, .userFile) }
+            let preview = CleanPreview(entries: [entry(shared), entry(inside), entry(other)], managed: [
+                .init(name: "Listed", size: 1, path: other.path), .init(name: "Inside", size: 1, path: inside.path), .init(name: "Simulators", size: 1, path: "/elsewhere"),
+            ])
             let model = model(home)
-            if buildsFirst { await model.show(builds: builds) }
-            // What the user can tick before the caches are there.
-            model.selection = Set((model.items[.project] ?? []).map(\.id))
-            await model.show(caches: [cache], managed: [])
-            if !buildsFirst { await model.show(builds: builds) }
+            if buildsFirst { await model.add(builds) }
+            // What the user can tick before Mole is done.
+            let ticked = Set((model.items[.project] ?? []).map(\.id))
+            model.selection = ticked
+            model.show(more: preview)
+            if !buildsFirst { await model.add(builds) }
 
-            #expect(model.items[.developer]?.first?.requests.count == 2)
-            #expect(model.items[.project]?.map(\.location) == [own.path])
-            // The cache row holds more than the folder that was ticked.
-            #expect(model.selected.map(\.location) == (buildsFirst ? [own.path] : []))
+            let paths = model.items.values.joined().flatMap(\.requests).map(\.path)
+            #expect(Set(paths).count == paths.count && Set(paths).isSuperset(of: [shared.path, own.path, other.path]))
+            #expect(model.selection == ticked, "a tick stays when more is found")
+            #expect(model.moving.flatMap(\.requests).count == (buildsFirst ? 2 : 0))
+            #expect(model.managed.map(\.name) == ["Simulators"])
+        }
+    }
+
+    @Test func moleAddsOnlyWhatIsMissing() async throws {
+        try await TestHome.run { home in
+            let folder = "Library/Application Support/Demo/"
+            let known = try home.file(folder + "Cache/a").deletingLastPathComponent(), more = try home.file(folder + "Old/a").deletingLastPathComponent()
+            let used = try home.file("Library/Caches/pnpm/a").deletingLastPathComponent(), new = try home.file("Library/Caches/com.acme.new/a")
+            let model = model(home)
+            model.show(caches: .init(entries: [entry(known)], inUse: [used.path]))
+            #expect(model.totalSize == 100)
+            // Filed under another heading, with parts of what is known, folders around it, and one that is gone.
+            model.show(more: .init(entries: [
+                entry(known, "App caches"), entry(known.appending(path: "a"), "App caches"), entry(more, "App caches"),
+                entry(home.home.appending(path: folder), "App caches"), entry(used), entry(used.appending(path: "a")), entry(new),
+                entry(home.home.appending(path: "Library/Caches/com.acme.gone")),
+            ], managed: []))
+            let rows = (model.items[.developer] ?? []).map { $0.requests.map(\.path) }
+            #expect(rows.count == 2 && rows.contains([known.path, more.path]) && rows.contains([new.path]))
+            #expect(model.items[.appCache] == nil && model.totalSize == 300)
+        }
+    }
+
+    @Test func aTickedRowDoesNotGrow() async throws {
+        try await TestHome.run { home in
+            let folder = "Library/Application Support/Demo/"
+            let known = try home.file(folder + "Cache/a").deletingLastPathComponent()
+            let more = try home.file(folder + "Old/a").deletingLastPathComponent()
+            let model = model(home)
+            model.show(caches: .init(entries: [entry(known)]))
+            model.selection = Set(model.items.values.joined().map(\.id))
+            model.show(more: .init(entries: [entry(more)], managed: []))
+            #expect(model.moving.flatMap(\.requests).map(\.path) == [known.path])
+
+            await model.moveSelected(using: home.history)
+            #expect(!home.exists(known) && home.exists(more))
+        }
+    }
+
+    /// Mole measured the cache before it moved, and the app has made it again since.
+    @Test func whatMovedDoesNotComeBackInTheSameScan() async throws {
+        try await TestHome.run { home in
+            let file = try home.file("Library/Caches/com.acme.one/a"), folder = file.deletingLastPathComponent()
+            let model = model(home)
+            model.show(caches: .init(entries: [entry(folder)]))
+            model.selection = Set(model.items.values.joined().map(\.id))
+            await model.moveSelected(using: home.history)
+            try home.file("Library/Caches/com.acme.one/a", "again")
+            model.show(more: .init(entries: [entry(folder), entry(file)], managed: []))
+            #expect(model.items.isEmpty)
+        }
+    }
+
+    @Test func undoingASkipIsNotLostWhenTheNewRowIsTicked() async throws {
+        try await TestHome.run { home in
+            let folder = "Library/Application Support/Demo/"
+            let known = try home.file(folder + "Cache/a").deletingLastPathComponent()
+            let more = try home.file(folder + "Old/a").deletingLastPathComponent()
+            let model = model(home)
+            model.show(caches: .init(entries: [entry(known)]))
+            model.protect(try #require(model.items[.developer]?.first))
+            model.show(more: .init(entries: [entry(more, "App caches")], managed: []))
+            model.selection = Set(model.items.values.joined().map(\.id))
+            model.undoSkip()
+            #expect(Set(model.items.values.joined().flatMap(\.requests).map(\.path)) == [known.path, more.path])
+            #expect(model.selection.isEmpty, "the row holds more than what was ticked")
+        }
+    }
+
+    @Test func aFailedSearchIsOverAsWell() async throws {
+        try await TestHome.run { home in
+            let model = model(home)
+            model.begin(ScanProgress(steps: [.builds, .moreCaches]))
+            #expect(!model.canMove)
+            model.fail(.builds, CocoaError(.fileReadUnknown))
+            #expect(model.canMove && model.warnings.count == 1)
+        }
+    }
+
+    @Test func undoingASkipKeepsOneRow() async throws {
+        try await TestHome.run { home in
+            let folder = "Library/Application Support/Demo/"
+            let known = try home.file(folder + "Cache/a").deletingLastPathComponent()
+            let more = try home.file(folder + "Old/a").deletingLastPathComponent()
+            let model = model(home)
+            model.show(caches: .init(entries: [entry(known)]))
+            model.protect(try #require(model.items[.developer]?.first))
+            model.show(more: .init(entries: [entry(more)], managed: []))
+            model.undoSkip()
+            let rows = model.items[.developer] ?? []
+            #expect(rows.count == 1)
+            #expect(Set(rows.flatMap(\.requests).map(\.path)) == [known.path, more.path])
         }
     }
 
