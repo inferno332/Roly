@@ -7,7 +7,6 @@ struct RolyApp: App {
 
     init() {
         Notifier.shared.install()
-        _ = Updater.shared
     }
 
     var body: some Scene {
