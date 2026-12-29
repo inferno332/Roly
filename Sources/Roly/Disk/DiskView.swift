@@ -211,11 +211,18 @@ struct DiskView: View {
             .overlay { if files.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } }
             .task(id: report.path) {
                 kind = nil
-                usage = Dictionary(all.compactMap { file in
-                    FileUsage.lastUsed(of: URL(filePath: file.path)).map { (file.path, $0) }
-                }) { first, _ in first }
+                usage = await Self.lastUse(of: all)
             }
         }
+    }
+
+    /// Asks Spotlight for each file, which takes too long for the main thread.
+    private nonisolated static func lastUse(of files: [DiskReport.Entry]) async -> [String: Date] {
+        await Task.detached {
+            Dictionary(files.compactMap { file in
+                FileUsage.lastUsed(of: URL(filePath: file.path)).map { (file.path, $0) }
+            }) { first, _ in first }
+        }.value
     }
 
     private func map(_ report: DiskReport, showsRoly: Bool) -> some View {
