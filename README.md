@@ -211,7 +211,7 @@ SIGN_IDENTITY="My Certificate" scripts/build-app.sh
 Roly updates itself with [Sparkle](https://sparkle-project.org). Each release needs a higher version and build number, a zip signed with the update key, and a new `appcast.xml` on `main`.
 
 1. Raise `version` and `build` at the top of `scripts/build-app.sh`. Sparkle compares the build number, so it must go up every time.
-2. Build and pack the release. An optional HTML file becomes the release notes in the update window.
+2. Build and pack the release. An optional HTML file becomes the release notes in the update window. A draft for the next release is in `docs/next-release-notes.html`.
 
    ```bash
    scripts/package.sh
