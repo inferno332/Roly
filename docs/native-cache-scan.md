@@ -77,7 +77,7 @@ Each step is one pull request, and the app keeps working after each.
 2. **Comparison (done).** A script runs Roly's search and Mole's on the same Mac and prints what only one of them found. It moves nothing.
 3. **Use it in Clean Up (done).** Roly's rows come first. Mole still runs and adds what is missing. Selected items can be moved once Roly's own search and the build folders are done, without waiting for Mole's caches. A row that is ticked does not grow when Mole finds more in its folder; the rest shows up in the next scan. `OpenApps` finds the owner of a folder by the app's name, by a short table (`ZaloData` belongs to Zalo), and by the `SingletonLock` that Chromium and Electron apps leave in their folder.
 4. **Mole on request (done).** The scan ends after Roly's search and the build folders. A "Search Deeper with Mole" button runs the long search, and items can be moved while it runs. `ManagedData` finds the large data of other apps, which came from Mole before.
-5. **Build folders (separate decision).** `mo purge` still takes 15 to 17 seconds. Its checks for edited `node_modules` and running projects are worth keeping, so replacing it needs a plan of its own.
+5. **Build folders (separate decision).** `mo purge` still takes 15 to 17 seconds. Its checks for edited `node_modules` and running projects are worth keeping, so replacing it has a plan of its own: [native-build-folders.md](native-build-folders.md).
 
 ### Step 3 in Clean Up
 
