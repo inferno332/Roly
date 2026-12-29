@@ -5,7 +5,8 @@ released under GPL-3.0-or-later. Roly is also licensed under GPL-3.0-or-later; s
 
 Roly runs Mole as a separate program. These parts of Roly's own source follow Mole's:
 `ManagedData.swift` (names and folders), `SystemUpkeep.swift` (download history and
-database compaction), `CacheRules.swift` (keeping Xcode's two newest sets of device files), and `BuildFolderRules.swift`, `BuildFolderFinder.swift`, `FolderUse.swift`
+database compaction), `CacheRules.swift` (keeping Xcode's two newest sets of device files,
+and where Finder keeps downloaded device systems), and `BuildFolderRules.swift`, `BuildFolderFinder.swift`, `FolderUse.swift`
 and `TrackedFiles.swift` (names of build folders and the checks before one is listed).
 
 "Mole" and the Mole logo are trademarks of the Mole project. Roly is an independent

@@ -134,6 +134,20 @@ struct CacheFinderTests {
         for entry in entries { #expect(throws: Never.self) { try sandbox.pathGuard.validate(entry.path, for: .cache) } }
     }
 
+    @Test func onlyOldDeviceFirmwareIsListed() async throws {
+        let folder = "Library/iTunes/iPhone Software Updates/", old = [FileAttributeKey.modificationDate: Date.now.addingTimeInterval(-30 * 86_400)]
+        for name in ["iPhone_18.0_Restore.ipsw", "notes.txt"] {
+            try FileManager.default.setAttributes(old, ofItemAtPath: sandbox.file(folder + name).path)
+        }
+        try sandbox.file(folder + "iPhone_18.2_Restore.ipsw")
+        try FileManager.default.setAttributes(old, ofItemAtPath: sandbox.file("Library/iTunes/iTunes Library.ipsw").path)
+        #expect(await find() == [folder + "iPhone_18.0_Restore.ipsw"])
+
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["iPhone Software Updates"] && rows.map(\.category) == [.system])
+        #expect(throws: Never.self) { try sandbox.pathGuard.validate(rows[0].requests[0].path, for: .cache) }
+    }
+
     @Test func aRunningToolKeepsItsCache() async throws {
         try sandbox.file(".bun/install/cache/a")
         try sandbox.file(".cache/uv/archive/tool/bin/server")

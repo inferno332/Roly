@@ -48,6 +48,15 @@ enum CacheRules {
         static let age: TimeInterval = 90 * 86_400
     }
 
+    /// Finder downloads the whole system of an iPhone or iPad here to update or restore it, and keeps the file.
+    enum Firmware {
+        static let folder = "Library/iTunes"
+        /// `iPhone Software Updates`, `iPad Software Updates` and so on.
+        static let suffix = " Software Updates"
+        /// A newer file may belong to an update that is not finished.
+        static let age: TimeInterval = 7 * 86_400
+    }
+
     /// Programs that write the Clang module cache in the temporary folder.
     static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
 
