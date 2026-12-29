@@ -591,7 +591,9 @@ public struct CottonCenoteStage: View {
             let coreX = baseRect.minX + baseRect.width * coreUV.x
             let coreY = baseRect.minY + baseRect.height * coreUV.y
             let pulseMul: CGFloat = (isScanning && !reduceMotion && scanPulse) ? 1.26 : 1.0
-            let glowRadius = min(W, baseRect.height) * CGFloat(0.15 + usedFraction * 0.12 + focusBoost * 0.14) * pulseMul
+            let usedGlow = CGFloat(usedFraction) * 0.12, focusGlow = CGFloat(focusBoost) * 0.14
+            let glowShare: CGFloat = 0.15 + usedGlow + focusGlow
+            let glowRadius = min(W, baseRect.height) * glowShare * pulseMul
             let baseOpacity = (dark ? 0.38 : 0.26) * max(0.38, usedFraction)
             let activeOpacity = min(0.82, baseOpacity + focusBoost * (dark ? 0.36 : 0.26)) * (isScanning && scanPulse ? 1.22 : 1.0)
 

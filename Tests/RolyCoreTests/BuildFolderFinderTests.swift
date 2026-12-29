@@ -286,10 +286,13 @@ struct FolderUseTests {
             reader.terminate()
             sleeper.terminate()
         }
-        // The new process takes a moment to become the other program.
-        try await Task.sleep(for: .milliseconds(300))
         let home = try #require(PathGuard.canonical(sandbox.home.path))
-        let use = try FolderUse.current(in: [home], home: home)
+        var use = try FolderUse.current(in: [home], home: home)
+        // The new processes take a moment to become the other programs, and longer on a slow Mac.
+        for _ in 0..<100 where !use.isUsed(home + "/open") || !use.isWorkedOn(home + "/work") {
+            try await Task.sleep(for: .milliseconds(100))
+            use = try FolderUse.current(in: [home], home: home)
+        }
         #expect(use.isUsed(home + "/open") && !use.isWorkedOn(home + "/open"))
         #expect(use.isUsed(home + "/work") && use.isWorkedOn(home + "/work"))
         #expect(!use.isUsed(home + "/free"))

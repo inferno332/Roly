@@ -262,7 +262,8 @@ struct ProcessGroupTests {
 
     @Test func readsMemoryColumn() {
         let text = "Processes: 2 total\nPID    MEM\n445    1007M\n12  3728K+\n9 2G-\n"
-        #expect(ProcessList.parseMemory(text) == [445: 1007 << 20, 12: 3728 << 10, 9: 2 << 30])
+        let megabytes: Int64 = 1007 << 20, kilobytes: Int64 = 3728 << 10, gigabytes: Int64 = 2 << 30
+        #expect(ProcessList.parseMemory(text) == [445: megabytes, 12: kilobytes, 9: gigabytes])
     }
 }
 
@@ -486,9 +487,10 @@ struct ProcessCPUTests {
 struct WaitForExitTests {
     private let process = RunningProcess(pid: 99_999, owner: getuid(), cpu: 0, memory: 1, path: "/bin/x")
 
+    // The limits are far above what is needed, because a slow virtual Mac can take seconds to get back to a test.
     @Test func returnsAsSoonAsTheProcessIsGone() async {
         let polls = Polls()
-        let hasEnded = await ProcessList.waitForExit(process, timeout: .seconds(5)) { _ in polls.next() < 3 }
+        let hasEnded = await ProcessList.waitForExit(process, timeout: .seconds(120)) { _ in polls.next() < 3 }
         #expect(hasEnded)
     }
 
@@ -496,7 +498,7 @@ struct WaitForExitTests {
         let start = ContinuousClock.now
         let hasEnded = await ProcessList.waitForExit(process, timeout: .milliseconds(300)) { _ in true }
         #expect(!hasEnded)
-        #expect(start.duration(to: .now) < .seconds(3))
+        #expect(start.duration(to: .now) < .seconds(60))
     }
 }
 

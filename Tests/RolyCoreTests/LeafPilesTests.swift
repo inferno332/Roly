@@ -26,7 +26,7 @@ struct LeafPilesTests {
 
     @Test(arguments: [1, 3, 6, 11])
     func pilesStayApartAndInTheFreePart(count: Int) {
-        let sizes = (0..<count).map { Int64(1_000_000 * ($0 * 7 % 5 + 1)) }
+        let sizes = (0..<count).map { (index: Int) -> Int64 in Int64(index * 7 % 5 + 1) * 1_000_000 }
         let piles = LeafPiles.layout(sizes: sizes, width: width, height: height)
         #expect(piles.count == count)
         for (index, pile) in piles.enumerated() {

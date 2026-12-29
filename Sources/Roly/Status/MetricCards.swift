@@ -25,31 +25,44 @@ struct MetricCards: View {
     }
 
     var body: some View {
-        let cells = availableCells
+        let rows = self.rows
         let rule = Surface.hairline(scheme)
 
         VStack(spacing: 0) {
-            if !cells.isEmpty {
-                let rows = stride(from: 0, to: cells.count, by: 2).map { index in
-                    (cells[index], index + 1 < cells.count ? cells[index + 1] : nil)
-                }
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, pair in
-                    HStack(spacing: 0) {
-                        cellView(pair.0)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                        if let right = pair.1 {
-                            Rectangle().fill(rule).frame(width: 1)
-                            cellView(right)
-                                .frame(maxWidth: .infinity, alignment: .topLeading)
-                        }
-                    }
+            ForEach(rows) { row in
+                rowView(row, rule: rule)
                     .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
-                }
             }
 
             if live.metrics?.network != nil || live.metrics?.battery != nil {
                 telemetryStrip
                     .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            }
+        }
+    }
+
+    private struct Row: Identifiable {
+        let id: Int
+        let left: Cell
+        let right: Cell?
+    }
+
+    private var rows: [Row] {
+        let cells = availableCells
+        return stride(from: 0, to: cells.count, by: 2).map { index in
+            let next = index + 1
+            return Row(id: index, left: cells[index], right: next < cells.count ? cells[next] : nil)
+        }
+    }
+
+    private func rowView(_ row: Row, rule: Color) -> some View {
+        HStack(spacing: 0) {
+            cellView(row.left)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            if let right = row.right {
+                Rectangle().fill(rule).frame(width: 1)
+                cellView(right)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
     }
