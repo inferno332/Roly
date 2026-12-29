@@ -44,7 +44,7 @@ public struct DiskScanner: Sendable {
 
         let count = items.count, parts = OSAllocatedUnfairLock(initialState: [DiskTally]())
         DispatchQueue.concurrentPerform(iterations: threads) { _ in
-            let part = work(walk, count: count)
+            let part = FolderReader.withoutDownloads { work(walk, count: count) }
             parts.withLock { $0.append(part) }
         }
         if walk.isStopped { throw CancellationError() }
@@ -72,11 +72,6 @@ public struct DiskScanner: Sendable {
     }
 
     private static func work(_ walk: DiskWalk, count: Int) -> DiskTally {
-        // Reading a folder that exists only online would download it. The thread is used for other work later.
-        let before = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD)
-        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF)
-        defer { setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, max(before, 0)) }
-
         let reader = FolderReader()
         var tally = DiskTally(count: count)
         while let folder = walk.next() {
@@ -277,6 +272,15 @@ final class FolderReader {
         var number: UInt64 = 0
         /// How many hard links the file has.
         var names: UInt32 = 1
+    }
+
+    /// Reading a folder that exists only online would download it, except in here.
+    static func withoutDownloads<Value>(_ read: () -> Value) -> Value {
+        // The thread is used for other work later.
+        let before = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD)
+        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF)
+        defer { setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, max(before, 0)) }
+        return read()
     }
 
     private static let bufferSize = 128 << 10

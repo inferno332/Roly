@@ -18,11 +18,10 @@ public struct ScanProgress: Sendable, Equatable {
 
     public init(steps: [Step]) { self.steps = steps }
 
-    /// The steps of a full scan. Without Mole there is no search for build folders.
-    public static func scan(withMole: Bool, withSessions: Bool) -> ScanProgress {
+    /// The steps of a full scan.
+    public static func scan(withSessions: Bool) -> ScanProgress {
         ScanProgress(steps: Step.allCases.filter { step in
             switch step {
-            case .builds: withMole
             case .moreCaches: false
             case .sessions: withSessions
             default: true

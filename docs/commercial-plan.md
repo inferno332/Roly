@@ -4,10 +4,10 @@ Written 2026-12-29. Prices and rules were read on that day. Nothing here is deci
 
 ## Short version
 
-- **Roly cannot be sold yet.** The app is not signed with an Apple Developer ID, so macOS blocks the first launch. Part of it also needs `brew install mole`.
+- **Roly cannot be sold yet.** The app is not signed with an Apple Developer ID, so macOS blocks the first launch. Only the optional deeper cache search needs `brew install mole`.
 - **Mole is now a competitor.** Its author sells Mole for Mac, a closed-source app with nearly the same pages, for $19. A paid Roly that sends buyers to install Mole sends them to the other shop.
 - **The license does not stop a sale.** GPL software can be sold. It does mean that a buyer may pass copies on, and that nobody can be stopped from building it for free.
-- **Suggested path:** make Roly complete without Mole, sign and notarize it, and sell a signed download once for about $15. Write all new code without Mole's source, so another license stays possible later.
+- **Suggested path:** sign and notarize Roly, and sell a signed download once for about $15. The owner chose on 2026-12-29 to keep the GPL, so rules may follow Mole's source, with credit in `NOTICE.md`.
 
 ## Where Roly stands
 
@@ -16,7 +16,7 @@ Written 2026-12-29. Prices and rules were read on that day. Nothing here is deci
 | Released | 0.6.0 on 2026-12-23, eight releases since 2026-12-18 |
 | Known use | 51 downloads in total, 0 stars, 0 issues. There is no sign of demand yet |
 | Strong | Everything goes to the Trash and can be put back from History, also item by item. Nothing is selected for the user. Cleaning, uninstalling, updates, startup items and live monitoring in one native app. English and Vietnamese |
-| Weak | No Developer ID, needs Mole, Apple silicon downloads only, tested on one Mac, no website |
+| Weak | No Developer ID, Apple silicon downloads only until the next release, tested on one Mac, no website |
 
 ## Market
 
@@ -73,7 +73,7 @@ Roly's own commits all come from one owner under two names, so the owner can lic
 |---|---|---|
 | `ManagedData.swift` | Names and folders of 23 items | Certain, the file says so |
 | `SystemUpkeep.swift` | The list of databases, the 100 MB and 5% limits, the order of the checks, the SQL for the download history | Certain for the limits, the file says so. The rest matches `lib/optimize/tasks.sh` closely |
-| `docs/native-build-folders.md` | The rules for build folders | Certain, the plan says so. No code yet |
+| `BuildFolderRules.swift`, `BuildFolderFinder.swift`, `FolderUse.swift`, `TrackedFiles.swift` | The names of build folders, and the checks before one is listed | Certain, the files and `NOTICE.md` say so |
 | `MolePreview.swift`, `ScanProgress.swift` | Section names that Mole prints | Needed to read Mole's output. Goes away with Mole |
 | `CacheRules.swift` | Fixed folders of tools, and some names of apps to leave alone, are also in Mole. The approach (folder shapes, profile marks) is Roly's own | Unclear. Most are plain facts about where a tool keeps its cache |
 | `StartupItem.swift` | Prefixes of security software, many of them also in Mole | Unclear, as above |
@@ -92,10 +92,7 @@ Found by comparing the text in Roly's source with Mole 1.59.1 and 1.78.0, and by
 | Mac App Store | Doubtful. The [FSF says](https://www.fsf.org/blogs/licensing/more-about-the-app-store-gpl-enforcement) store terms conflict with the GPL. That was in 2010 | The same | Possible | Possible |
 | Lawyer | Short check | No | Yes: are short lists of folder names protected at all, and is a rewrite by someone who has read the original safe? | Yes |
 
-**Suggestion:** sell the signed GPL build first. It needs no rewrite, and shows whether anyone pays before time goes into the license. Two rules keep the other options open and cost nothing:
-
-1. New code is written without Mole's source at hand. The commit says where its rules come from: Apple's documentation, a tool's own documentation, or what is on disk.
-2. No outside code is merged without a written agreement that allows another license later.
+**Suggestion:** sell the signed GPL build first. It needs no rewrite, and shows whether anyone pays before time goes into the license. The owner has chosen to keep the GPL. Code that follows Mole's source says so, and `NOTICE.md` lists it.
 
 For any option, Roly may not use [Mole's name](https://github.com/tw93/Mole/blob/main/TRADEMARK.md) to advertise a paid or competing product. Saying in the credits that it can work with the Mole CLI is a different matter; keep it to that.
 
@@ -143,7 +140,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | Blocker | Now | Needed | Who |
 |---|---|---|---|
 | macOS blocks the app | Signed with a local certificate, not notarized | Apple Developer Program ($99 a year), Developer ID, hardened runtime, notarization | Owner for the account. The scripts are ready |
-| Needs Mole | Build folders and the deeper search. Disk Usage and battery health no longer need it | Own searches | Can be done now, except build folders |
+| Needs Mole | Only the optional deeper cache search. Scans, build folders, Disk Usage and battery health no longer need it | Nothing for a first sale | Done |
 | Bundle ID `dev.local.roly` | A placeholder | A final ID on an own domain, before the first paid copy. A change loses permissions and settings, so it is done once | Owner picks. The move of settings can be prepared |
 | No shop | No site, payment or license keys | One page, one payment service | Owner |
 | Tested on one Mac | Apple silicon, one macOS version | A second Mac, macOS 14, a Mac without developer tools | Partly: a clean system, macOS 15 and Intel can be tested on GitHub's Macs. They no longer have macOS 14 |
@@ -161,7 +158,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | 3 | Build and package scripts ready for Developer ID, hardened runtime and notarization | The first paid build then takes an hour, not a week | Half a day | Done, but not yet run with a real certificate |
 | 4 | Join the Apple Developer Program | Nothing can be sold before this | $99 a year, a few days | Owner |
 | 5 | License, model, price and name | See below | | Owner |
-| 6 | Build folders without Mole | Ends the need for Mole in a scan, and makes it 7 instead of 14 seconds | 2 to 3 days | Owner first: how the rules may be written depends on the license |
+| 6 | Build folders without Mole | Ends the need for Mole in a scan, and makes it 7 instead of 14 seconds | 2 to 3 days | Done, after the owner chose to keep the GPL. Finds the same folders as Mole on one Mac, in 2.5 instead of 11.8 seconds |
 | 7 | Tests on a clean system, macOS 15 and Intel in CI | Buyers have other Macs than ours | Half a day | Written, but GitHub needs the owner's permission to add a workflow. macOS 14 needs a Mac or a virtual one |
 | 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Done. It starts and passes the tests as Intel code on an Apple chip; not tried on a real Intel Mac |
 | 9 | Rewrite `ManagedData` and `SystemUpkeep` | Only for another license | 1 day | Owner |
@@ -172,7 +169,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 
 ## Choices for the owner
 
-1. **License:** sell the GPL build first and keep the rest open (suggested), or go to another license now.
+1. **License:** decided on 2026-12-29, Roly stays under the GPL.
 2. **Apple Developer Program:** join for $99 a year (suggested, everything else waits for it).
 3. **Model and price:** $15 once for 3 Macs, scanning free (suggested).
 4. **Payment service:** Dodo Payments (suggested).

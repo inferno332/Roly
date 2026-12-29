@@ -7,7 +7,7 @@ struct MissingMoleNotice: View {
     private let command = "brew install mole"
 
     private var message: String {
-        String(localized: "The Mole command-line tool is not installed, so project build folders and some caches are left out. Everything else is still searched. To add them, run this in Terminal and scan again: \(command)")
+        String(localized: "The Mole command-line tool is not installed, so the deeper cache search is not available. Everything else is searched. To add it, run this in Terminal: \(command)")
     }
 
     var body: some View {
