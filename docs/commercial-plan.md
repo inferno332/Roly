@@ -159,8 +159,8 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | 4 | Join the Apple Developer Program | Nothing can be sold before this | $99 a year, a few days | Owner |
 | 5 | License, model, price and name | See below | | Owner |
 | 6 | Build folders without Mole | Ends the need for Mole in a scan, and makes it 7 instead of 14 seconds | 2 to 3 days | Done, after the owner chose to keep the GPL. Finds the same folders as Mole on one Mac, in 2.5 instead of 11.8 seconds |
-| 7 | Tests on a clean system, macOS 15 and Intel in CI | Buyers have other Macs than ours | Half a day | Written, but GitHub needs the owner's permission to add a workflow. macOS 14 needs a Mac or a virtual one |
-| 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Done. It starts and passes the tests as Intel code on an Apple chip; not tried on a real Intel Mac |
+| 7 | Tests on a clean system, macOS 15 and Intel in CI | Buyers have other Macs than ours | Half a day | Done for macOS 15 and 26 and for Intel, on every change. The virtual Intel Mac cannot draw, so there the app is built and tested but not started. macOS 14 needs a Mac or a virtual one |
+| 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Done. It starts as Intel code on an Apple chip and passes the tests on an Intel Mac; its window was not seen on one |
 | 9 | Rewrite `ManagedData` and `SystemUpkeep` | Only for another license | 1 day | Owner |
 | 10 | Bundle ID, with settings carried over | Once, before the first sale | 1 day | Owner picks the ID |
 | 11 | Site with one page, one video, a refund rule and a privacy page | Buyers need it, and the payment service will ask for it | 2 days | [Text drafted](site-text.md). Video, page and posting: owner |
