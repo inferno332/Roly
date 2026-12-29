@@ -15,6 +15,8 @@ python3 scripts/check-strings.py "$strings"
 app="dist/Roly.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 bin="$(swift build -c release --show-bin-path)"
+# A new file, not the old one written over: a Roly that runs from here would crash.
+rm -f "$app/Contents/MacOS/Roly"
 if [[ -n "${UNIVERSAL:-}" ]]; then
   # One build per processor, joined here. Everything else in the app is the same for both.
   binaries=()
