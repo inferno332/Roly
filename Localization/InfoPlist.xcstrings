@@ -24,13 +24,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To measure caches and leftovers of other apps. Nothing moves unless you select it."
+            "value": "To measure caches and leftovers of other apps. Nothing moves until you confirm it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để đo bộ nhớ đệm và dữ liệu còn sót của các ứng dụng khác. Roly chỉ chuyển những gì bạn chọn."
+            "value": "Để đo bộ nhớ đệm và dữ liệu còn sót của các ứng dụng khác. Roly chỉ chuyển sau khi bạn xác nhận."
           }
         }
       }

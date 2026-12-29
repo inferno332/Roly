@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Roly for Mac</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A Mac cleaner that shows every file before it moves one, and can put everything back.">
+<meta name="description" content="A Mac cleaner that shows every file and folder before it moves one, and can put it back from the Trash.">
 <meta property="og:title" content="Roly for Mac">
-<meta property="og:description" content="Shows every file before it moves one, and can put everything back.">
+<meta property="og:description" content="Shows every file and folder before it moves one, and can put it back from the Trash.">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -25,12 +25,12 @@
   </nav>
   <div class="wrap hero">
     <h1>Clean up your Mac without the worry</h1>
-    <p class="lead">Roly shows every file before it moves one, and can put everything back.</p>
+    <p class="lead">Roly shows every file and folder before it moves one, and can put it back from the Trash.</p>
     <div class="go">
       <a href="https://github.com/inferno332/Roly/releases/latest">Download for Mac</a>
       <a href="https://github.com/inferno332/Roly">Read the code</a>
     </div>
-    <p class="small">macOS 14 Sonoma or later. In English and <a href="vi.html" lang="vi" hreflang="vi">tiếng Việt</a>.</p>
+    <p class="small">macOS 14 Sonoma or later, on Apple silicon. In English and <a href="vi.html" lang="vi" hreflang="vi">tiếng Việt</a>.</p>
   </div>
 </header>
 
@@ -38,8 +38,8 @@
 <section class="mat">
   <div class="wrap">
     <div class="top">
-      <h2>See every file first</h2>
-      <p class="lead">Every cache, build folder and leftover is in a list you can open and search. Nothing is selected for you, and files that an open app is using stay locked. Watch 25 seconds: scan, move, put back.</p>
+      <h2>See it first</h2>
+      <p class="lead">What a scan finds is in a list you can open and search. Nothing in it is selected for you, and caches of an open app stay locked until you quit it. Watch 25 seconds: scan, move, put back.</p>
     </div>
     <video class="shot film" controls muted playsinline preload="none" poster="clean-light.jpg" width="1860" height="1200" aria-label="25 seconds without sound: a scan, seven items moved to the Trash, and all of them put back from History">
       <source src="demo.mp4" type="video/mp4">
@@ -52,7 +52,7 @@
     <div class="side">
       <div>
         <h2>Change your mind later</h2>
-        <p class="lead">Files go to the Trash and nowhere else. History puts back one file or a whole group, as long as the Trash still has them.</p>
+        <p class="lead">What you remove goes to the Trash and nowhere else. History puts back one file or a whole group, as long as the Trash still has them.</p>
       </div>
       <img class="shot" src="history-light.jpg" width="1860" height="1200" loading="lazy" alt="The History page: three moves, one of them open, with a Restore button for each file">
     </div>
@@ -70,11 +70,11 @@
   <div class="wrap">
     <h2>What it finds</h2>
     <ul class="finds">
-      <li><h3>Caches and logs</h3><p>Of your apps and browsers. They are made again when needed.</p></li>
-      <li><h3>Developer folders</h3><p>Xcode, npm, Homebrew and others, and the build folders of projects you have not touched lately.</p></li>
+      <li><h3>Caches and logs</h3><p>Of your apps and browsers. Apps make caches again when needed, and start new logs.</p></li>
+      <li><h3>Developer folders</h3><p>Xcode, npm, Homebrew and others, and build folders that have not changed for a week.</p></li>
       <li><h3>Data of removed apps</h3><p>What stays behind when an app goes straight to the Trash.</p></li>
-      <li><h3>Installers and downloads</h3><p>Disk images you are done with, and downloads you have not opened in months.</p></li>
-      <li><h3>Copies and large files</h3><p>Exact duplicates, and big files that nobody opens.</p></li>
+      <li><h3>Installers and downloads</h3><p>Disk images and packages you have not touched for two weeks, and downloads you have not opened in three months.</p></li>
+      <li><h3>Copies and large files</h3><p>Exact duplicates, and videos, archives and other large files you have not opened in three months.</p></li>
       <li><h3>Old AI sessions</h3><p>Past sessions of Claude Code, Codex and Cursor.</p></li>
     </ul>
     <p class="lead" style="margin-top:clamp(28px,4vw,48px)">Roly also uninstalls apps with their data, looks for app updates, manages startup items, and shows live memory, CPU, battery and temperature.</p>
@@ -87,7 +87,7 @@
     <div>
       <details open><summary>Will my Mac be faster?</summary><p>Do not expect that. A cleaner gives you space back. Roly also shows which apps use the most memory and power, and that is more often why a Mac is slow.</p></details>
       <details><summary>How much space will I get back?</summary><p>It depends on what you use the Mac for. Scan and see: scanning only looks, and moves nothing.</p></details>
-      <details><summary>Does it need Full Disk Access?</summary><p>No. Without it Roly skips the folders that macOS protects, and says so.</p></details>
+      <details><summary>Does it need Full Disk Access?</summary><p>No. Without it some caches and leftovers are missing from the results, and Roly says so. macOS may also ask before Roly reads a folder such as Downloads.</p></details>
       <details><summary>macOS says it cannot check the app. What now?</summary><p>Roly is not notarized by Apple yet. Close the message, open System Settings, choose Privacy &amp; Security, and click Open Anyway next to Roly. You do this once.</p></details>
       <details><summary>Is it open source?</summary><p>Yes, under the GPL. You may read, change and build it yourself.</p></details>
     </div>
@@ -98,18 +98,20 @@
   <div class="wrap">
     <div class="top">
       <h2>It stays on your Mac</h2>
-      <p class="lead">No account, no ads, no tracking. The names, sizes and contents of your files never leave your Mac. These are the times Roly uses the internet.</p>
+      <p class="lead">No account, no ads, no tracking. The names, sizes and contents of your files never leave your Mac. An update check does tell Apple and other makers which app is asked about. These are the times Roly uses the internet.</p>
     </div>
     <table class="net">
       <thead><tr><th>When</th><th>Whom it asks</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Once a day, or when you click Check Now</th><td>GitHub, for a new version of Roly</td></tr>
-        <tr><th scope="row">When you check your apps for updates</th><td>The App Store, the update address of each app, and Homebrew if you have it</td></tr>
+        <tr><th scope="row">Once a day if you allow it, or when you click Check Now</th><td>GitHub, for a new version of Roly. The update comes from there too</td></tr>
+        <tr><th scope="row">When you check your apps for updates</th><td>Apple, with the ID of each app from the App Store and your region. For other apps, the update address in the app. Homebrew, if you have it</td></tr>
+        <tr><th scope="row">When you update something with Homebrew</th><td>Homebrew, and the sites it downloads from. Homebrew has usage statistics of its own, which you can turn off there</td></tr>
         <tr><th scope="row">When you start the speed test</th><td>Apple's network test, which is part of macOS</td></tr>
-        <tr><th scope="row">When you report a problem</th><td>GitHub, in your browser. Nothing is posted until you send it there</td></tr>
+        <tr><th scope="row">When you report a problem</th><td>GitHub, in your browser. The address holds the versions of Roly and macOS, the kind of Mac and the language. Nothing is posted until you send it there</td></tr>
+        <tr><th scope="row">When you click a link, such as What's New</th><td>That page, in your browser or the App Store</td></tr>
       </tbody>
     </table>
-    <p class="after">Settings and History are kept in your own Library folder. Delete them, and they are gone.</p>
+    <p class="after">Settings and History are kept in your home folder. Delete them, and they are gone.</p>
   </div>
 </section>
 </main>

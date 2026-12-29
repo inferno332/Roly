@@ -5,7 +5,7 @@
 <h1 align="center">Roly</h1>
 
 <p align="center">
-  A native macOS app that cleans up and monitors your Mac. It shows every file before it moves one, and can put everything back.
+  A native macOS app that cleans up and monitors your Mac. It shows every file and folder before it moves one, and can put it back from the Trash.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clean-up-dark.jpg">
-        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page after a scan: a list of caches with the recommended ones ticked, and what an open app uses locked">
+        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page after a scan: a list of caches after a click on Select Recommended, and what an open app uses locked">
       </picture>
     </td>
     <td>
@@ -97,7 +97,7 @@
   </tr>
 </table>
 
-Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with artwork that shows real data: torn-paper maps sized by memory, CPU or disk use on Overview, Processes and Disk, and hand-painted scenes elsewhere. Dense lists and tables open to a wide workspace with a slim torn-paper margin and a one-click toggle. `View > Hide Artwork` leaves the whole window to the content.
+What you remove goes to the Trash, and only after you have seen the list and confirmed it. The History page can put it back as long as the Trash still has it. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with artwork that shows real data: torn-paper maps sized by memory, CPU or disk use on Overview, Processes and Disk, and hand-painted scenes elsewhere. Dense lists and tables open to a wide workspace with a slim torn-paper margin and a one-click toggle. `View > Hide Artwork` leaves the whole window to the content.
 
 ## Contents
 
@@ -117,15 +117,15 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 | Page | What it does |
 | --- | --- |
 | Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), forgotten background helper detection, the heaviest apps, and live network and battery readings. A paper map beside them shows memory, CPU or disk use; click a reading to change it, or a piece to see that app. Includes a companion menu bar panel with a 3-ply torn corner peel, quick controls, and an optional alert when the disk is almost full. |
-| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files and downloads you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. Nothing is selected for you, and the total keeps what is safe to clean now apart from what open apps are using and what needs a look first. You can search, sort, list every file in a row and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. Copies that share their space on the disk with the original, as Finder makes them, are not listed, because removing them frees nothing. |
-| Uninstall Apps (`Apps`) | Removes one or more apps with their data, or only the data. Shows quick picks for apps unused in 6+ months, expands to a wide file-path checklist when inspecting leftovers, skips running apps, finds apps outside Applications folders, and lists Homebrew command line tools with the command that removes them. Drop an app on the window or the Dock icon to select it. |
-| Updates (`Apps`) | Grouped inside the `Apps` tab (`⌘4`). Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle, and shows the macOS updates that wait in System Settings. You can skip updates and read release notes when the source has a release page. |
+| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files and downloads you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. Nothing is selected for you, caches of an open app stay locked until you quit it, and the total keeps what is safe to clean now apart from what open apps are using and what needs a look first. You can search, sort, list every file in a row and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. Copies that share their space on the disk with the original, as Finder makes them, are not listed, because removing them frees nothing. |
+| Uninstall Apps (`Apps`) | Removes one or more apps with their data, or only the data. Data named after the app is ticked for you, except that of browsers, password managers and virtual machines, and anything over 1 GB. Shows quick picks for apps unused in 6+ months, expands to a wide file-path checklist when inspecting leftovers, asks running apps to quit and leaves those that do not, finds apps outside Applications folders, and lists Homebrew command line tools with the command that removes them. Drop an app on the window or the Dock icon to select it. |
+| Updates (`Apps`) | Grouped inside the `Apps` tab (`⌘4`). Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle or the updater of Electron, and shows the macOS updates that wait in System Settings. You can skip updates and read release notes when the source has a release page. |
 | Disk Usage | Torn-paper map with a piece for each folder, its share and animated steps into subfolders, list view, Quick Look with the space bar, and large files grouped by kind and last use. Swipe with two fingers to go back and forward. Drop a folder on the window or the Dock icon to open it here. |
 | Processes | Lists your own processes (grouped by app or flat) with memory, CPU and power use, `:port` lookup, and forgotten helper warnings. A live paper map beside the list has a piece for each of the heaviest apps, in the same colour as its row. You can search, quit or force quit them. |
 | Startup Items (`System`) | Grouped under `System` (`⌘7`). Turns your background tasks on or off, removes broken items and notifies you about new ones. Also shows the background items built into apps. |
 | Maintenance (`System`) | Grouped under `System` (`⌘8`). Resets Quick Look, DNS, the "Open With" menu, AirDrop, the clipboard, the keyboard menu, Finder, the Dock and checks Spotlight, Touch ID `sudo`, and `.DS_Store` defaults. |
 | Tools (`System`) | Grouped under `System` (`⌘9`). Keeps the Mac awake, cleans the screen, hides desktop icons, ejects external disks, tests network speed and shows which apps use the network. |
-| History | Restores a whole group or single items (`⌘0`) that were moved to the Trash, even if Roly quit partway through. |
+| History | Restores a whole group or single items (`⌘0`) that were moved to the Trash, as long as they are still there, even if Roly quit partway through. |
 
 ## Install
 
@@ -158,9 +158,9 @@ If you prefer the terminal, this removes the quarantine flag from the copy you i
 xattr -dr com.apple.quarantine /Applications/Roly.app
 ```
 
-From 0.1.2 on, Roly updates itself. It checks GitHub once a day and asks before installing, unless you turn on automatic installs. You can change this or check now under Settings > General > Updates, or with Roly > Check for Updates. Copies of 0.1.0 and 0.1.1 have to be replaced by hand once.
+From 0.1.2 on, Roly updates itself. At its second start it asks whether it may check GitHub once a day. It asks before installing, unless you turn on automatic installs. You can change this or check now under Settings > General > Updates, or with Roly > Check for Updates. Copies of 0.1.0 and 0.1.1 have to be replaced by hand once.
 
-Some caches live in folders that macOS protects. To let Roly see them, add it under System Settings > Privacy & Security > Full Disk Access. Everything else works without that permission.
+Some caches live in folders that macOS protects. To let Roly see them, add it under System Settings > Privacy & Security > Full Disk Access. Without it they are missing from the results, and macOS may ask before Roly reads other folders.
 
 ## Build from source
 
@@ -275,8 +275,9 @@ Text in the code is in English. Translations live in `Localization/Localizable.x
 - Apps owned by root may not be removable, and system services are view only.
 - Uninstalling an app installed with Homebrew does not remove Homebrew's record of it.
 - There are no controls for fans, charge limit or external display brightness, because macOS has no public API for them.
-- Data from removed apps is matched by developer name, so review it before selecting.
-- Some caches need Full Disk Access.
+- Data from removed apps is found by its identifier, such as `com.maker.app`, and left out when another app of that maker is installed. Some of it may still be in use, so review it before selecting.
+- Some caches and leftovers need Full Disk Access.
+- An app that Homebrew updates does not go to the Trash first. Homebrew replaces the old version itself.
 
 ## Contributing
 
@@ -291,4 +292,4 @@ Issues and pull requests are welcome. Before you open a pull request:
 
 ## License
 
-Roly is licensed under [GPL-3.0-or-later](LICENSE). It uses the [Mole CLI](https://github.com/tw93/Mole) by tw93 and contributors, also under GPL-3.0-or-later. Roly is an independent project, not affiliated with or endorsed by Mole. See [NOTICE.md](NOTICE.md) for credits.
+Roly is licensed under [GPL-3.0-or-later](LICENSE). Some of its rules follow [Mole](https://github.com/tw93/Mole) by tw93 and contributors, also under GPL-3.0-or-later, and it can run the Mole command line tool when that is installed. Roly is an independent project, not affiliated with or endorsed by Mole. See [NOTICE.md](NOTICE.md) for credits.
