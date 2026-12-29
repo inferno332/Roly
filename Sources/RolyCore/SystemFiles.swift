@@ -8,7 +8,7 @@ public struct SystemFiles: Sendable {
     public init(library: URL = URL(filePath: "/Library")) { self.library = library }
 
     /// Matches the app's identifier, and those of the helpers it declares, exactly. Also finds
-    /// background jobs that start a program inside the app, whatever their name.
+    /// background jobs that start a program inside the app or say that they belong to it, whatever their name.
     public func paths(of app: InstalledApp) -> [String] {
         let named = ([app.bundleID] + helpers(of: app)).filter(Self.isSearched).flatMap { id in
             ["Application Support/\(id)", "LaunchAgents/\(id).plist", "LaunchDaemons/\(id).plist",
@@ -16,16 +16,24 @@ public struct SystemFiles: Sendable {
         }
         .map { library.appending(path: $0).path }
         .filter(FileManager.default.fileExists)
-        return named + jobs(of: app).filter { !named.contains($0) }
+        var seen = Set(named)
+        // Two jobs can start the same tool.
+        return named + jobs(of: app).filter { seen.insert($0).inserted }
     }
 
     private func jobs(of app: InstalledApp) -> [String] {
-        ["LaunchAgents", "LaunchDaemons"].flatMap { folder in
+        let tools = library.appending(path: "PrivilegedHelperTools").path + "/"
+        return ["LaunchAgents", "LaunchDaemons"].flatMap { folder in
             let files = (try? FileManager.default.contentsOfDirectory(atPath: library.appending(path: folder).path)) ?? []
             return files.filter { $0.hasSuffix(".plist") }.sorted().map { library.appending(path: "\(folder)/\($0)") }
         }
-        .filter { StartupManager.read($0, scope: .system, overrides: [:])?.program.hasPrefix(app.url.path + "/") == true }
-        .map(\.path)
+        .flatMap { file -> [String] in
+            guard let job = StartupManager.read(file, scope: .system, overrides: [:]) else { return [] }
+            if job.program.hasPrefix(app.url.path + "/") { return [file.path] }
+            guard Self.isSearched(app.bundleID), job.ownerIDs == [app.bundleID] else { return [] }
+            let hasTool = job.program.hasPrefix(tools) && FileManager.default.fileExists(atPath: job.program)
+            return [file.path] + (hasTool ? [job.program] : [])
+        }
     }
 
     private static func isSearched(_ id: String) -> Bool {

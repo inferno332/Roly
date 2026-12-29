@@ -7,17 +7,11 @@ public struct CleanScanner: Sendable {
     /// The name of the installed app with a bundle ID.
     private let appName: @Sendable (String) -> String?
 
-    public init(home: String = URL.homeDirectory.path) { self.init(home: home, appName: Self.installedApp) }
+    public init(home: String = URL.homeDirectory.path) { self.init(home: home) { AppLookup.url(of: $0)?.deletingPathExtension().lastPathComponent } }
 
     init(home: String, appName: @escaping @Sendable (String) -> String?) {
         self.home = home
         self.appName = appName
-    }
-
-    /// Nil as well when only a copy in the Trash is left.
-    private static func installedApp(_ id: String) -> String? {
-        let copies = LSCopyApplicationURLsForBundleIdentifier(id as CFString, nil)?.takeRetainedValue() as? [URL] ?? []
-        return copies.first { !$0.pathComponents.contains(".Trash") }?.deletingPathExtension().lastPathComponent
     }
 
     public func caches(from entries: [PreviewEntry]) -> [CleanItem] {

@@ -16,6 +16,10 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
     /// The script that `program` runs, when that is what is missing.
     public var missingScript: String?
     public var behavior = LaunchBehavior()
+    /// The apps that the launch file says it belongs to.
+    var ownerIDs: [String] = []
+    /// The installed app it belongs to, when its program is not inside one.
+    public internal(set) var owner: URL?
     public var id: String { file.path }
     /// System daemons need administrator rights, and security software is
     /// left alone, so both are shown only.
@@ -29,7 +33,15 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
     public var appURL: URL? {
         program.range(of: ".app/").map { URL(filePath: program[..<$0.lowerBound] + ".app") }
     }
-    public var displayName: String { appURL?.deletingPathExtension().lastPathComponent ?? label }
+    public var displayName: String { (appURL ?? owner)?.deletingPathExtension().lastPathComponent ?? label }
+
+    /// Bundle IDs its app may have: those in the launch file, then the label and its beginnings,
+    /// as the helper of `com.acme.app` is often `com.acme.app.helper`.
+    var possibleOwnerIDs: [String] {
+        let parts = label.split(separator: ".")
+        guard parts.count >= 3 else { return ownerIDs }
+        return ownerIDs + (3...parts.count).reversed().map { parts.prefix($0).joined(separator: ".") }
+    }
 
     /// The company in a reverse-DNS label: `com.google.keystone` gives "Google".
     public var vendor: String? {

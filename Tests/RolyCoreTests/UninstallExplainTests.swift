@@ -44,6 +44,29 @@ struct UninstallExplainTests {
         #expect(systemFiles(demo) == ["LaunchDaemons/com.other.name.plist"])
     }
 
+    @Test func findsJobsThatSayTheyBelongToTheApp() throws {
+        try sandbox.file("../SystemLibrary/PrivilegedHelperTools/other.helper")
+        try sandbox.file("../SystemLibrary/PrivilegedHelperTools/shared.helper")
+        func write(_ folder: String, _ name: String, _ owners: [String]) throws {
+            let tool = sandbox.root.appending(path: "SystemLibrary/PrivilegedHelperTools/\(name)").path
+            let plist: [String: Any] = ["Label": name, "Program": tool, "AssociatedBundleIdentifiers": owners]
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: try sandbox.file("\(folder)/\(name).plist"))
+        }
+        for folder in ["../SystemLibrary/LaunchDaemons", "Library/LaunchAgents"] {
+            try write(folder, "other.helper", ["com.acme.demo"])
+            // Another app needs it too.
+            try write(folder, "shared.helper", ["com.acme.demo", "com.acme.two"])
+        }
+        let demo = app("Demo", "com.acme.demo")
+        #expect(systemFiles(demo) == ["LaunchDaemons/other.helper.plist", "PrivilegedHelperTools/other.helper"])
+        let catalog = AppCatalog(folders: [], library: sandbox.home.appending(path: "Library"))
+        let jobs = catalog.places(of: demo, installed: [demo]).filter { $0.reason == .backgroundJob }.map { URL(filePath: $0.path).lastPathComponent }
+        #expect(jobs == ["other.helper.plist"])
+        let copy = InstalledApp(url: sandbox.apps.appending(path: "Demo 2.app"), name: "Demo 2", bundleID: "com.acme.demo", version: "2", build: "2",
+                                feedURL: nil, isAppStore: false, lastUsed: nil)
+        #expect(!catalog.places(of: demo, installed: [demo, copy]).contains { $0.reason == .backgroundJob })
+    }
+
     @Test func searchesBothNamesAndTheIdentifier() {
         var demo = app("Demo", "com.acme.demo")
         demo.localizedName = "Bản thử"

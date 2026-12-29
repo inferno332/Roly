@@ -5,6 +5,7 @@ public struct StartupManager: Sendable {
     typealias Launchctl = @Sendable ([String]) async throws -> Data
     private let folders: [(URL, StartupItem.Scope)]
     private let launchctl: Launchctl
+    private let appURL: @Sendable (String) -> URL?
     private var userDomain: String { "gui/\(getuid())" }
 
     public init() {
@@ -17,8 +18,10 @@ public struct StartupManager: Sendable {
 
     init(
         folders: [(URL, StartupItem.Scope)],
-        launchctl: @escaping Launchctl = { try await CommandRunner.run(URL(filePath: "/bin/launchctl"), $0) }
+        launchctl: @escaping Launchctl = { try await CommandRunner.run(URL(filePath: "/bin/launchctl"), $0) },
+        appURL: @escaping @Sendable (String) -> URL? = AppLookup.url
     ) {
+        self.appURL = appURL
         self.folders = folders
         self.launchctl = launchctl
     }
@@ -34,6 +37,11 @@ public struct StartupManager: Sendable {
             return files.filter { $0.pathExtension == "plist" }.compactMap { file in
                 Self.read(file, scope: scope, overrides: scope == .system ? systemOverrides : userOverrides)
             }
+        }
+        .map { item in
+            var item = item
+            if item.appURL == nil { item.owner = item.possibleOwnerIDs.lazy.compactMap(appURL).first }
+            return item
         }
         .sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
     }
@@ -154,7 +162,8 @@ public struct StartupManager: Sendable {
             label: label, file: file, program: program, scope: scope,
             isEnabled: overrides[label].map { !$0 } ?? (plist["Disabled"] as? Bool != true),
             isProgramMissing: isAbsent && !isOffline, isOnDisconnectedDisk: isOffline, missingScript: script,
-            behavior: LaunchBehavior(plist))
+            behavior: LaunchBehavior(plist),
+            ownerIDs: plist["AssociatedBundleIdentifiers"] as? [String] ?? (plist["AssociatedBundleIdentifiers"] as? String).map { [$0] } ?? [])
     }
 
     /// The script of a job such as `/bin/bash /path/backup.sh`, when that file is gone. The shell itself is always

@@ -26,7 +26,7 @@ struct StartupRow: View {
             if reserveChevron && !indented {
                 Color.clear.frame(width: 12, height: 1)
             }
-            AppIcon(url: item.appURL, fallback: "gearshape.2", size: 24)
+            AppIcon(url: item.appURL ?? item.owner, fallback: "gearshape.2", size: 24)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 7) {
                     Text(item.displayName)
