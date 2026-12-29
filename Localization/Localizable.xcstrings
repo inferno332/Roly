@@ -105,7 +105,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ không phản hồi lệnh Buộc thoát."
+            "value": "%@ không phản hồi lệnh Bắt buộc thoát."
           }
         }
       }
@@ -1224,7 +1224,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tệp .dmg và .pkg trong Downloads và Desktop mà bạn không dùng trong 2 tuần qua."
+            "value": "Tệp .dmg và .pkg trong thư mục Tải về và Màn hình nền mà bạn không dùng trong 2 tuần qua."
           }
         }
       }
@@ -2900,7 +2900,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chép mã định danh"
+            "value": "Sao chép mã định danh"
           }
         }
       }
@@ -2960,7 +2960,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chép báo cáo"
+            "value": "Sao chép báo cáo"
           }
         }
       }
@@ -3000,7 +3000,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chép “%@”"
+            "value": "Sao chép “%@”"
           }
         }
       }
@@ -3530,7 +3530,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đẩy ra"
+            "value": "Tháo"
           }
         }
       }
@@ -3540,7 +3540,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đẩy %@ ra"
+            "value": "Tháo %@"
           }
         }
       }
@@ -3568,7 +3568,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đẩy %lld ảnh đĩa?"
+            "value": "Tháo %lld ảnh đĩa?"
           }
         }
       }
@@ -3578,7 +3578,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đẩy tất cả"
+            "value": "Tháo tất cả"
           }
         }
       }
@@ -3588,7 +3588,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đẩy mục đã chọn…"
+            "value": "Tháo mục đã chọn…"
           }
         }
       }
@@ -3978,7 +3978,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buộc thoát"
+            "value": "Bắt buộc thoát"
           }
         }
       }
@@ -3988,7 +3988,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buộc thoát…"
+            "value": "Bắt buộc thoát…"
           }
         }
       }
@@ -3998,7 +3998,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buộc thoát “%@”?"
+            "value": "Bắt buộc thoát “%@”?"
           }
         }
       }
@@ -4348,7 +4348,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang ẩn. Tệp vẫn nằm trong thư mục Desktop."
+            "value": "Đang ẩn. Tệp vẫn nằm trong thư mục Màn hình nền."
           }
         }
       }
@@ -5258,7 +5258,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm tệp cài đặt. Nếu macOS hỏi, hãy cho phép đọc Downloads và Desktop…"
+            "value": "Đang tìm tệp cài đặt. Nếu macOS hỏi, hãy cho phép đọc thư mục Tải về và Màn hình nền…"
           }
         }
       }
@@ -5802,7 +5802,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "trùng với tên mà app tự gọi mình"
+            "value": "trùng với tên mà ứng dụng tự gọi mình"
           }
         }
       }
@@ -8355,7 +8355,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quét thư mục nhà"
+            "value": "Quét thư mục chính"
           }
         }
       }
@@ -9375,7 +9375,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "nơi app này thường lưu dữ liệu"
+            "value": "nơi ứng dụng này thường lưu dữ liệu"
           }
         }
       }
@@ -9385,7 +9385,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "nơi app lưu bản cập nhật tải về"
+            "value": "nơi ứng dụng lưu bản cập nhật tải về"
           }
         }
       }
@@ -11171,7 +11171,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "thư mục nhà"
+            "value": "thư mục chính"
           }
         }
       }
@@ -11952,7 +11952,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không có trong danh sách: %@. Roly bỏ qua ứng dụng của macOS và ứng dụng nằm ngoài thư mục Ứng dụng và thư mục nhà."
+            "value": "Không có trong danh sách: %@. Roly bỏ qua ứng dụng của macOS và ứng dụng nằm ngoài thư mục Ứng dụng và thư mục chính."
           }
         }
       }
@@ -11982,7 +11982,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chép Roly vào thư mục Ứng dụng?"
+            "value": "Sao chép Roly vào thư mục Ứng dụng?"
           }
         }
       }
@@ -12002,7 +12002,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chép và mở lại"
+            "value": "Sao chép và mở lại"
           }
         }
       }
@@ -12012,7 +12012,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không chép được Roly"
+            "value": "Không sao chép được Roly"
           }
         }
       }
