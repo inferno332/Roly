@@ -437,28 +437,39 @@ final class CleanModel {
         }
     }
 
-    func moveSelected(using history: HistoryStore) async {
-        skipped = nil
-        let back = orphanScanner.backAgain(moving)
+    /// Leaves out what may not move any more.
+    private func stillMovable(_ chosen: [CleanItem]) async -> [CleanItem] {
+        let back = orphanScanner.backAgain(chosen)
         drop(back)
         if !back.isEmpty { warnings = back.map { String(localized: "\($0.title) is installed again, so its data was not moved.") } }
-        let ids = selection
-        guard !moving.isEmpty else { return }
-        isMoving = true
-        defer { isMoving = false }
-        let chosen = await withoutBusyBuilds(moving)
-        guard !chosen.isEmpty else { return }
-        let title = chosen.count == 1
+        let gone = Set(back.map(\.id))
+        return await withoutBusyBuilds(chosen.filter { !gone.contains($0.id) })
+    }
+
+    private static func title(of chosen: [CleanItem]) -> String {
+        chosen.count == 1
             ? String(localized: "Clean up \(chosen[0].title)")
             : String(localized: "Clean up \(chosen.count) groups")
+    }
+
+    func moveSelected(using history: HistoryStore) async {
+        skipped = nil
+        let picked = moving, ids = selection
+        guard !picked.isEmpty else { return }
+        isMoving = true
+        defer { isMoving = false }
         let runningApps = runningApps
-        let outcome = await OperationGate.shared.run(title) {
-            await history.remove(chosen.flatMap(\.requests).map(\.removal), title: title) {
+        let done = await OperationGate.shared.run(Self.title(of: picked)) { () -> (chosen: [CleanItem], outcome: RemovalResult)? in
+            // Only now, because another operation can have kept this one waiting.
+            let chosen = await stillMovable(picked)
+            guard !chosen.isEmpty else { return nil }
+            let outcome = await history.remove(chosen.flatMap(\.requests).map(\.removal), title: Self.title(of: chosen)) {
                 // An app may have opened after the files were selected.
                 runningApps().owner(of: $0)?.name
             }
+            return (chosen, outcome)
         }
-        guard let outcome else { return }
+        guard let (chosen, outcome) = done ?? nil else { return }
         result = outcome
         // Also drops rows that were not selected but sat inside a moved folder.
         let moved = Set(chosen.flatMap(\.requests).map(\.path)).subtracting(outcome.failures.map(\.path))

@@ -231,7 +231,7 @@ enum BuildFolderContents {
             // Without FTS_NOCHDIR the walk would change the working directory.
             guard let tree = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return nil }
             defer { fts_close(tree) }
-            var total: Int64 = 0, isToolCache = false
+            var total: Int64 = 0, isToolCache = false, linked = Set<ino_t>()
             while true {
                 errno = 0
                 guard let entry = fts_read(tree) else { return errno == 0 ? total : nil }
@@ -248,7 +248,8 @@ enum BuildFolderContents {
                     if level == 1 { isToolCache = false }
                 case FTS_F:
                     let info = entry.pointee.fts_statp.pointee
-                    total += Int64(info.st_blocks) * 512
+                    // Cargo gives each program it builds two names, which take the space once.
+                    if info.st_nlink == 1 || linked.insert(info.st_ino).inserted { total += Int64(info.st_blocks) * 512 }
                     // Finder writes this when the folder is only looked at.
                     if strcmp(name, ".DS_Store") == 0 { continue }
                     if isNewer(info.st_mtimespec, than: limit) { return nil }

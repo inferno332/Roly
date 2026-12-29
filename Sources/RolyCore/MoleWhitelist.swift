@@ -26,9 +26,13 @@ struct MoleWhitelist: Sendable {
     func covers(_ path: String) -> Bool {
         let parts = Self.parts(path)
         return patterns.contains { pattern in
-            zip(pattern, parts).allSatisfy { fnmatch($0, $1, FNM_CASEFOLD) == 0 }
+            // As in Mole, a name such as `site [old]` counts as it is written, too.
+            zip(pattern, parts).allSatisfy { $0 == $1 || fnmatch($0, $1, FNM_CASEFOLD) == 0 }
         }
     }
 
-    private static func parts(_ path: String) -> [String] { path.split(separator: "/").map(String.init) }
+    /// The disk can hold an accent in another form than the list.
+    private static func parts(_ path: String) -> [String] {
+        path.precomposedStringWithCanonicalMapping.lowercased().split(separator: "/").map(String.init)
+    }
 }

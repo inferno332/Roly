@@ -29,9 +29,14 @@ public enum FileSize {
             // Without FTS_NOCHDIR the walk would change the working directory.
             guard let tree = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return }
             defer { fts_close(tree) }
+            var linked = Set<ino_t>()
             while !Task.isCancelled, let entry = fts_read(tree) {
                 let kind = Int32(entry.pointee.fts_info)
-                if [FTS_D, FTS_F, FTS_SL, FTS_DEFAULT].contains(kind) { report(kind, entry.pointee.fts_statp.pointee) }
+                guard [FTS_D, FTS_F, FTS_SL, FTS_DEFAULT].contains(kind) else { continue }
+                let info = entry.pointee.fts_statp.pointee
+                // A file with several names takes its space once.
+                if kind != FTS_D, info.st_nlink > 1, !linked.insert(info.st_ino).inserted { continue }
+                report(kind, info)
             }
         }
     }

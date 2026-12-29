@@ -24,7 +24,9 @@ public struct ProtectedPaths: Sendable {
     /// something inside it, or a folder that contains it.
     public static func blocks(_ path: String, _ protected: [String]) -> Bool {
         func key(_ text: String) -> String { text.precomposedStringWithCanonicalMapping.lowercased() }
+        // By bytes, as in `pathAndFolders`.
+        func isInside(_ path: String, _ folder: String) -> Bool { path.utf8.starts(with: (folder + "/").utf8) }
         let path = key(path)
-        return protected.map(key).contains { $0 == path || path.hasPrefix($0 + "/") || $0.hasPrefix(path + "/") }
+        return protected.map(key).contains { $0 == path || isInside(path, $0) || isInside($0, path) }
     }
 }
