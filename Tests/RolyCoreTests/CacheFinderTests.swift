@@ -22,7 +22,7 @@ struct CacheFinderTests {
         canReadContainers: Bool = true, running: @escaping @Sendable () async throws -> [String] = { [] }
     ) -> CacheFinder {
         CacheFinder(
-            home: sandbox.home.path, temporaryCaches: temporaryCaches, canReadContainers: canReadContainers, runningPrograms: running)
+            home: sandbox.home.path, applications: sandbox.apps.path, temporaryCaches: temporaryCaches, canReadContainers: canReadContainers, runningPrograms: running)
     }
 
     /// The file inside the cache, then what should be listed for it.
@@ -104,6 +104,31 @@ struct CacheFinderTests {
         try Data(#"[{"location": {"path": "/u/.vscode/extensions/a.one-2.0"}}, {"relativeLocation": "a.two-1.0"}]"#.utf8)
             .write(to: sandbox.file(folder + "extensions.json"))
         #expect(await find() == [folder + "a.one-1.0"])
+    }
+
+    @Test func onlyEdgeUpdatesOlderThanTheInstalledOneAreListed() async throws {
+        let folder = CacheRules.EdgeUpdates.folder + "/"
+        for version in ["99.0.1.2", "159.0.4402.55", "159.0.4402.72", "160.0.1.0", "download"] {
+            try sandbox.file(folder + version + "/Microsoft Edge.app/a", bytes: 9000)
+        }
+        #expect(await find() == [], "without Edge it cannot be told which are old")
+        func install(_ version: String, in applications: URL) throws {
+            let contents = applications.appending(path: "Microsoft Edge.app/Contents")
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": version], format: .xml, options: 0)
+                .write(to: contents.appending(path: "Info.plist"))
+        }
+        try install("159.0.4402.72", in: sandbox.apps)
+        #expect(await find() == [folder + "159.0.4402.55", folder + "99.0.1.2"])
+        #expect(await find { ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"] } == [])
+
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["Old updates of Microsoft Edge"] && rows.map(\.category) == [.browser])
+        for request in rows.flatMap(\.requests) { #expect(throws: Never.self) { try sandbox.pathGuard.validate(request.path, for: .cache) } }
+
+        // A second, older copy could still take the other one.
+        try install("100.0.0.0", in: sandbox.home.appending(path: "Applications"))
+        #expect(await find() == [folder + "99.0.1.2"])
     }
 
     @Test func onlyOldXcodeDeviceFilesAreListed() async throws {

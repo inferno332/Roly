@@ -69,10 +69,19 @@ public struct ManagedData: Sendable {
         let names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) })
         // `fts` does not follow a link, so a folder that was moved elsewhere measures as nothing.
         let found = names.keys.filter { FileStamp(path: $0).exists }
-        var items: [ManagedItem] = []
-        await FileSize.measure(found.map { URL(filePath: $0) }) { url, size in
-            guard size >= minimum, let name = names[url.path] else { return }
-            items.append(.init(name: name, size: size, path: url.path))
+        // What Clean Up offers to remove is not counted here once more.
+        var parts: [String: String] = [:]
+        for folder in found {
+            let old = folder.hasSuffix("/extensions") ? CacheFinder.replacedExtensions(in: folder) : []
+            let rest = old.isEmpty ? [] : ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { !old.contains($0) }
+            for path in old.isEmpty ? [folder] : rest.map({ folder + "/" + $0 }) { parts[path] = folder }
+        }
+        var sizes: [String: Int64] = [:]
+        await FileSize.measure(parts.keys.map { URL(filePath: $0) }) { url, size in
+            if let folder = parts[url.path] { sizes[folder, default: 0] += size }
+        }
+        let items = sizes.compactMap { path, size in
+            size >= minimum ? names[path].map { ManagedItem(name: $0, size: size, path: path) } : nil
         }
         return items.sorted { ($0.size, $1.path) > ($1.size, $0.path) }
     }

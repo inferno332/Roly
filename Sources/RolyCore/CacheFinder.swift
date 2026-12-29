@@ -5,6 +5,7 @@ import Foundation
 /// `CleanScanner.caches(from:)` turns both into the same rows. Only reads.
 public struct CacheFinder: Sendable {
     private let home: String
+    private let applications: String
     private let temporaryCaches: URL
     private let canReadContainers: Bool
     private let runningPrograms: @Sendable () async throws -> [String]
@@ -19,10 +20,10 @@ public struct CacheFinder: Sendable {
     }
 
     init(
-        home: String, temporaryCaches: URL, canReadContainers: Bool,
+        home: String, applications: String = "/Applications", temporaryCaches: URL, canReadContainers: Bool,
         runningPrograms: @escaping @Sendable () async throws -> [String]
     ) {
-        (self.home, self.temporaryCaches) = (home, temporaryCaches)
+        (self.home, self.applications, self.temporaryCaches) = (home, applications, temporaryCaches)
         (self.canReadContainers, self.runningPrograms) = (canReadContainers, runningPrograms)
     }
 
@@ -62,7 +63,8 @@ public struct CacheFinder: Sendable {
     private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools", devices = "Device backups & firmware"
 
     private func candidates() -> [Candidate] {
-        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions() + shell()
+        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions()
+            + edgeUpdates() + shell()
             + (canReadContainers ? containers() : [])
     }
 
@@ -152,23 +154,43 @@ public struct CacheFinder: Sendable {
             .map { Candidate(section: Self.devices, path: $0) }
     }
 
-    /// Versions the editor has replaced and will delete itself some day.
     private func oldExtensions() -> [Candidate] {
+        [".vscode", ".vscode-insiders", ".cursor"].flatMap { editor -> [Candidate] in
+            let root = home + "/" + editor + "/extensions"
+            let old = Self.replacedExtensions(in: root)
+            return folders(in: root).filter(old.contains).map { Candidate(section: Self.developer, path: root + "/" + $0) }
+        }
+    }
+
+    /// Versions the editor has replaced and will delete itself some day.
+    static func replacedExtensions(in folder: String) -> Set<String> {
         struct Installed: Decodable {
             struct Location: Decodable { let path: String }
             let location: Location?
             let relativeLocation: String?
         }
-        return [".vscode", ".vscode-insiders", ".cursor"].flatMap { editor -> [Candidate] in
-            let root = URL(filePath: home).appending(path: editor + "/extensions")
-            // Without the list of what is installed, nothing is known to be old.
-            guard let old = try? JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: root.appending(path: ".obsolete"))),
-                  let list = try? JSONDecoder().decode([Installed].self, from: Data(contentsOf: root.appending(path: "extensions.json")))
-            else { return [] }
-            let installed = Set(list.flatMap { [$0.relativeLocation, $0.location.map { ($0.path as NSString).lastPathComponent }] }.compactMap(\.self))
-            return folders(in: root.path).filter { old[$0] == true && !installed.contains($0) }
-                .map { Candidate(section: Self.developer, path: root.path + "/" + $0) }
+        let root = URL(filePath: folder)
+        // Without the list of what is installed, nothing is known to be old.
+        guard let old = try? JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: root.appending(path: ".obsolete"))),
+              let list = try? JSONDecoder().decode([Installed].self, from: Data(contentsOf: root.appending(path: "extensions.json")))
+        else { return [] }
+        let installed = Set(list.flatMap { [$0.relativeLocation, $0.location.map { ($0.path as NSString).lastPathComponent }] }.compactMap(\.self))
+        return Set(old.filter(\.value).keys).subtracting(installed)
+    }
+
+    /// Complete copies of Edge that are older than the Edge in use. A newer one waits to be installed.
+    private func edgeUpdates() -> [Candidate] {
+        typealias Rule = CacheRules.EdgeUpdates
+        let installed = [applications, home + "/Applications"].compactMap { folder -> String? in
+            let info = try? Data(contentsOf: URL(filePath: folder).appending(path: "Microsoft Edge.app/Contents/Info.plist"))
+            let values = info.flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] }
+            return values?["CFBundleShortVersionString"] as? String
         }
+        guard !installed.isEmpty else { return [] }
+        let root = home + "/" + Rule.folder
+        return folders(in: root).filter { version in
+            version.wholeMatch(of: /[0-9]+(\.[0-9]+)+/) != nil && installed.allSatisfy { Version.isNewer($0, than: version) }
+        }.map { Candidate(section: Self.browsers, path: root + "/" + $0, programs: Rule.programs) }
     }
 
     private func shell() -> [Candidate] {

@@ -112,6 +112,8 @@ public struct CleanScanner: Sendable {
     /// `~/Library/Caches/Foo/a` and `~/Library/Caches/Foo/b` share one row.
     private func groupLocation(_ path: String) -> String {
         guard path.hasPrefix(home + "/") else { return (path as NSString).deletingLastPathComponent }
+        let edge = home + "/" + CacheRules.EdgeUpdates.folder
+        if path.hasPrefix(edge + "/") { return edge }
         let parts = path.dropFirst(home.count + 1).split(separator: "/")
         let isDeviceFile = path.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/")
             && parts.count > 4 && parts[3].hasSuffix(CacheRules.DeviceFiles.suffix)
@@ -133,6 +135,7 @@ public struct CleanScanner: Sendable {
         if location.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/"), name.hasSuffix(CacheRules.DeviceFiles.suffix) {
             return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
         }
+        if location == home + "/" + CacheRules.EdgeUpdates.folder { return String(localized: "Old updates of Microsoft Edge") }
         return location.hasPrefix(home) ? name : String(localized: "System temporary files (\(name))")
     }
 

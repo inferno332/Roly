@@ -57,6 +57,13 @@ enum CacheRules {
         static let age: TimeInterval = 7 * 86_400
     }
 
+    /// Edge's updater downloads the whole browser for each update, about 600 MB, and leaves old copies behind.
+    /// As in Mole, only a copy older than the installed Edge counts as old.
+    enum EdgeUpdates {
+        static let folder = "Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable"
+        static let programs: Set<String> = ["Microsoft Edge", "EdgeUpdater"]
+    }
+
     /// Programs that write the Clang module cache in the temporary folder.
     static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
 

@@ -6362,6 +6362,16 @@
         }
       }
     },
+    "Old updates of Microsoft Edge": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật cũ của Microsoft Edge"
+          }
+        }
+      }
+    },
     "On battery": {
       "localizations": {
         "vi": {
