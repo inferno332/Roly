@@ -31,7 +31,7 @@ Everything the page says about the app was checked in the code on 2026-12-29. Ch
 
 **Also in the app:** a map of your disk, uninstalling apps with their data, app updates, startup items, and live memory, CPU, battery and temperature.
 
-**Video:** 30 seconds, no voice. Scan, open a group, look at a file, move it, open History, put it back. The last step is the one that other cleaners do not show.
+**Video:** [site/demo.mp4](site/demo.mp4), 25 seconds, no sound, made with a made-up home folder. The plan was: 30 seconds, no voice. Scan, open a group, look at a file, move it, open History, put it back. The last step is the one that other cleaners do not show.
 
 ## Questions and answers
 

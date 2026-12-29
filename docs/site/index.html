@@ -44,6 +44,7 @@ nav .home{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19p
 .mat .lead{color:var(--mist)}
 section{padding-block:clamp(48px,7vw,104px)}
 .shot{border-radius:12px;width:100%;height:auto;box-shadow:0 2px 0 rgb(0 0 0/.12),0 26px 50px -18px rgb(0 0 0/.45)}
+.film{display:block;border-radius:clamp(5px,1.5vw,17px);background:var(--card)}
 .top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin-bottom:clamp(26px,3.6vw,48px)}
 .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:28px 56px;align-items:center}
 .side+.side{margin-top:clamp(48px,7vw,100px)}
@@ -117,12 +118,11 @@ footer p{margin-right:auto;max-width:52em}
   <div class="wrap">
     <div class="top">
       <h2>See every file first</h2>
-      <p class="lead">Every cache, build folder and leftover is in a list you can open and search. Nothing is selected for you, and files that an open app is using stay locked.</p>
+      <p class="lead">Every cache, build folder and leftover is in a list you can open and search. Nothing is selected for you, and files that an open app is using stay locked. Watch 25 seconds: scan, move, put back.</p>
     </div>
-    <picture>
-      <source srcset="clean-dark.jpg" media="(prefers-color-scheme:dark)">
-      <img class="shot" src="clean-light.jpg" width="1860" height="1200" alt="The Clean Up page: 4.94 GB is safe to clean, in rows for Figma, Slack, Discord, Google and Xcode">
-    </picture>
+    <video class="shot film" controls muted playsinline preload="none" poster="clean-light.jpg" width="1860" height="1200" aria-label="25 seconds without sound: a scan, seven items moved to the Trash, and all of them put back from History">
+      <source src="demo.mp4" type="video/mp4">
+    </video>
   </div>
 </section>
 
