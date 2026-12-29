@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import os
 import Testing
 @testable import RolyCore
 
@@ -72,7 +73,13 @@ struct OrphanTests {
         let kept = InstalledApp(url: app, name: "Kept", bundleID: "com.kept.app", version: "1", build: "1", feedURL: nil, isAppStore: true, lastUsed: nil)
         let items = await OrphanScanner(library: library) { _ in false }.scan(installed: [kept])
         #expect(items.map(\.title) == ["com.gone.notes"])
-        #expect(await OrphanScanner(library: library, canReadContainers: false) { _ in false }.scan(installed: [kept]).isEmpty)
+
+        // The Clean Up page keeps one scanner, and Full Disk Access can be allowed while Roly runs.
+        let isAllowed = OSAllocatedUnfairLock(initialState: false)
+        let scanner = OrphanScanner(library: library, canReadContainers: isAllowed.withLock { $0 }) { _ in false }
+        #expect(await scanner.scan(installed: [kept]).isEmpty)
+        isAllowed.withLock { $0 = true }
+        #expect(await scanner.scan(installed: [kept]).map(\.title) == ["com.gone.notes"])
     }
 
     @Test func dataOfAnInstalledPlugInStays() async throws {

@@ -13,7 +13,8 @@ public struct BuildFolderFinder: Sendable {
     private let pathGuard: PathGuard
     private let files: TrackedFiles
     private let use: @Sendable ([String]) throws -> FolderUse
-    private let now: Date
+    /// Asked at each search: the page keeps one finder for as long as Roly runs.
+    private let now: @Sendable () -> Date
 
     public init() {
         let home = URL.homeDirectory.path
@@ -22,7 +23,7 @@ public struct BuildFolderFinder: Sendable {
 
     init(
         home: String, folders: @escaping @Sendable () -> [String], pathGuard: PathGuard, files: TrackedFiles = TrackedFiles(),
-        now: Date = .now, use: @escaping @Sendable ([String]) throws -> FolderUse
+        now: @autoclosure @escaping @Sendable () -> Date = .now, use: @escaping @Sendable ([String]) throws -> FolderUse
     ) {
         // Programs report real paths, without links.
         (self.home, self.folders, self.pathGuard) = (PathGuard.canonical(home) ?? home, folders, pathGuard)
@@ -175,7 +176,7 @@ public struct BuildFolderFinder: Sendable {
     }
 
     private func contents(of candidates: [Candidate]) async -> [String: Int64] {
-        let limit = now.addingTimeInterval(-Double(Self.quietDays) * 86_400)
+        let limit = now().addingTimeInterval(-Double(Self.quietDays) * 86_400)
         var sizes: [String: Int64] = [:], waiting = candidates[...]
         await withTaskGroup(of: (String, Int64?).self) { group in
             func start(_ candidate: Candidate) {
