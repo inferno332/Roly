@@ -34,6 +34,15 @@ struct ManagedDataTests {
         #expect(await search(canReadProtected: false).map(\.name) == ["Steam games", "Ollama models"])
     }
 
+    @Test func listsExtensionsAndChatFiles() async throws {
+        try sandbox.file(".vscode/extensions/a/a", bytes: 600_000)
+        try sandbox.file("Library/Application Support/ZaloData/media/a", bytes: 400_000)
+        try sandbox.file("Library/Application Support/ZaloData/Database/a", bytes: 900_000)
+        try sandbox.file("Library/Messages/Attachments/00/a", bytes: 200_000)
+        #expect(await search().map(\.name) == ["VS Code extensions", "Zalo files", "Messages attachments"])
+        #expect(await search(canReadProtected: false).map(\.name) == ["VS Code extensions", "Zalo files"])
+    }
+
     @Test func doesNotFollowALink() async throws {
         let elsewhere = try sandbox.file("elsewhere/a", bytes: 200_000).deletingLastPathComponent()
         try FileManager.default.createDirectory(at: sandbox.home.appending(path: ".lmstudio"), withIntermediateDirectories: true)

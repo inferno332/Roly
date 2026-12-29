@@ -3,7 +3,6 @@ import Foundation
 
 /// Large data that belongs to an app or tool with its own way to clean it up. Only measured, never offered for removal.
 /// The names and folders follow `lib/clean/user.sh` in Mole (GPL-3.0-or-later), so both searches name an item the same.
-/// Mole does not list the games, the Ollama models and most of the virtual machines.
 public struct ManagedData: Sendable {
     private let home: String
     private let canReadProtected: Bool
@@ -37,6 +36,7 @@ public struct ManagedData: Sendable {
         ("Conda packages", ".conda/pkgs"),
         ("Anaconda packages", "anaconda3/pkgs"),
         ("FVM Flutter SDKs", "fvm/versions"),
+        // Mole does not list these.
         ("Ollama models", ".ollama/models"),
         ("Steam games", "Library/Application Support/Steam/steamapps"),
         ("Parallels virtual machines", "Parallels"),
@@ -44,6 +44,11 @@ public struct ManagedData: Sendable {
         ("VirtualBox virtual machines", "VirtualBox VMs"),
         ("Vagrant boxes", ".vagrant.d/boxes"),
         ("Podman machines", ".local/share/containers/podman/machine"),
+        ("Claude virtual machine", "Library/Application Support/Claude/vm_bundles"),
+        ("VS Code extensions", ".vscode/extensions"),
+        ("Cursor extensions", ".cursor/extensions"),
+        ("Playwright browsers", "Library/Caches/ms-playwright"),
+        ("Zalo files", "Library/Application Support/ZaloData/media"),
     ]
     private static let protected = [
         ("Mail data", "Library/Mail"),
@@ -51,7 +56,11 @@ public struct ManagedData: Sendable {
         ("iOS backups", "Library/Application Support/MobileSync/Backup"),
         ("Docker Desktop data", "Library/Containers/com.docker.docker/Data"),
         ("OrbStack data", "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"),
+        // Mole does not list these.
         ("UTM virtual machines", "Library/Containers/com.utmapp.UTM/Data/Documents"),
+        ("Messages attachments", "Library/Messages/Attachments"),
+        ("Telegram data", "Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram"),
+        ("WhatsApp data", "Library/Group Containers/group.net.whatsapp.WhatsApp.shared"),
     ]
 
     /// The largest first.
