@@ -12086,6 +12086,16 @@
           }
         }
       }
+    },
+    "Report a Problem…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo sự cố…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
