@@ -18,8 +18,6 @@ struct CleanView: View {
     @State private var revealed: CleanScope?
     /// The groups that are open. Those to review first start closed.
     @State private var expanded = Set(CleanCategory.allCases.filter(\.isRebuildable))
-    /// The user chose to look at the list before the scan ended.
-    @State private var isPeeking = false
     @AppStorage("cleanSheetExpanded") private var isTableExpanded = false
     @Environment(\.cottonStageAvailable) private var hasStage
     @FocusState private var isListFocused: Bool
@@ -56,7 +54,6 @@ struct CleanView: View {
         }
         .motion(Motion.settle, value: model.result == nil)
         .motion(Motion.settle, value: showsList)
-        .onChange(of: model.isScanning) { if !model.isScanning { isPeeking = false } }
         // The row or label under the pointer can go away without telling.
         .onDisappear { highlighted = nil }
         .onChange(of: showsList) { highlighted = nil }
@@ -81,10 +78,8 @@ struct CleanView: View {
         .refreshCommand(model.hasScanned ? String(localized: "Scan Again") : String(localized: "Scan Mac"), isEnabled: !model.isScanning && !model.isMoving, run: model.scan)
     }
 
-    /// A scan of the whole Mac tells its story on the start page. The list opens when it ends, or on request.
-    private var showsList: Bool {
-        model.hasResults && (!model.isScanning || isPeeking || !model.progress.isFullScan)
-    }
+    /// Opens with the first result. The rest joins while Mole, which can take a minute, still searches.
+    private var showsList: Bool { model.hasResults }
 
     @ViewBuilder private var notices: some View {
         if let result = model.result {
@@ -298,11 +293,6 @@ struct CleanView: View {
                         Button("Stop", action: model.stop)
                             .ledgerButton()
                             .keyboardShortcut(.cancelAction)
-                        if model.hasResults {
-                            Button("Show Results So Far") { isPeeking = true }
-                                .ledgerGhostButton(compact: true)
-                                .transition(.opacity)
-                        }
                     }
                     Text("Scanning only looks. Nothing moves to the Trash until you choose it.")
                         .font(.system(size: 12))
@@ -370,6 +360,7 @@ struct CleanView: View {
                 count: moving.count,
                 size: moving.reduce(0) { $0 + $1.size },
                 isWorking: model.isMoving || model.isScanning,
+                waiting: model.isScanning ? String(localized: "You can move items when the scan ends") : nil,
                 question: hiddenCount == 0
                     ? String(localized: "Move the selected items to the Trash?")
                     : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),

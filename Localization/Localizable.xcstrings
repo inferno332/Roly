@@ -8515,16 +8515,6 @@
         }
       }
     },
-    "Show Results So Far": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xem kết quả hiện có"
-          }
-        }
-      }
-    },
     "Show Roly in Finder": {
       "localizations": {
         "vi": {
@@ -10767,6 +10757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng được trong mọi ứng dụng. Dùng ít nhất hai phím trong Control, Option, Shift và Command."
+          }
+        }
+      }
+    },
+    "You can move items when the scan ends": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét xong mới chuyển được"
           }
         }
       }

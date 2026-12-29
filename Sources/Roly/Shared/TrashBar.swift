@@ -8,6 +8,8 @@ struct TrashBar: View {
     let count: Int
     let size: Int64
     let isWorking: Bool
+    /// Why nothing can move yet.
+    var waiting: String?
     let question: String
     /// Added to the confirmation.
     var warning: String?
@@ -39,6 +41,7 @@ struct TrashBar: View {
                 .monospacedDigit()
                 .foregroundStyle(count == 0 ? Surface.muted(scheme) : ink)
             Spacer()
+            if count > 0, let waiting { Text(waiting).font(.system(size: 11.5)).foregroundStyle(Surface.muted(scheme)).lineLimit(1) }
             if isWorking { ProgressView().controlSize(.small) }
             if let review { Button("Review…", action: review).ledgerButton().disabled(count == 0) }
             Button { isConfirming = true } label: {
