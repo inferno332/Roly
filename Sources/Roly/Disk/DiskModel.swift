@@ -114,6 +114,7 @@ final class DiskModel {
                 guard !Task.isCancelled else { return }
                 let growth = compare(found)
                 show(found, growth: growth)
+                selection.removeMissing()
                 scanned[folder.path] = (found, growth)
             } catch {
                 guard !Task.isCancelled else { return }

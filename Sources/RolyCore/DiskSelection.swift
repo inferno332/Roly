@@ -27,6 +27,9 @@ public struct DiskSelection: Equatable, Sendable {
         remove(paths.filter { path in roots.contains { path == $0 || path.hasPrefix($0 + "/") } })
     }
 
+    /// Forgets items that are no longer on the disk. A link counts, whatever it points to.
+    public mutating func removeMissing() { remove(paths.filter { !FileStamp(path: $0).exists }) }
+
     /// Sizes may change after a scan.
     public mutating func refresh(with entries: [DiskReport.Entry]) {
         for entry in entries where picked[entry.path] != nil { picked[entry.path] = entry }

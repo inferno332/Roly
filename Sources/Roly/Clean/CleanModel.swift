@@ -224,19 +224,15 @@ final class CleanModel {
         progress.finish(.duplicates)
         await add(await large)
         // What is large already is not listed again.
-        await add(await downloads)
-        progress.finish(.largeFiles)
+        await add(await downloads, ending: .largeFiles)
         let installed = await apps
         async let installers = scanner.installers(installed: installed)
         async let sessions = Self.sessions(scanner, olderThan: days)
         async let orphans = orphanScanner.scan(installed: installed)
-        await add(await installers)
-        progress.finish(.installers)
-        await add(await sessions)
-        progress.finish(.sessions)
+        await add(await installers, ending: .installers)
+        await add(await sessions, ending: .sessions)
         // Orphans go before the caches, which can name the same folder.
-        await add(await orphans)
-        progress.finish(.orphans)
+        await add(await orphans, ending: .orphans)
         show(caches: await caches)
     }
 
@@ -277,6 +273,14 @@ final class CleanModel {
         let new = await found.checkingSync()
         guard !Task.isCancelled else { return }
         merge(new)
+    }
+
+    /// The last results of a search, which end its step.
+    func add(_ found: [CleanItem], ending step: ScanProgress.Step) async {
+        await add(found)
+        // The steps belong to a newer scan once this one was stopped.
+        guard !Task.isCancelled else { return }
+        progress.finish(step)
     }
 
     /// Every path on the page.

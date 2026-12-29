@@ -310,4 +310,21 @@ struct CleanModelTests {
             #expect(!home.exists(outer) && model.items.isEmpty)
         }
     }
+
+    @Test func aStoppedScanEndsNoStepOfTheNextOne() async throws {
+        try await TestHome.run { home in
+            let model = model(home)
+            model.begin(ScanProgress(steps: [.largeFiles, .installers]))
+            let stopped = Task {
+                try? await Task.sleep(for: .seconds(60))
+                await model.add([], ending: .largeFiles)
+            }
+            stopped.cancel()
+            await stopped.value
+            #expect(model.progress.finished.isEmpty)
+
+            await model.add([], ending: .largeFiles)
+            #expect(model.progress.finished == [.largeFiles])
+        }
+    }
 }

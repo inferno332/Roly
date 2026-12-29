@@ -100,10 +100,7 @@ final class AppsModel {
     /// `refresh` measures and searches everything again, as after an update.
     func load(refresh: Bool = false) async {
         isLoading = true
-        if refresh {
-            measured = []
-            found = [:]
-        }
+        if refresh { measured = [] }
         if orderSizes != sizes { orderSizes = sizes }
         let installed = await catalog.installedApps()
         // Shown at once; asking Spotlight takes longer.
@@ -120,7 +117,10 @@ final class AppsModel {
         let gone = selectedIDs.subtracting(apps.map(\.id))
         if !gone.isEmpty { selectedIDs.subtract(gone) }
         selectWanted(isComplete: true)
-        if refresh { await findLeftovers() }
+        // Kept until here, so the page never says that an app has no data only because the list is loading.
+        if refresh { found = [:] }
+        // An app that was updated since it was selected counts as another version, and has to be searched again.
+        if selectedApps.contains(where: { found[$0.cacheKey] == nil }) { await findLeftovers() }
         await measure(apps)
         guard !Task.isCancelled else { return }
         // An uninstalled app or an old version needs no size any more.
@@ -228,6 +228,8 @@ final class AppsModel {
         // What was confirmed, in case the operation has to wait.
         let data = selectedData, isDataOnly = keepsApp
         isMoving = true
+        // The last try may have ended with "Nothing was moved".
+        message = nil
         defer { isMoving = false }
         await OperationGate.shared.run(isDataOnly ? dataTitle(app) : uninstallTitle(app)) {
             await uninstall(app, data: data, isDataOnly: isDataOnly, using: history)

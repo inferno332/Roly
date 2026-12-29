@@ -155,4 +155,54 @@ struct AppsModelTests {
             #expect(model.chosenLeftovers.isEmpty && !model.keepsApp)
         }
     }
+
+    @Test func aSuccessfulMoveClearsAnOlderMessage() async throws {
+        try await TestHome.run { home in
+            try home.install("Demo", id: "com.acme.demo")
+            let cache = try home.file("Library/Caches/com.acme.demo/a")
+            let model = await loaded(home, selecting: "Demo")
+            model.review([appURL("Demo", home), appURL("Missing", home)])
+            await model.load()
+            #expect(model.message != nil)
+            // The app stays selected, so no new selection clears the message.
+            model.keepsApp = true
+
+            await model.uninstall(using: home.history)
+
+            #expect(!home.exists(cache) && model.result?.failures.isEmpty == true)
+            #expect(model.message == nil)
+        }
+    }
+
+    @Test func keepsTheDataOnScreenWhileTheListLoadsAgain() async throws {
+        try await TestHome.run { home in
+            try home.install("Demo", id: "com.acme.demo")
+            try home.file("Library/Caches/com.acme.demo/a")
+            let model = await loaded(home, selecting: "Demo")
+            #expect(model.leftovers.count == 1)
+
+            let loading = Task { await model.load(refresh: true) }
+            while !model.isLoading { await Task.yield() }
+            #expect(model.leftovers.count == 1 || model.isFindingLeftovers, "The page would say that there is no data")
+            await loading.value
+
+            #expect(model.leftovers.count == 1)
+        }
+    }
+
+    @Test func findsTheDataOfASelectedAppThatWasUpdated() async throws {
+        try await TestHome.run { home in
+            try home.install("Demo", id: "com.acme.demo")
+            let cache = try home.file("Library/Caches/com.acme.demo/a")
+            let model = await loaded(home, selecting: "Demo")
+            try home.install("Demo", id: "com.acme.demo", version: "2")
+
+            // As on coming back to the page: the selection is still the same.
+            await model.load()
+
+            #expect(model.selected?.version == "2")
+            #expect(model.leftovers.map(\.path) == [cache.deletingLastPathComponent().path])
+            #expect(model.removalCount == 2)
+        }
+    }
 }
