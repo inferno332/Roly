@@ -83,6 +83,14 @@ private extension ManagedItem {
             String(localized: "Delete models in the app or tool that downloaded them.")
         } else if has("Steam") {
             String(localized: "Uninstall games you no longer play in Steam.")
+        } else if has("extensions") {
+            String(localized: "Uninstall extensions you do not use in the editor.")
+        } else if has("Playwright") {
+            String(localized: "Remove all of them with “npx playwright uninstall --all” in Terminal.")
+        } else if has("Messages") {
+            String(localized: "Review large attachments in System Settings, under General > Storage > Messages.")
+        } else if has("Zalo", "Telegram", "WhatsApp") {
+            String(localized: "Delete chats and files in the storage settings of the app.")
         } else if has("macOS updates") {
             String(localized: "macOS uses these for updates and clears them itself.")
         } else if has("pnpm", "Maven", "Ivy", "NuGet", "Deno", "conda", "Gradle") {

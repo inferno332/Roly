@@ -3067,6 +3067,16 @@
         }
       }
     },
+    "Delete chats and files in the storage settings of the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trò chuyện và tệp trong phần cài đặt lưu trữ của ứng dụng."
+          }
+        }
+      }
+    },
     "DISK ALMOST FULL": {
       "localizations": {
         "vi": {
@@ -7386,6 +7396,26 @@
         }
       }
     },
+    "Remove all of them with “npx playwright uninstall --all” in Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tất cả bằng “npx playwright uninstall --all” trong Terminal."
+          }
+        }
+      }
+    },
+    "Review large attachments in System Settings, under General > Storage > Messages.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem các tệp đính kèm lớn trong Cài đặt hệ thống, ở Cài đặt chung > Dung lượng > Tin nhắn."
+          }
+        }
+      }
+    },
     "RPM": {
       "localizations": {
         "vi": {
@@ -10017,6 +10047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gỡ ứng dụng"
+          }
+        }
+      }
+    },
+    "Uninstall extensions you do not use in the editor.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các tiện ích bạn không dùng trong trình soạn thảo."
           }
         }
       }
