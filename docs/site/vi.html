@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Roly cho Mac</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ứng dụng dọn máy Mac cho xem từng tệp trước khi chuyển, và khôi phục lại được tất cả.">
+<meta property="og:title" content="Roly cho Mac">
+<meta property="og:description" content="Cho xem từng tệp trước khi chuyển, và khôi phục lại được tất cả.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <picture>
+    <source srcset="hero-dark.jpg" media="(prefers-color-scheme:dark)">
+    <img src="hero-light.jpg" width="1344" height="756" alt="Roly, chú bọ cuốn chiếu xanh quàng khăn sọc, trong xưởng nhỏ nhìn qua lỗ giấy rách">
+  </picture>
+  <nav class="wrap" aria-label="Chính">
+    <a class="home" href="#"><img src="icon.png" width="34" height="34" alt="">Roly</a>
+    <a href="#finds">Tìm được gì</a>
+    <a href="#questions">Hỏi đáp</a>
+    <a href="#privacy">Riêng tư</a>
+    <a href="https://github.com/inferno332/Roly/releases/latest">Tải về</a>
+  </nav>
+  <div class="wrap hero">
+    <h1>Dọn máy Mac mà không phải lo</h1>
+    <p class="lead">Roly cho bạn xem từng tệp trước khi chuyển, và khôi phục lại được tất cả.</p>
+    <div class="go">
+      <a href="https://github.com/inferno332/Roly/releases/latest">Tải cho Mac</a>
+      <a href="https://github.com/inferno332/Roly">Xem mã nguồn</a>
+    </div>
+    <p class="small">Cần macOS 14 Sonoma trở lên. Có tiếng Việt và <a href="index.html" lang="en" hreflang="en">English</a>.</p>
+  </div>
+</header>
+
+<main>
+<section class="mat">
+  <div class="wrap">
+    <div class="top">
+      <h2>Xem từng tệp trước</h2>
+      <p class="lead">Bộ nhớ đệm, thư mục build, dữ liệu thừa đều nằm trong danh sách để bạn mở ra và tìm kiếm. Roly không chọn sẵn gì cả, và khóa lại những tệp mà ứng dụng đang mở còn dùng. Xem thử 30 giây: quét, chuyển, khôi phục.</p>
+    </div>
+    <video class="shot film" controls muted playsinline preload="none" poster="clean-vi.jpg" width="1860" height="1200" aria-label="30 giây không tiếng: quét máy, chuyển bảy mục vào Thùng rác, rồi khôi phục tất cả từ Lịch sử">
+      <source src="demo-vi.mp4" type="video/mp4">
+    </video>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="side">
+      <div>
+        <h2>Đổi ý vẫn kịp</h2>
+        <p class="lead">Tệp chỉ vào Thùng rác, không đi đâu khác. Chừng nào Thùng rác chưa dọn, Lịch sử còn khôi phục được từng tệp hoặc cả nhóm.</p>
+      </div>
+      <img class="shot" src="history-vi.jpg" width="1860" height="1200" loading="lazy" alt="Trang Lịch sử: ba lần chuyển, một lần đang mở, mỗi tệp có nút Khôi phục">
+    </div>
+    <div class="side flip">
+      <img class="shot" src="disk-vi.jpg" width="1860" height="1200" loading="lazy" alt="Trang Ổ đĩa: thư mục chính vẽ thành bản đồ giấy xé, thư mục càng nặng thì mảnh giấy càng to">
+      <div>
+        <h2>Biết thứ gì chiếm ổ đĩa</h2>
+        <p class="lead">Mỗi thư mục là một mảnh giấy, to đúng bằng phần nó chiếm. Bấm vào để xem bên trong, hoặc thả một thư mục vào cửa sổ.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mat" id="finds">
+  <div class="wrap">
+    <h2>Roly tìm được gì</h2>
+    <ul class="finds">
+      <li><h3>Bộ nhớ đệm và log</h3><p>Của ứng dụng và trình duyệt. Khi cần, chúng được tạo lại.</p></li>
+      <li><h3>Thư mục lập trình</h3><p>Xcode, npm, Homebrew và các công cụ khác, cùng thư mục build của những dự án lâu không động tới.</p></li>
+      <li><h3>Dữ liệu của ứng dụng đã gỡ</h3><p>Phần còn sót lại khi bạn kéo thẳng ứng dụng vào Thùng rác.</p></li>
+      <li><h3>Bộ cài và tệp tải về</h3><p>Tệp .dmg đã cài xong, và tệp tải về mấy tháng không mở.</p></li>
+      <li><h3>Tệp trùng và tệp lớn</h3><p>Bản sao giống hệt nhau, và tệp nặng không ai mở.</p></li>
+      <li><h3>Phiên AI cũ</h3><p>Các phiên đã qua của Claude Code, Codex và Cursor.</p></li>
+    </ul>
+    <p class="lead" style="margin-top:clamp(28px,4vw,48px)">Roly còn gỡ ứng dụng kèm dữ liệu, tìm bản cập nhật, quản lý mục khởi động cùng máy, và cho xem bộ nhớ, CPU, pin, nhiệt độ theo thời gian thực.</p>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap ask">
+    <h2>Hỏi đáp</h2>
+    <div>
+      <details open><summary>Máy có nhanh hơn không?</summary><p>Đừng trông đợi điều đó. Dọn máy là để lấy lại dung lượng. Roly cũng cho biết ứng dụng nào ngốn bộ nhớ và pin nhất, đó mới thường là lý do máy chậm.</p></details>
+      <details><summary>Lấy lại được bao nhiêu dung lượng?</summary><p>Tùy bạn dùng máy vào việc gì. Cứ quét thử: quét chỉ để xem, không chuyển gì cả.</p></details>
+      <details><summary>Có cần Quyền truy cập đầy đủ vào ổ đĩa không?</summary><p>Không bắt buộc. Nếu chưa cấp, Roly bỏ qua những thư mục macOS bảo vệ và nói rõ điều đó.</p></details>
+      <details><summary>macOS báo không kiểm tra được ứng dụng thì làm sao?</summary><p>Roly chưa được Apple công chứng. Đóng thông báo, mở Cài đặt hệ thống, chọn Quyền riêng tư &amp; Bảo mật, rồi bấm Vẫn mở cạnh tên Roly. Chỉ phải làm một lần.</p></details>
+      <details><summary>Có phải mã nguồn mở không?</summary><p>Có, theo giấy phép GPL. Bạn được đọc, sửa và tự dựng.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <div class="top">
+      <h2>Mọi thứ ở lại trên máy bạn</h2>
+      <p class="lead">Không tài khoản, không quảng cáo, không theo dõi. Tên, dung lượng và nội dung tệp không bao giờ rời khỏi máy. Roly chỉ dùng mạng trong những lúc sau.</p>
+    </div>
+    <table class="net">
+      <thead><tr><th>Khi nào</th><th>Hỏi ai</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mỗi ngày một lần, hoặc khi bạn bấm Kiểm tra ngay</th><td>GitHub, xem có bản Roly mới không</td></tr>
+        <tr><th scope="row">Khi bạn kiểm tra bản cập nhật của ứng dụng</th><td>App Store, địa chỉ cập nhật của từng ứng dụng, và Homebrew nếu máy có</td></tr>
+        <tr><th scope="row">Khi bạn đo tốc độ mạng</th><td>Công cụ đo mạng của Apple, có sẵn trong macOS</td></tr>
+        <tr><th scope="row">Khi bạn báo sự cố</th><td>GitHub, trong trình duyệt. Chưa có gì được đăng cho đến khi bạn tự gửi</td></tr>
+      </tbody>
+    </table>
+    <p class="after">Cài đặt và Lịch sử nằm trong thư mục Thư viện của bạn. Xóa đi là hết.</p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Phần mềm tự do theo GPL-3.0-or-later. Các tệp trong ảnh là dữ liệu mẫu.</p>
+  <a href="https://github.com/inferno332/Roly">Mã nguồn</a>
+  <a href="https://github.com/inferno332/Roly/issues">Báo sự cố</a>
+</footer>
+</body>
+</html>
