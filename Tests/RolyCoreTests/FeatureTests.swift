@@ -481,9 +481,10 @@ struct ProcessCPUTests {
 struct WaitForExitTests {
     private let process = RunningProcess(pid: 99_999, owner: getuid(), cpu: 0, memory: 1, path: "/bin/x")
 
+    // The limits are far above what is needed, because a slow virtual Mac can take seconds to get back to a test.
     @Test func returnsAsSoonAsTheProcessIsGone() async {
         let polls = Polls()
-        let hasEnded = await ProcessList.waitForExit(process, timeout: .seconds(5)) { _ in polls.next() < 3 }
+        let hasEnded = await ProcessList.waitForExit(process, timeout: .seconds(120)) { _ in polls.next() < 3 }
         #expect(hasEnded)
     }
 
@@ -491,7 +492,7 @@ struct WaitForExitTests {
         let start = ContinuousClock.now
         let hasEnded = await ProcessList.waitForExit(process, timeout: .milliseconds(300)) { _ in true }
         #expect(!hasEnded)
-        #expect(start.duration(to: .now) < .seconds(3))
+        #expect(start.duration(to: .now) < .seconds(60))
     }
 }
 

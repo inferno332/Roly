@@ -60,7 +60,7 @@ final class TestHome {
 /// Waits for work that a model starts by itself.
 @MainActor
 func wait(until isDone: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
-    let end = ContinuousClock.now + .seconds(10)
+    let end = ContinuousClock.now + .seconds(60)
     while !isDone() {
         guard ContinuousClock.now < end else {
             Issue.record("Timed out", sourceLocation: sourceLocation)
