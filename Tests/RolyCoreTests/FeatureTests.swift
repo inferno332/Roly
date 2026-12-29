@@ -362,6 +362,22 @@ struct CommandRunnerTests {
     @Test(.timeLimit(.minutes(1))) func reportsFailure() async {
         await #expect(throws: CommandError.self) { try await CommandRunner.run(URL(filePath: "/usr/bin/false"), []) }
     }
+
+    /// A helper that a program leaves behind keeps the pipe open for as long as it runs.
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true]) func aHelperLeftRunningDoesNotHoldTheResult(byLine: Bool) async throws {
+        let start = ContinuousClock.now
+        let script = "/bin/sleep 12 & /usr/bin/head -c 3000000 /dev/zero; echo; echo done"
+        let onLine: (@Sendable (String) -> Void)? = byLine ? { @Sendable (_: String) in } : nil
+        let output = try await CommandRunner.run(URL(filePath: "/bin/sh"), ["-c", script], onLine: onLine)
+        #expect(output.count == 3_000_006)
+        #expect(start.duration(to: .now) < .seconds(8))
+    }
+
+    /// Silence alone is not the end: the program still runs.
+    @Test(.timeLimit(.minutes(1))) func aQuietProgramIsWaitedFor() async throws {
+        let output = try await CommandRunner.run(URL(filePath: "/bin/sh"), ["-c", "echo a; /bin/sleep 3; echo b"])
+        #expect(String(decoding: output, as: UTF8.self) == "a\nb\n")
+    }
 }
 
 struct LargeFileTests {

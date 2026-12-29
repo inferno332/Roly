@@ -40,8 +40,8 @@ public enum CommandRunner {
         try process.run()
         return try await withTaskCancellationHandler {
             // Drain both pipes at once so a full buffer cannot block the child.
-            async let output = readAll(out, onLine: onLine)
-            async let errors = readAll(err)
+            async let output = readAll(out, of: process, onLine: onLine)
+            async let errors = readAll(err, of: process)
             let (data, errorData) = await (output, errors)
             // Finishes at once when the program has already ended. Runs to the
             // end even after a cancel, because the exit code is read below.
@@ -61,22 +61,33 @@ public enum CommandRunner {
     }
 
     /// Reads the pipe to the end. With `onLine`, each line is passed on as soon as it arrives.
-    private static func readAll(_ pipe: Pipe, onLine: (@Sendable (String) -> Void)? = nil) async -> Data {
+    /// A helper that the program leaves running keeps the pipe open, so silence after the program has ended is the end too.
+    private static func readAll(_ pipe: Pipe, of process: Process, onLine: (@Sendable (String) -> Void)? = nil) async -> Data {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let handle = pipe.fileHandleForReading
-                guard let onLine else { return continuation.resume(returning: handle.readDataToEndOfFile()) }
-                var data = Data(), lineStart = 0
+                let file = pipe.fileHandleForReading.fileDescriptor
+                var data = Data(), lineStart = 0, chunk = [UInt8](repeating: 0, count: 64 << 10)
                 while true {
-                    let chunk = handle.availableData
-                    if chunk.isEmpty { break }
-                    data.append(chunk)
+                    // Asked before the wait, so nothing the program wrote last is missed.
+                    let hasEnded = !process.isRunning
+                    var state = pollfd(fd: file, events: Int16(POLLIN), revents: 0)
+                    let ready = poll(&state, 1, 1_000)
+                    if ready == 0 {
+                        if hasEnded { break }
+                        continue
+                    }
+                    let count = ready < 0 ? -1 : read(file, &chunk, chunk.count)
+                    if count < 0, errno == EINTR { continue }
+                    guard count > 0 else { break }
+                    data.append(chunk, count: count)
+                    guard let onLine else { continue }
                     while let end = data[lineStart...].firstIndex(of: UInt8(ascii: "\n")) {
                         onLine(String(decoding: data[lineStart..<end], as: UTF8.self))
                         lineStart = end + 1
                     }
                 }
-                continuation.resume(returning: data)
+                // The file closes with the pipe.
+                withExtendedLifetime(pipe) { continuation.resume(returning: data) }
             }
         }
     }

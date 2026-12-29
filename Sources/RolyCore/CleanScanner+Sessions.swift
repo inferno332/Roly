@@ -14,12 +14,19 @@ extension CleanScanner {
     public func aiSessions(olderThan days: Int = 60, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         func oldSessions(_ folder: String) -> [URL] {
-            files(in: URL(filePath: home).appending(path: folder), depth: 8) { file in
+            // `<chat>.jsonl` has the files of its helpers in `<chat>`, and Cursor keeps both in one more `<chat>`.
+            var inUse = Set<String>()
+            let old = files(in: URL(filePath: home).appending(path: folder), depth: 8) { file in
                 guard file.lastPathComponent.hasSuffix(".jsonl") || file.lastPathComponent.hasSuffix(".jsonl.zst"),
                       let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
                 else { return false }
+                if date >= limit {
+                    let chat = file.deletingPathExtension(), parent = chat.deletingLastPathComponent()
+                    inUse.insert(parent.lastPathComponent == chat.lastPathComponent ? parent.path : chat.path)
+                }
                 return date < limit
             }
+            return inUse.isEmpty ? old : old.filter { !$0.path.pathAndFolders.contains(where: inUse.contains) }
         }
         let codex = oldSessions(".codex/sessions"), archived = oldSessions(".codex/archived_sessions")
         // Only asked for when a file cannot tell its project itself.
