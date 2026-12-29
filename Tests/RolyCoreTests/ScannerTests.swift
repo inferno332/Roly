@@ -113,6 +113,23 @@ struct UpdateTests {
         #expect(Appcast.latest(in: Data(xml.utf8), system: "14.0") == .init(build: "20", display: "2.0"))
     }
 
+    @Test func appcastLeavesOutReleasesForOtherMacs() {
+        let xml = """
+        <rss xmlns:sparkle="x"><channel>
+        <item><sparkle:version>50</sparkle:version><enclosure sparkle:os="windows"/></item>
+        <item><sparkle:version>40</sparkle:version><sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements></item>
+        <item><sparkle:version>30</sparkle:version><sparkle:maximumSystemVersion>14.9</sparkle:maximumSystemVersion></item>
+        <item><sparkle:version>20</sparkle:version><enclosure sparkle:os="macos"/></item>
+        </channel></rss>
+        """
+        func latest(_ system: String, isAppleSilicon: Bool) -> String? {
+            Appcast.latest(in: Data(xml.utf8), system: system, isAppleSilicon: isAppleSilicon)?.build
+        }
+        #expect(latest("15.0", isAppleSilicon: true) == "40")
+        #expect(latest("14.5", isAppleSilicon: false) == "30")
+        #expect(latest("15.0", isAppleSilicon: false) == "20")
+    }
+
     @Test func parsesBrewOutdated() throws {
         let json = #"{"formulae":[{"name":"a","installed_versions":["1"],"current_version":"2","pinned":true}],"casks":[{"name":"c","installed_versions":["1.0,abc"],"current_version":"1.1,def"}]}"#
         let updates = try UpdateChecker.parseBrew(Data(json.utf8))
