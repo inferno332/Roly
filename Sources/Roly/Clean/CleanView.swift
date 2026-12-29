@@ -88,7 +88,6 @@ struct CleanView: View {
         ForEach(model.warnings, id: \.self) { ErrorBanner(message: $0).padding([.horizontal, .top], 20) }
         AccessNotice(message: String(localized: "macOS limits what Roly can see, so some caches may be missing from the results."))
             .padding([.horizontal, .top], 20)
-        if model.isMoleMissing { MissingMoleNotice().padding([.horizontal, .top], 20) }
         if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
     }
 

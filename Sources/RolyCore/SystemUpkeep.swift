@@ -30,6 +30,11 @@ public enum SystemUpkeep {
         files.contains { (try? String(contentsOf: $0, encoding: .utf8)).map(hasTouchID) ?? false }
     }
 
+    /// For the user to run. Adds a line to the file that Apple keeps for local changes, and leaves the rest of it.
+    public static func touchIDCommand(file: String = "/etc/pam.d/sudo_local", as user: String = "sudo ") -> String {
+        "echo 'auth sufficient pam_tid.so' | \(user)tee -a \(file)"
+    }
+
     static func hasTouchID(_ text: String) -> Bool {
         text.split(whereSeparator: \.isNewline).contains { line in
             let line = line.trimmingCharacters(in: .whitespaces)

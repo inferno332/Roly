@@ -4,7 +4,7 @@ Written 2026-12-29. Prices and rules were read on that day. Nothing here is deci
 
 ## Short version
 
-- **Roly cannot be sold yet.** The app is not signed with an Apple Developer ID, so macOS blocks the first launch. Only the optional deeper cache search needs `brew install mole`.
+- **Roly cannot be sold yet.** The app is not signed with an Apple Developer ID, so macOS blocks the first launch. It needs nothing else: whoever has the Mole tool gets one more button in Clean Up, and nobody is asked to install it.
 - **Mole is now a competitor.** Its author sells Mole for Mac, a closed-source app with nearly the same pages, for $19. A paid Roly that sends buyers to install Mole sends them to the other shop.
 - **The license does not stop a sale.** GPL software can be sold. It does mean that a buyer may pass copies on, and that nobody can be stopped from building it for free.
 - **Suggested path:** sign and notarize Roly, and sell a signed download once for about $15. The owner chose on 2026-12-29 to keep the GPL, so rules may follow Mole's source, with credit in `NOTICE.md`.

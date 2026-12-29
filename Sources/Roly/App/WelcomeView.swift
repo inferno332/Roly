@@ -9,8 +9,6 @@ struct WelcomeView: View {
     @Environment(AccessModel.self) private var access
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @State private var hasMole = MoleCLI.isInstalled
-    private let command = "brew install mole"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,18 +32,8 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     WelcomeRow(symbol: "trash", color: .softRose, title: "You stay in control",
                                detail: "Scanning only looks. Files move to the Trash after you select them, and History can put them back.")
-                    WelcomeRow(symbol: "terminal", color: .softBlue, title: "Command-line tool",
-                               detail: hasMole ? "Found. Clean Up can use it to search deeper for caches."
-                               : "Optional. It lets Clean Up search deeper for caches. To add it, run this in Terminal: \(command)") {
-                        if !hasMole {
-                            Button("Copy Command") {
-                                Clipboard.copy(command)
-                            }
-                            .ledgerButton()
-                            Button("Check Again") { hasMole = MoleCLI.isInstalled }
-                                .ledgerButton()
-                        }
-                    }
+                    WelcomeRow(symbol: "hand.raised", color: .softBlue, title: "It stays on your Mac",
+                               detail: "No account and no tracking. The names and contents of your files never leave your Mac.")
                     WelcomeRow(symbol: "lock.open", color: .softGreen, title: "Full Disk Access (optional)", detail: accessDetail) {
                         if access.status != .granted {
                             Link("Open System Settings", destination: FullDiskAccess.settingsURL)

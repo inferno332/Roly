@@ -45,6 +45,17 @@ struct UpkeepTests {
         #expect(!SystemUpkeep.touchIDForSudo(files: [sandbox.home.appending(path: "missing")]))
     }
 
+    @Test(arguments: [nil, "auth optional pam_reattach.so\n"])
+    func touchIDCommandAddsToWhatIsThere(old: String?) async throws {
+        let sandbox = try Sandbox()
+        let file = sandbox.home.appending(path: "sudo_local")
+        try old?.write(to: file, atomically: true, encoding: .utf8)
+        #expect(!SystemUpkeep.touchIDForSudo(files: [file]))
+        _ = try await CommandRunner.run(URL(filePath: "/bin/sh"), ["-c", SystemUpkeep.touchIDCommand(file: "'\(file.path)'", as: "")])
+        #expect(SystemUpkeep.touchIDForSudo(files: [file]))
+        #expect(try String(contentsOf: file, encoding: .utf8).hasPrefix(old ?? "auth"))
+    }
+
     @Test func compactsOnlyWhenWorthIt() {
         #expect(SystemUpkeep.needsCompaction(pages: 100, freePages: 5))
         #expect(!SystemUpkeep.needsCompaction(pages: 100, freePages: 4))

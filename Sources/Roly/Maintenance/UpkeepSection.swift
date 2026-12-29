@@ -28,7 +28,7 @@ struct UpkeepSection: View {
             }
             row("touchid", title: "Touch ID for administrator passwords", note: touchIDNote) {
                 if !touchID {
-                    CopyCommandButton(command: "mo touchid enable")
+                    CopyCommandButton(command: SystemUpkeep.touchIDCommand())
                 } else {
                     statusStamp(String(localized: "On"))
                 }

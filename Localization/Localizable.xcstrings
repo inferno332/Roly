@@ -2727,16 +2727,6 @@
         }
       }
     },
-    "Command-line tool": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Công cụ dòng lệnh"
-          }
-        }
-      }
-    },
     "Commands in Terminal such as git and swift run from this app, even while it is closed.": {
       "localizations": {
         "vi": {
@@ -4039,16 +4029,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS tìm thấy"
-          }
-        }
-      }
-    },
-    "Found. Clean Up can use it to search deeper for caches.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã tìm thấy. Dọn dẹp có thể dùng nó để tìm bộ nhớ đệm kỹ hơn."
           }
         }
       }
@@ -6373,16 +6353,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở Cập nhật phần mềm cho %@"
-          }
-        }
-      }
-    },
-    "Optional. It lets Clean Up search deeper for caches. To add it, run this in Terminal: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không bắt buộc. Nó giúp Dọn dẹp tìm bộ nhớ đệm kỹ hơn. Để thêm, chạy lệnh này trong Terminal: %@"
           }
         }
       }
@@ -9420,16 +9390,6 @@
         }
       }
     },
-    "The Mole command-line tool is not installed, so the deeper cache search is not available. Everything else is searched. To add it, run this in Terminal: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa cài công cụ dòng lệnh Mole nên không có phần tìm bộ nhớ đệm sâu hơn. Các phần khác vẫn được tìm. Để có thêm phần này, chạy lệnh sau trong Terminal: %@"
-          }
-        }
-      }
-    },
     "TIGHT": {
       "localizations": {
         "vi": {
@@ -10642,16 +10602,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng công cụ và máy chủ của Apple, mất khoảng 15 giây và tốn dữ liệu."
-          }
-        }
-      }
-    },
-    "Uses Mole CLI by tw93 (GPL-3.0). Not affiliated with the Mole project.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng Mole CLI của tw93 (GPL-3.0). Không liên kết với dự án Mole."
           }
         }
       }
@@ -12133,6 +12083,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mỗi tuần xem một lần, và báo khi có hơn 1 GB dọn được an toàn."
+          }
+        }
+      }
+    },
+    "It stays on your Mac": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi thứ ở lại trên máy bạn"
+          }
+        }
+      }
+    },
+    "No account and no tracking. The names and contents of your files never leave your Mac.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không cần tài khoản, không theo dõi. Tên và nội dung tệp của bạn không bao giờ rời khỏi máy."
+          }
+        }
+      }
+    },
+    "Some cleaning rules follow Mole by tw93 (GPL-3.0). Not affiliated with the Mole project.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số quy tắc dọn dẹp dựa theo Mole của tw93 (GPL-3.0). Không liên kết với dự án Mole."
           }
         }
       }
