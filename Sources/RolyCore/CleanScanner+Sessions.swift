@@ -40,7 +40,7 @@ extension CleanScanner {
         guard let newest else { return [:] }
         // Codex may have the file open. As "immutable" it is read without a lock or any file beside it.
         let file = URL(filePath: folder + "/state_\(newest).sqlite").absoluteString + "?immutable=1"
-        guard let output = try? await CommandRunner.run(SystemUpkeep.sqlite, ["-readonly", file, "SELECT json_group_object(id, cwd) FROM threads WHERE cwd <> '';"])
+        guard let output = try? await SystemUpkeep.runSQL(["-readonly", file, "SELECT json_group_object(id, cwd) FROM threads WHERE cwd <> '';"])
         else { return [:] }
         return (try? JSONDecoder().decode([String: String].self, from: output)) ?? [:]
     }

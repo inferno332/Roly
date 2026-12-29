@@ -64,8 +64,20 @@ struct UpkeepTests {
 
     private func database(_ sql: String, in sandbox: Sandbox) async throws -> SystemUpkeep.Database {
         let url = sandbox.home.appending(path: "test-\(UUID().uuidString).db")
-        _ = try await CommandRunner.run(SystemUpkeep.sqlite, [url.path, sql])
+        _ = try await SystemUpkeep.runSQL([url.path, sql])
         return .init(path: url.path, appID: "com.example.app", appName: "Example")
+    }
+
+    /// Many people have `.headers on` and `.mode column` there, and then no number could be read.
+    @Test func theUsersSQLiteSettingsDoNotChangeTheAnswer() async throws {
+        let sandbox = try Sandbox()
+        let db = try await database("CREATE TABLE t(x);", in: sandbox)
+        // The one place besides the real home folder where sqlite3 looks.
+        let settings = try sandbox.file("sqlite3/sqliterc")
+        try Data(".headers on\n.mode column\n".utf8).write(to: settings)
+        let answer = try await SystemUpkeep.runSQL(
+            ["-readonly", db.path, "PRAGMA freelist_count;"], environment: ["XDG_CONFIG_HOME": sandbox.home.path])
+        #expect(String(decoding: answer, as: UTF8.self) == "0\n")
     }
 
     @Test func compactsAFileWithFreeSpace() async throws {

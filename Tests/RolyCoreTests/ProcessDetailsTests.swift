@@ -43,6 +43,36 @@ import Testing
         #expect(CommandLineRedaction.redact(["tool", argument]) == ["tool", argument])
     }
 
+    @Test(arguments: [
+        (["openssl", "-pass", "pass:hunter2"], "openssl -pass ••••"),
+        (["gpg", "--passphrase", "hunter2"], "gpg --passphrase ••••"),
+        (["DB_PASS=hunter2", "REDIS_PWD=hunter2"], "DB_PASS=•••• REDIS_PWD=••••"),
+        (["curl", "-u", "me:hunter2", "--proxy-user", "me:hunter2", "x"], "curl -u me:•••• --proxy-user me:•••• x"),
+        (["sh", "-c", "mysql --password hunter2 app"], "sh -c mysql --password •••• app"),
+        (["sh", "-c", "A=1 TOKEN=hunter2 tool"], "sh -c A=1 TOKEN=•••• tool"),
+        (["sh", "-c", "export TOKEN='hunter 2'; tool"], "sh -c export TOKEN=••••"),
+        (["sh", "-c", "curl https://me:hunter2@x.org --token  hunter2"], "sh -c curl https://me:••••@x.org --token  ••••"),
+        (["sh", "-c", "curl -H 'Authorization: Bearer hunter2' https://x"], "sh -c curl -H 'Authorization: ••••' https://x"),
+    ])
+    func hidesSecretsInOtherForms(arguments: [String], shown: String) {
+        #expect(CommandLineRedaction.redact(arguments).joined(separator: " ") == shown)
+    }
+
+    @Test(arguments: [["docker", "-u", "me", "--bypass", "x"], ["sh", "-c", "echo  a\n\tls -l"], ["sudo", "-u", "me", "http://a.b/c"]])
+    func leavesOtherCommandsAlone(arguments: [String]) {
+        #expect(CommandLineRedaction.redact(arguments) == arguments)
+    }
+
+    /// Counting on past the last argument would show the environment, which can hold secrets.
+    @Test func anEmptyProgramNameDoesNotPullInTheEnvironment() throws {
+        var pid: pid_t = 0
+        let arguments = [strdup(""), strdup("30"), nil], environment = [strdup("SOME_VALUE=hunter2"), nil]
+        defer { (arguments + environment).forEach { free($0) } }
+        try #require(posix_spawn(&pid, "/bin/sleep", nil, nil, arguments, environment) == 0)
+        defer { kill(pid, SIGKILL); waitpid(pid, nil, 0) }
+        #expect(ProcessDetails.arguments(of: pid) == ["", "30"])
+    }
+
     @Test func readsThisProcess() {
         let details = ProcessDetails.read(pid: getpid())
         #expect(details.started != nil)

@@ -11,8 +11,11 @@ public enum SettingsMove {
     public static func runIfNeeded(id: String? = Bundle.main.bundleIdentifier, from old: String = placeholder, to defaults: UserDefaults = .standard) {
         // Copies made for a test start with settings of their own.
         guard let id, !id.hasPrefix("dev.local."), !defaults.bool(forKey: doneKey) else { return }
-        for (key, value) in defaults.persistentDomain(forName: old) ?? [:] where defaults.object(forKey: key) == nil {
-            defaults.set(value, forKey: key)
+        // Values for the whole Mac also show up in `defaults`, such as the language. They do not count as set here.
+        let shared = defaults.persistentDomain(forName: UserDefaults.globalDomain) ?? [:]
+        for (key, value) in defaults.persistentDomain(forName: old) ?? [:] {
+            let current = defaults.object(forKey: key) as? NSObject
+            if current == nil || current == shared[key] as? NSObject { defaults.set(value, forKey: key) }
         }
         defaults.set(true, forKey: doneKey)
     }

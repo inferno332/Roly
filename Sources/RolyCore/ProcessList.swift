@@ -134,7 +134,12 @@ public enum ProcessList {
 
     /// True while the number still belongs to the same program.
     public static func isRunning(_ process: RunningProcess) -> Bool {
-        guard let path = path(of: process.pid), (path as NSString).lastPathComponent == process.name else { return false }
+        if let path = path(of: process.pid) {
+            guard (path as NSString).lastPathComponent == process.name else { return false }
+        } else {
+            // An update can remove the file of a program that still runs. Only its start tells it apart then.
+            guard errno == ENOENT, process.started != nil else { return false }
+        }
         // A second copy of the program can get the number after the first has ended.
         guard let started = process.started, let now = usage(of: process.pid)?.ri_proc_start_abstime else { return true }
         return started == now

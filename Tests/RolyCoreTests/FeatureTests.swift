@@ -178,6 +178,35 @@ struct ProcessTests {
         child.waitUntilExit()
         #expect(child.terminationReason == .uncaughtSignal)
     }
+
+    /// As after an update, which replaces the files of a program that still runs.
+    @Test func stopsAProgramWhoseFileIsGone() async throws {
+        let sandbox = try Sandbox()
+        let tool = sandbox.home.appending(path: "waiter")
+        try FileManager.default.copyItem(at: URL(filePath: "/bin/cat"), to: tool)
+        // macOS ends a copy of its own programs unless it is signed again.
+        _ = try await CommandRunner.run(URL(filePath: "/usr/bin/codesign"), ["-f", "-s", "-", tool.path])
+        let child = Process(), input = Pipe(), output = Pipe()
+        child.executableURL = tool
+        child.standardInput = input
+        child.standardOutput = output
+        try child.run()
+        defer { child.terminate() }
+        // Its answer shows that it has started.
+        try input.fileHandleForWriting.write(contentsOf: Data("x".utf8))
+        #expect(output.fileHandleForReading.availableData == Data("x".utf8))
+        try FileManager.default.removeItem(at: tool)
+        let process = try #require(try await ProcessList.current().first { $0.pid == child.processIdentifier })
+        #expect(ProcessList.isRunning(process))
+        #expect(await ProcessList.waitForExit(process, timeout: .milliseconds(200)) == false)
+        var other = process
+        other.started = 1
+        #expect(!ProcessList.isRunning(other))
+        try ProcessList.stop(process, force: false)
+        child.waitUntilExit()
+        #expect(child.terminationReason == .uncaughtSignal)
+        #expect(!ProcessList.isRunning(process))
+    }
 }
 
 struct NetworkToolTests {
