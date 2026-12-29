@@ -57,6 +57,24 @@ struct OrphanTests {
         #expect(items.first?.size ?? 0 > 0)
     }
 
+    @Test func findsContainersButNotOnesWithDocuments() async throws {
+        let sandbox = try Sandbox(), library = sandbox.home.appending(path: "Library")
+        let app = sandbox.apps.appending(path: "Kept.app"), widget = app.appending(path: "Contents/PlugIns/Widget.appex/Contents")
+        try FileManager.default.createDirectory(at: widget, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "net.other.widget"], format: .xml, options: 0)
+            .write(to: widget.appending(path: "Info.plist"))
+        for path in ["com.gone.notes/Data/Library/a", "com.gone.writer/Data/Documents/novel.txt", "net.other.widget/Data/a", "com.apple.Notes/Data/a"] {
+            try sandbox.file("Library/Containers/" + path)
+        }
+        for path in try FileManager.default.subpathsOfDirectory(atPath: library.path) {
+            try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: library.path + "/" + path)
+        }
+        let kept = InstalledApp(url: app, name: "Kept", bundleID: "com.kept.app", version: "1", build: "1", feedURL: nil, isAppStore: true, lastUsed: nil)
+        let items = await OrphanScanner(library: library) { _ in false }.scan(installed: [kept])
+        #expect(items.map(\.title) == ["com.gone.notes"])
+        #expect(await OrphanScanner(library: library, canReadContainers: false) { _ in false }.scan(installed: [kept]).isEmpty)
+    }
+
     @Test func dataOfAnInstalledPlugInStays() async throws {
         let sandbox = try Sandbox(), library = sandbox.home.appending(path: "Library"), shared = sandbox.root.appending(path: "Library")
         for name in ["com.synth.Lead", "com.reverb.Hall", "com.gone.editor"] {
