@@ -28,6 +28,17 @@ struct MaintenanceFindTests {
         #expect(throws: Never.self) { try sandbox.pathGuard.validate(request.path, for: request.purpose) }
     }
 
+    /// macOS puts a link here for a sandboxed app. Its own date stays old while the app writes to the target.
+    @Test func aLinkToAWindowStateInUseIsNotOld() throws {
+        let sandbox = try Sandbox()
+        let used = try sandbox.file("Library/Containers/com.app/Data/com.app.savedState/windows.plist").deletingLastPathComponent()
+        let link = try sandbox.file("Library/Saved Application State/other").deletingLastPathComponent().appending(path: "com.app.savedState")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: used)
+        let longAgo = timeval(tv_sec: Int(Date.now.timeIntervalSince1970) - 40 * 86_400, tv_usec: 0)
+        #expect(lutimes(link.path, [longAgo, longAgo]) == 0)
+        #expect(MaintenanceFinds.staleSavedStates(library: sandbox.home.appending(path: "Library")).isEmpty)
+    }
+
     @Test func listsBrokenPreferencesButNotAppleOrValidOnes() throws {
         let sandbox = try Sandbox()
         let valid = try PropertyListSerialization.data(fromPropertyList: ["a": 1], format: .binary, options: 0)

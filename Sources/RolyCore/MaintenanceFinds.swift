@@ -30,7 +30,9 @@ public enum MaintenanceFinds {
     ) -> [MaintenanceFind] {
         let folder = library.appending(path: "Saved Application State")
         let states = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return states.filter { $0.pathExtension == "savedState" }.compactMap { url in
+        // A link leads into the container of a sandboxed app. Its own date says nothing, and it frees no space.
+        let folders = states.filter { (try? $0.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink != true }
+        return folders.filter { $0.pathExtension == "savedState" }.compactMap { url in
             let stamp = FileStamp(path: url.path)
             guard let modified = newestWrite(in: url), now.timeIntervalSince(modified) > savedStateAge else { return nil }
             return MaintenanceFind(path: url.path, size: FileSize.allocated(at: url), modified: modified, stamp: stamp)

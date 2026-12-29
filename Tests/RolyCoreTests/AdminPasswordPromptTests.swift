@@ -18,6 +18,15 @@ struct AdminPasswordPromptTests {
         #expect(script.contains("with hidden answer"))
     }
 
+    /// macOS empties the temporary folder of files that are three days old, while Roly can run for weeks.
+    @Test func helperComesBackAfterMacOSRemovedIt() throws {
+        let first = try #require(AdminPasswordPrompt.helper)
+        try FileManager.default.removeItem(at: first.deletingLastPathComponent())
+        let second = try #require(AdminPasswordPrompt.helper)
+        #expect(FileManager.default.isExecutableFile(atPath: second.path))
+        try? FileManager.default.removeItem(at: second.deletingLastPathComponent())
+    }
+
     @Test func helperIsPrivateToTheUser() throws {
         let sandbox = try Sandbox()
         let file = try AdminPasswordPrompt.write("#!/bin/sh\n", in: sandbox.root)
