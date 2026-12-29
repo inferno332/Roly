@@ -132,11 +132,21 @@ public struct CleanScanner: Sendable {
         }
         let edge = home + "/" + CacheRules.EdgeUpdates.folder
         if path.hasPrefix(edge + "/") { return edge }
+        if let update = installedUpdate(path) { return update }
         let parts = path.dropFirst(home.count + 1).split(separator: "/")
         let isDeviceFile = path.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/")
             && parts.count > 4 && parts[3].hasSuffix(CacheRules.DeviceFiles.suffix)
         let depth = isDeviceFile ? 4 : parts.first == "Library" ? 3 : 2
         return home + "/" + parts.prefix(depth).joined(separator: "/")
+    }
+
+    /// The download of an update and the copy of it share one row, which is named after the download.
+    private func installedUpdate(_ path: String) -> String? {
+        typealias Rule = CacheRules.InstalledUpdates
+        let folder = (path as NSString).deletingLastPathComponent, name = (path as NSString).lastPathComponent
+        guard name == Rule.download || name == Rule.copy,
+              Rule.folders.contains(where: { home + "/" + $0 == (folder as NSString).deletingLastPathComponent }) else { return nil }
+        return folder + "/" + Rule.download
     }
 
     /// `/var/folders/…/C/clang`, which Clang and Swift share.
@@ -157,6 +167,10 @@ public struct CleanScanner: Sendable {
             return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
         }
         if location == home + "/" + CacheRules.EdgeUpdates.folder { return String(localized: "Old updates of Microsoft Edge") }
+        if installedUpdate(location) == location {
+            let app = ((location as NSString).deletingLastPathComponent as NSString).lastPathComponent
+            return String(localized: "Update that is installed (\(app.hasSuffix("-updater") ? String(app.dropLast(8)) : app))")
+        }
         if !location.hasPrefix(home), Self.isCompilerCache(location) { return String(localized: "Compiler cache of Swift and Clang") }
         return location.hasPrefix(home) ? name : String(localized: "System temporary files (\(name))")
     }

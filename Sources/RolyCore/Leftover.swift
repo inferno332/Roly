@@ -4,11 +4,11 @@ import Foundation
 public struct Leftover: Identifiable, Equatable, Sendable {
     /// Why the data is taken to belong to the app.
     public enum Reason: Equatable, Sendable {
-        case identifier, backgroundJob
+        case identifier, backgroundJob, updates
         /// Guesses, which the user has to confirm.
         case name, innerName, knownFolder, relatedIdentifier, otherCopy
 
-        var isCertain: Bool { self == .identifier || self == .backgroundJob }
+        var isCertain: Bool { [.identifier, .backgroundJob, .updates].contains(self) }
     }
 
     public let path: String

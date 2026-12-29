@@ -9385,6 +9385,16 @@
         }
       }
     },
+    "the app keeps its updates here": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nơi app lưu bản cập nhật tải về"
+          }
+        }
+      }
+    },
     "The Mole command-line tool is not installed, so the deeper cache search is not available. Everything else is searched. To add it, run this in Terminal: %@": {
       "localizations": {
         "vi": {
@@ -10397,6 +10407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cập nhật tất cả (%lld)…"
+          }
+        }
+      }
+    },
+    "Update that is installed (%@)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật đã cài xong (%@)"
           }
         }
       }

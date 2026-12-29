@@ -64,6 +64,16 @@ enum CacheRules {
         static let programs: Set<String> = ["Microsoft Edge", "EdgeUpdater"]
     }
 
+    /// Electron apps keep the update they downloaded after it is installed, until the next one. It is as large as the app.
+    enum InstalledUpdates {
+        static let folders = ["Library/Application Support/Caches", "Library/Caches"]
+        static let download = "pending"
+        /// The copy that macOS installs from.
+        static let copy = "update.zip"
+        /// Written beside the download by the updater itself.
+        static let record = "update-info.json"
+    }
+
     /// Programs that write the Clang module cache in the temporary folder.
     static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
 
