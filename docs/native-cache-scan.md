@@ -45,6 +45,7 @@ Porting all of Mole is not planned. That is 27,000 lines of shell script, and it
 | Sandboxed apps | `~/Library/Containers/*/Data/Library/Caches`, `~/Library/Group Containers/*/Library/Caches` | Not Apple's, except Maps (`geod`) |
 | Logs | `~/Library/Logs/*`, `logs` in an app profile | |
 | Developer tools | npm, pnpm, Bun, pip, uv, Gradle, Cargo, Homebrew, DerivedData | One fixed path per tool |
+| Old device files of Xcode | `~/Library/Developer/Xcode/* DeviceSupport` | Not one of the two newest for its system, copied more than 90 days ago, and Xcode is not open |
 | Old extensions | VS Code and Cursor | Listed in the editor's own `.obsolete` file |
 | Temporary files | Clang module cache in `/var/folders` | |
 | Shell | `~/.zcompdump*`, Oh My Zsh | |

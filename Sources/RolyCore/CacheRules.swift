@@ -36,6 +36,18 @@ enum CacheRules {
         .init(folder: "Library/Developer/Xcode/DerivedData", programs: ["Xcode", "xcodebuild", "swift-build"], keepsFolder: true),
     ]
 
+    /// Xcode copies gigabytes of system files from each device it debugs on, once for every version of its system,
+    /// and never removes them. It copies them again when a device with that version is connected.
+    enum DeviceFiles {
+        static let folder = "Library/Developer/Xcode"
+        /// `iOS DeviceSupport`, `watchOS DeviceSupport` and so on.
+        static let suffix = " DeviceSupport"
+        static let programs: Set<String> = ["Xcode", "xcodebuild", "lldb", "Instruments"]
+        /// The newest stay for each system, as in Mole, and so does everything younger than `age`.
+        static let kept = 2
+        static let age: TimeInterval = 90 * 86_400
+    }
+
     /// Programs that write the Clang module cache in the temporary folder.
     static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
 

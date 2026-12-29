@@ -62,7 +62,7 @@ public struct CacheFinder: Sendable {
     private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools"
 
     private func candidates() -> [Candidate] {
-        appCaches() + profiles() + logs() + tools() + oldExtensions() + shell()
+        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + oldExtensions() + shell()
             + (canReadContainers ? containers() : [])
     }
 
@@ -128,6 +128,19 @@ public struct CacheFinder: Sendable {
             let path = home + "/" + tool.folder
             return (tool.keepsFolder ? contents(of: path) : isRealFolder(path) ? [path] : [])
                 .map { Candidate(section: Self.developer, path: $0, programs: tool.programs) }
+        }
+    }
+
+    private func oldDeviceFiles() -> [Candidate] {
+        typealias Rule = CacheRules.DeviceFiles
+        let root = home + "/" + Rule.folder, limit = Date.now.addingTimeInterval(-Rule.age)
+        return folders(in: root).filter { $0.hasSuffix(Rule.suffix) }.flatMap { system -> [Candidate] in
+            let versions = folders(in: root + "/" + system).compactMap { name -> (path: String, copied: Date)? in
+                let path = root + "/" + system + "/" + name
+                return Self.info(path).map { (path, Date(timeIntervalSince1970: Double($0.st_mtimespec.tv_sec))) }
+            }
+            return versions.sorted { ($0.copied, $0.path) > ($1.copied, $1.path) }.dropFirst(Rule.kept)
+                .filter { $0.copied < limit }.map { Candidate(section: Self.developer, path: $0.path, programs: Rule.programs) }
         }
     }
 
