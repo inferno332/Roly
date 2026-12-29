@@ -11867,6 +11867,39 @@
           }
         }
       }
+    },
+    "Maps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản đồ"
+          }
+        }
+      }
+    },
+    "Help pages": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang trợ giúp"
+          }
+        }
+      }
+    },
+    "Siri and Spotlight suggestions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gợi ý của Siri và Spotlight"
+          }
+        }
+      }
+    },
+    "Swift Package Manager": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"
