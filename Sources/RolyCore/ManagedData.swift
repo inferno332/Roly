@@ -55,6 +55,8 @@ public struct ManagedData: Sendable {
         ("Spotify cache", "Library/Caches/com.spotify.client"),
         ("Adobe media cache", "Library/Application Support/Adobe/Common/Media Cache Files"),
         ("Apple TV downloads", "Movies/TV"),
+        ("CapCut cache", "Movies/CapCut/User Data/Cache"),
+        ("DaVinci Resolve cache", "Movies/CacheClip"),
         ("CrossOver bottles", "Library/Application Support/CrossOver/Bottles"),
         ("Go modules", "go/pkg/mod"),
         ("Rust toolchains", ".rustup/toolchains"),
@@ -80,10 +82,26 @@ public struct ManagedData: Sendable {
         ("WhatsApp data", "Library/Group Containers/group.net.whatsapp.WhatsApp.shared"),
     ]
 
+    /// Video editors keep the parts they have rendered inside the library, for each project. They make them again when needed.
+    private static let libraries = [("iMovie render files", "imovielibrary"), ("Final Cut render files", "fcpbundle")]
+    private static let rendered = "Render Files"
+
+    /// The folders with rendered parts, by the library they are in. Finder shows a library as one file.
+    private func renderedParts() -> [(name: String, library: String, folders: [String])] {
+        let movies = home + "/Movies"
+        let files = FileManager.default
+        return ((try? files.contentsOfDirectory(atPath: movies)) ?? []).compactMap { file in
+            guard let kind = Self.libraries.first(where: { (file as NSString).pathExtension.lowercased() == $0.1 }) else { return nil }
+            let library = movies + "/" + file
+            let folders = ((try? files.contentsOfDirectory(atPath: library)) ?? []).map { "\(library)/\($0)/\(Self.rendered)" }
+            return (kind.0, library, folders.filter { FileStamp(path: $0).exists })
+        }
+    }
+
     /// The largest first.
     public func search() async -> [ManagedItem] {
         let places = Self.open + (canReadProtected ? Self.protected : [])
-        let names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) } + Self.shared.map { (library + "/" + $1, $0) })
+        var names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) } + Self.shared.map { (library + "/" + $1, $0) })
         // `fts` does not follow a link, so a folder that was moved elsewhere measures as nothing.
         let found = names.keys.filter { FileStamp(path: $0).exists }
         // What Clean Up offers to remove is not counted here once more.
@@ -92,6 +110,10 @@ public struct ManagedData: Sendable {
             let old = folder.hasSuffix("/extensions") ? CacheFinder.replacedExtensions(in: folder) : []
             let rest = old.isEmpty ? [] : ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { !old.contains($0) }
             for path in old.isEmpty ? [folder] : rest.map({ folder + "/" + $0 }) { parts[path] = folder }
+        }
+        for found in renderedParts() {
+            names[found.library] = found.name
+            for folder in found.folders { parts[folder] = found.library }
         }
         var sizes: [String: Int64] = [:]
         await FileSize.measure(parts.keys.map { URL(filePath: $0) }) { url, size in
