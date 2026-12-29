@@ -30,12 +30,13 @@ public struct CleanScanner: Sendable {
         .sorted { $0.size > $1.size }
     }
 
+    private static let installerTypes: Set<String> = ["dmg", "pkg", "iso", "xip", "mpkg"]
+
     /// Installer files nobody touched lately, so a fresh download is left alone.
     public func installers(installed: [InstalledApp] = [], unusedFor days: Int = 14, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        let types: Set<String> = ["dmg", "pkg", "iso", "xip", "mpkg"]
         return ["Downloads", "Desktop"].flatMap { folder in
-            files(in: URL(filePath: home).appending(path: folder), depth: 2) { types.contains($0.pathExtension.lowercased()) }
+            files(in: URL(filePath: home).appending(path: folder), depth: 2) { Self.installerTypes.contains($0.pathExtension.lowercased()) }
         }
         .filter { Self.isUnused($0, since: limit) }
         .map { file in
@@ -78,6 +79,20 @@ public struct CleanScanner: Sendable {
             .map { URL(filePath: $0) }
             .filter { Self.isUnused($0, since: limit) }
             .map { single($0, category: .largeFile) }
+            .sorted { $0.size > $1.size }
+    }
+
+    /// Files that lie in Downloads and were not touched for a long time. Installers have a group of their own. Folders and apps
+    /// are left out, because the use of what is inside them does not show on the outside.
+    public func oldDownloads(minimum: Int64 = 5_000_000, unusedFor days: Int = 90, now: Date = .now) async -> [CleanItem] {
+        let limit = now.addingTimeInterval(-Double(days) * 86_400)
+        let files = try? FileManager.default.contentsOfDirectory(
+            at: URL(filePath: home).appending(path: "Downloads"), includingPropertiesForKeys: [.isRegularFileKey], options: .skipsHiddenFiles)
+        return (files ?? [])
+            .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }
+            .filter { !Self.installerTypes.contains($0.pathExtension.lowercased()) && Self.isUnused($0, since: limit) }
+            .map { single($0, category: .download) }
+            .filter { $0.size >= minimum }
             .sorted { $0.size > $1.size }
     }
 

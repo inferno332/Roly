@@ -23,7 +23,7 @@ Everything the page says about the app was checked in the code on 2026-12-29. Ch
 - Caches, logs and old installers
 - Build folders and the caches of developer tools
 - Data left behind by apps you removed
-- Duplicate files, and large files you have not opened in a long time
+- Duplicate files, and large files and downloads you have not opened in a long time
 - Old Claude Code, Codex and Cursor sessions
 
 **Also in the app:** a map of your disk, uninstalling apps with their data, app updates, startup items, and live memory, CPU, battery and temperature.

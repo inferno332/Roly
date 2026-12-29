@@ -2,7 +2,7 @@
 import Foundation
 
 public enum CleanCategory: String, CaseIterable, Identifiable, Sendable {
-    case appCache, browser, developer, project, installer, duplicate, largeFile, orphan, aiSession, system, other
+    case appCache, browser, developer, project, installer, duplicate, largeFile, download, orphan, aiSession, system, other
     public var id: Self { self }
     /// Apps and tools rebuild these on their own.
     public var isRebuildable: Bool { self == .appCache || self == .browser || self == .developer }
@@ -22,7 +22,7 @@ public struct CleanItem: Identifiable, Equatable, Sendable {
     public var size: Int64 { requests.reduce(0) { $0 + $1.size } }
     /// A file of the user's own, worth a look before it is selected.
     public var previewURL: URL? {
-        [.duplicate, .largeFile, .installer].contains(category) ? requests.first.map { URL(filePath: $0.path) } : nil
+        [.duplicate, .largeFile, .download, .installer].contains(category) ? requests.first.map { URL(filePath: $0.path) } : nil
     }
 
     /// When the first and the last of these chats ended.

@@ -3467,6 +3467,16 @@
         }
       }
     },
+    "Downloads not used for 3 months": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải về 3 tháng chưa dùng"
+          }
+        }
+      }
+    },
     "Duplicate files": {
       "localizations": {
         "vi": {
@@ -3675,12 +3685,12 @@
         }
       }
     },
-    "Exact copies, and big files you have not opened in 3 months.": {
+    "Exact copies, and big files and downloads you have not opened in 3 months.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bản sao giống hệt và tệp lớn bạn không mở trong 3 tháng."
+            "value": "Bản sao giống hệt, tệp lớn và tệp tải về bạn không mở trong 3 tháng."
           }
         }
       }
@@ -3811,6 +3821,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tệp được chuyển vào Thùng rác và có thể khôi phục trong Lịch sử. Tệp tùy chọn của chính Apple không bao giờ được liệt kê."
+          }
+        }
+      }
+    },
+    "Files over 5 MB in your Downloads folder. It may not be possible to download them again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp trên 5 MB trong thư mục Tải về của bạn. Có thể không tải lại được nữa."
           }
         }
       }

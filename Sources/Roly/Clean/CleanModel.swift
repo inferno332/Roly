@@ -206,6 +206,7 @@ final class CleanModel {
     private func searchFiles(_ scanner: CleanScanner, olderThan days: Int?) async {
         async let found = DuplicateFinder().scan()
         async let large = scanner.largeFiles()
+        async let downloads = scanner.oldDownloads()
         async let caches = CacheFinder().search()
         // The first look into Downloads and Desktop waits until the user answers macOS.
         async let apps = AppCatalog().installedApps()
@@ -218,6 +219,8 @@ final class CleanModel {
         await add(duplicates.items)
         progress.finish(.duplicates)
         await add(await large)
+        // What is large already is not listed again.
+        await add(await downloads)
         progress.finish(.largeFiles)
         let installed = await apps
         async let installers = scanner.installers(installed: installed)

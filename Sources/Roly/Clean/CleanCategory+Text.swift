@@ -12,6 +12,7 @@ extension CleanCategory {
         case .installer: String(localized: "Installer files")
         case .duplicate: String(localized: "Duplicate files")
         case .largeFile: String(localized: "Large files not used for 3 months")
+        case .download: String(localized: "Downloads not used for 3 months")
         case .orphan: String(localized: "Data from removed apps")
         case .aiSession: String(localized: "Old AI sessions")
         case .system: String(localized: "System files")
@@ -28,6 +29,7 @@ extension CleanCategory {
         case .installer: String(localized: ".dmg and .pkg files in Downloads and Desktop that you have not used for 2 weeks.")
         case .duplicate: String(localized: "Same content, over 20 MB. The oldest copy is kept and not listed. Copies made in Finder may share space, so removing them can free less.")
         case .largeFile: String(localized: "Your own videos, archives, images and AI models over 200 MB. They cannot be created again.")
+        case .download: String(localized: "Files over 5 MB in your Downloads folder. It may not be possible to download them again.")
         case .orphan: String(localized: "From apps that are no longer on this Mac. Review before selecting.")
         case .aiSession: String(localized: "Chat history. You will not be able to reopen these sessions.")
         case .system: String(localized: "Downloaded updates for macOS parts and connected devices. Check the path before selecting.")
@@ -41,7 +43,7 @@ extension CleanCategory {
         case .browser, .largeFile: .softBlue
         case .developer, .orphan: .softViolet
         case .project, .aiSession: .softGreen
-        case .installer: .softRose
+        case .installer, .download: .softRose
         case .system, .other: .secondary
         }
     }
@@ -55,6 +57,7 @@ extension CleanCategory {
         case .installer: "shippingbox"
         case .duplicate: "doc.on.doc"
         case .largeFile: "doc.zipper"
+        case .download: "arrow.down.circle"
         case .orphan: "shippingbox.and.arrow.backward"
         case .aiSession: "bubble.left.and.text.bubble.right"
         case .system: "gearshape.2"
