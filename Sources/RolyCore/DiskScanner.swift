@@ -83,11 +83,11 @@ public struct DiskScanner: Sendable {
             var inside: [DiskWalk.Folder] = []
             do {
                 try reader.read(folder.path, flags: O_DIRECTORY | O_NOFOLLOW, volumes: walk.volumes) { item in
-                    let path = folder.path + "/" + item.name
                     if item.isFolder {
+                        let path = folder.path + "/" + item.name
                         if walk.enters(path, item) { inside.append(walk.folder(path, item, in: folder)) }
                     } else {
-                        tally.add(item, path: path, owner: folder.owner, isToolData: folder.isToolData)
+                        tally.add(item, path: folder.path + "/" + item.name, owner: folder.owner, isToolData: folder.isToolData)
                     }
                 }
             } catch let error as POSIXError where error.code == .ENOENT {
@@ -141,7 +141,7 @@ private final class DiskWalk: @unchecked Sendable {
     /// They count, but are not offered as large files. Hidden folders directly in the home folder are the user's to look at,
     /// except the Trash.
     private func isManaged(_ name: String, path: String) -> Bool {
-        if name == "node_modules" { return true }
+        if name == "node_modules" || name == ".git" { return true }
         return name.hasPrefix(".") && (name == ".Trash" || path.dropLast(name.count) != home + "/")
     }
 
@@ -218,15 +218,15 @@ private struct DiskTally {
 
     var largest: [File] { Array(files.sorted(by: File.isLarger).prefix(DiskScanner.largeFileCount)) }
 
-    mutating func add(_ item: FolderReader.Item, path: String, owner: Int, isToolData: Bool) {
+    /// `path` is only put together for the few files that need it.
+    mutating func add(_ item: FolderReader.Item, path: @autoclosure () -> String, owner: Int, isToolData: Bool) {
         guard item.size > 0 else { return }
-        let file = File(path: path, size: item.size, isToolData: isToolData)
         if item.names > 1 {
-            keep(Linked(owner: owner, file: file), for: FileID(volume: item.volume, number: item.number))
-        } else {
-            sizes[owner] += item.size
-            keep(file)
+            let file = File(path: path(), size: item.size, isToolData: isToolData)
+            return keep(Linked(owner: owner, file: file), for: FileID(volume: item.volume, number: item.number))
         }
+        sizes[owner] += item.size
+        if !isToolData, item.size >= DiskScanner.largeFileMinimum { keep(File(path: path(), size: item.size, isToolData: false)) }
     }
 
     /// `isTop`: the item itself could not be read, not only something in it.
@@ -266,8 +266,8 @@ private struct DiskTally {
 }
 
 /// Lists a folder with the sizes of its files in one call per few hundred items, without asking for each file.
-private final class FolderReader {
-    struct Item {
+final class FolderReader {
+    struct Item: Equatable {
         var name = ""
         var isFolder = false
         var isOnlineOnly = false
@@ -297,16 +297,21 @@ private final class FolderReader {
         wanted.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
         wanted.commonattr = Self.returned | Self.error | Self.name | Self.device | Self.kind | Self.flags | Self.number
         wanted.fileattr = Self.links | Self.space
+        var hasUnknown = false
         while true {
             let count = getattrlistbulk(folder, &wanted, buffer, Self.bufferSize, 0)
-            if count == 0 { return info.st_dev }
+            if count == 0 {
+                // The rest is counted, and the folder is marked as read in part.
+                if hasUnknown { throw POSIXError(.EIO, userInfo: [NSFilePathErrorKey: path]) }
+                return info.st_dev
+            }
             guard count > 0 else {
                 if errno == EINTR { continue }
                 throw Self.failure(path)
             }
             var next = UnsafeRawPointer(buffer)
             for _ in 0..<count {
-                if let found = Self.parse(next) { item(found) }
+                if let found = Self.parse(next, in: folder) { item(found) } else { hasUnknown = true }
                 next += Int(next.loadUnaligned(as: UInt32.self))
             }
         }
@@ -321,27 +326,39 @@ private final class FolderReader {
     private static let flags = attrgroup_t(ATTR_CMN_FLAGS), number = attrgroup_t(ATTR_CMN_FILEID)
     private static let links = attrgroup_t(ATTR_FILE_LINKCOUNT), space = attrgroup_t(ATTR_FILE_ALLOCSIZE)
 
-    /// The values follow each other in the order of `getattrlist(2)`. Those a file system does not know are missing.
-    private static func parse(_ record: UnsafeRawPointer) -> Item? {
+    /// The values follow each other in the order of `getattrlist(2)`. Those a file system does not know are missing,
+    /// and then the item is asked for on its own. Nil when that fails too.
+    private static func parse(_ record: UnsafeRawPointer, in folder: Int32) -> Item? {
         var place = record + MemoryLayout<UInt32>.size
         func take<Value: BitwiseCopyable>(_: Value.Type) -> Value {
             defer { place += MemoryLayout<Value>.size }
             return place.loadUnaligned(as: Value.self)
         }
         let has = take(attribute_set_t.self)
-        if has.commonattr & error != 0, take(UInt32.self) != 0 { return nil }
+        let failed = has.commonattr & error != 0 && take(UInt32.self) != 0
         guard has.commonattr & name != 0 else { return nil }
 
         var item = Item()
         let start = place
         let reference = take(attrreference_t.self)
         item.name = String(cString: (start + Int(reference.attr_dataoffset)).assumingMemoryBound(to: CChar.self))
-        if has.commonattr & device != 0 { item.volume = take(dev_t.self) }
-        if has.commonattr & kind != 0 { item.isFolder = take(fsobj_type_t.self) == VDIR.rawValue }
+        let isWhole = has.commonattr & (device | kind | number) == device | kind | number
+        if failed || !isWhole { return ask(item.name, in: folder) }
+        item.volume = take(dev_t.self)
+        item.isFolder = take(fsobj_type_t.self) == VDIR.rawValue
         if has.commonattr & flags != 0 { item.isOnlineOnly = take(UInt32.self) & UInt32(SF_DATALESS) != 0 }
-        if has.commonattr & number != 0 { item.number = take(UInt64.self) }
-        if has.fileattr & links != 0 { item.names = take(UInt32.self) }
-        if has.fileattr & space != 0 { item.size = take(off_t.self) }
+        item.number = take(UInt64.self)
+        if item.isFolder { return item }
+        guard has.fileattr & (links | space) == links | space else { return ask(item.name, in: folder) }
+        item.names = take(UInt32.self)
+        item.size = take(off_t.self)
         return item
+    }
+
+    static func ask(_ name: String, in folder: Int32) -> Item? {
+        var info = stat()
+        guard fstatat(folder, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { return nil }
+        return Item(name: name, isFolder: info.st_mode & S_IFMT == S_IFDIR, isOnlineOnly: info.st_flags & UInt32(SF_DATALESS) != 0,
+                    size: Int64(info.st_blocks) * 512, volume: info.st_dev, number: info.st_ino, names: UInt32(info.st_nlink))
     }
 }

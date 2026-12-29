@@ -99,11 +99,29 @@ struct DiskScannerTests {
         try sandbox.file("Projects/small.txt", bytes: 5_000)
         try sandbox.file(".Trash/old.iso", bytes: 2_000_000)
         try sandbox.file(".models/model.gguf", bytes: 2_000_000)
+        try sandbox.file(".git/objects/pack/dotfiles.pack", bytes: 2_000_000)
 
         #expect(Set(try await scan().largeFiles.map(\.name)) == ["film.mov", "top.iso"])
         #expect(Set(try await scan(sandbox.home).largeFiles.map(\.name)) == ["film.mov", "top.iso", "model.gguf"])
         #expect(try await scan(folder.appending(path: "app/.git")).largeFiles.isEmpty)
         #expect(try await scan(folder.appending(path: "app/.git")).totalSize >= 2_000_000)
+    }
+
+    /// Some file systems leave sizes out of a listing. Asking for one item has to give the same.
+    @Test func anItemAskedForOnItsOwnIsTheSameAsInTheListing() throws {
+        let file = try sandbox.file("Projects/a.bin", bytes: 300_000)
+        try FileManager.default.linkItem(at: file, to: folder.appending(path: "b.bin"))
+        try FileManager.default.createSymbolicLink(at: folder.appending(path: "link"), withDestinationURL: file)
+        try sandbox.file("Projects/inside/c", bytes: 1)
+        let opened = open(folder.path, O_RDONLY)
+        defer { close(opened) }
+        var count = 0
+        try FolderReader().read(folder.path, flags: 0) { item in
+            #expect(FolderReader.ask(item.name, in: opened).map { $0.isFolder ? .init(name: $0.name, isFolder: true, volume: $0.volume, number: $0.number) : $0 } == item)
+            count += 1
+        }
+        #expect(count == 4)
+        #expect(FolderReader.ask("missing", in: opened) == nil)
     }
 
     @Test func listsTheLargestFilesOnly() async throws {

@@ -66,7 +66,7 @@ Each step is one pull request, as with the cache search.
 1. **Rules and tests.** `BuildFolderFinder` in `RolyCore`, not used by the app yet. One test per row in the table above, each with a folder that must stay.
 2. **Comparison.** `scripts/compare-caches.sh` also compares build folders.
 3. **Use it in Clean Up.** Replace `purgePreview()`. Check a second time right before a move that nothing has started to use the folder.
-4. **Without Mole.** Change the texts that tell the user to install Mole for a scan. Mole stays for the deeper search, Disk Usage and battery health until those have a plan.
+4. **Without Mole.** Change the texts that tell the user to install Mole for a scan. Mole stays for the deeper search and battery health until those have a plan.
 
 Step 3 is ready when the comparison shows nothing that Mole leaves out, or each difference has a reason written down here.
 
