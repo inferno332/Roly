@@ -22,7 +22,7 @@ struct CacheFinderTests {
         canReadContainers: Bool = true, running: @escaping @Sendable () async throws -> [String] = { [] }
     ) -> CacheFinder {
         CacheFinder(
-            home: sandbox.home.path, temporaryCaches: temporaryCaches, canReadContainers: canReadContainers, runningPrograms: running)
+            home: sandbox.home.path, applications: sandbox.apps.path, temporaryCaches: temporaryCaches, canReadContainers: canReadContainers, runningPrograms: running)
     }
 
     /// The file inside the cache, then what should be listed for it.
@@ -106,6 +106,73 @@ struct CacheFinderTests {
         #expect(await find() == [folder + "a.one-1.0"])
     }
 
+    @Test func onlyEdgeUpdatesOlderThanTheInstalledOneAreListed() async throws {
+        let folder = CacheRules.EdgeUpdates.folder + "/"
+        for version in ["99.0.1.2", "159.0.4402.55", "159.0.4402.72", "160.0.1.0", "download"] {
+            try sandbox.file(folder + version + "/Microsoft Edge.app/a", bytes: 9000)
+        }
+        #expect(await find() == [], "without Edge it cannot be told which are old")
+        func install(_ version: String, in applications: URL) throws {
+            let contents = applications.appending(path: "Microsoft Edge.app/Contents")
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": version], format: .xml, options: 0)
+                .write(to: contents.appending(path: "Info.plist"))
+        }
+        try install("159.0.4402.72", in: sandbox.apps)
+        #expect(await find() == [folder + "159.0.4402.55", folder + "99.0.1.2"])
+        #expect(await find { ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"] } == [])
+
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["Old updates of Microsoft Edge"] && rows.map(\.category) == [.browser])
+        for request in rows.flatMap(\.requests) { #expect(throws: Never.self) { try sandbox.pathGuard.validate(request.path, for: .cache) } }
+
+        // A second, older copy could still take the other one.
+        try install("100.0.0.0", in: sandbox.home.appending(path: "Applications"))
+        #expect(await find() == [folder + "99.0.1.2"])
+    }
+
+    @Test func onlyOldXcodeDeviceFilesAreListed() async throws {
+        let folder = "Library/Developer/Xcode/iOS DeviceSupport/", home = sandbox.home.path
+        func copied(_ version: String, daysAgo: Double, in folder: String = folder) throws {
+            try sandbox.file(folder + version + "/Symbols/usr/lib/a", bytes: 9000)
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date.now.addingTimeInterval(-daysAgo * 86_400)], ofItemAtPath: home + "/" + folder + version)
+        }
+        try copied("16.0 (20A362)", daysAgo: 900)
+        try copied("17.0 (21A329)", daysAgo: 500)
+        #expect(await find() == [], "the newest two stay however old they are")
+        try copied("18.0 (22A336)", daysAgo: 80)
+        try copied("18.1 (22B83)", daysAgo: 40)
+        try copied("18.2 (22C152)", daysAgo: 1)
+        // Counted on its own.
+        try copied("11.0 (22R349)", daysAgo: 700, in: "Library/Developer/Xcode/watchOS DeviceSupport/")
+        try sandbox.file("Library/Developer/Xcode/UserData/a")
+        #expect(await find() == [folder + "16.0 (20A362)", folder + "17.0 (21A329)"], "18.0 is not among the newest, but recent")
+        #expect(await find { ["/Applications/Xcode.app/Contents/MacOS/Xcode"] } == [])
+
+        try sandbox.file("Library/Developer/Xcode/DerivedData/App-abc/a", bytes: 9000)
+        let entries = await finder().search().entries
+        let rows = CleanScanner(home: home).caches(from: entries)
+        #expect(rows.map(\.title).sorted() == ["Xcode", "Xcode files for old iOS versions"])
+        #expect(rows.allSatisfy { $0.category == .developer })
+        #expect(rows.first { $0.requests.count == 2 }?.skipPaths(home: home) == [home + "/" + folder.dropLast()])
+        for entry in entries { #expect(throws: Never.self) { try sandbox.pathGuard.validate(entry.path, for: .cache) } }
+    }
+
+    @Test func onlyOldDeviceFirmwareIsListed() async throws {
+        let folder = "Library/iTunes/iPhone Software Updates/", old = [FileAttributeKey.modificationDate: Date.now.addingTimeInterval(-30 * 86_400)]
+        for name in ["iPhone_18.0_Restore.ipsw", "notes.txt"] {
+            try FileManager.default.setAttributes(old, ofItemAtPath: sandbox.file(folder + name).path)
+        }
+        try sandbox.file(folder + "iPhone_18.2_Restore.ipsw")
+        try FileManager.default.setAttributes(old, ofItemAtPath: sandbox.file("Library/iTunes/iTunes Library.ipsw").path)
+        #expect(await find() == [folder + "iPhone_18.0_Restore.ipsw"])
+
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["iPhone Software Updates"] && rows.map(\.category) == [.system])
+        #expect(throws: Never.self) { try sandbox.pathGuard.validate(rows[0].requests[0].path, for: .cache) }
+    }
+
     @Test func aRunningToolKeepsItsCache() async throws {
         try sandbox.file(".bun/install/cache/a")
         try sandbox.file(".cache/uv/archive/tool/bin/server")
@@ -143,6 +210,8 @@ struct CacheFinderTests {
         try FileManager.default.createDirectory(at: modules, withIntermediateDirectories: true)
         try Data(count: 10).write(to: modules.appending(path: "a.pcm"))
         #expect(await find() == [temporaryCaches.appending(path: "clang").path])
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["Compiler cache of Swift and Clang"])
         #expect(await find { ["/usr/bin/clang"] } == [])
     }
 

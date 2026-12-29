@@ -28,3 +28,10 @@ final class Sandbox {
         return url
     }
 }
+
+extension UserDefaults {
+    /// Empty settings in a temporary folder. A plain name would leave a file in the real Preferences folder after each run.
+    static func throwaway() -> UserDefaults {
+        UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)").path)!
+    }
+}

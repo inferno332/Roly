@@ -98,7 +98,7 @@ struct StartupRow: View {
     }
 
     private var subtitle: String {
-        [item.vendor, item.appURL == nil ? item.program : item.label].compactMap { $0 }.joined(separator: " · ")
+        [item.vendor, item.missingScript ?? (item.appURL == nil ? item.program : item.label)].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

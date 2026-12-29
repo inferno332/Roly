@@ -42,6 +42,34 @@ struct StartupTests {
         #expect(lost.isProgramMissing && !lost.isOnDisconnectedDisk)
     }
 
+    @Test func aJobIsBrokenWithoutItsScript() throws {
+        let sandbox = try Sandbox()
+        let script = try sandbox.file("backup.sh").path, gone = script + ".gone"
+        func read(_ arguments: [String]) throws -> StartupItem {
+            let file = try sandbox.file("com.acme.job.plist")
+            try PropertyListSerialization.data(
+                fromPropertyList: ["Label": "com.acme.job", "ProgramArguments": arguments], format: .xml, options: 0).write(to: file)
+            return try #require(StartupManager.read(file, scope: .user, overrides: [:]))
+        }
+        let broken = try read(["/bin/bash", gone])
+        #expect(broken.isRemovable && broken.missingScript == gone && broken.program == "/bin/bash")
+        #expect(try read(["/usr/bin/python3", gone, "-v"]).isRemovable)
+        #expect(try !read(["/bin/bash", script]).isProgramMissing)
+        // A command, an option and a path for another kind of program say nothing about a script.
+        #expect(try !read(["/bin/bash", "-c", gone]).isProgramMissing)
+        #expect(try !read(["/bin/bash", "backup.sh"]).isProgramMissing)
+        #expect(try !read(["/usr/bin/open", gone]).isProgramMissing)
+        // On a drive that is not connected.
+        let away = try read(["/bin/sh", "/Volumes/NoSuchDrive-\(UUID().uuidString)/backup.sh"])
+        #expect(away.isOnDisconnectedDisk && !away.isProgramMissing)
+    }
+
+    @Test(arguments: [("server.js", true), ("server", false)])
+    func nodeAlsoFindsAScriptWithoutItsExtension(name: String, isMissing: Bool) {
+        let script = "/nonexistent/\(name)"
+        #expect(StartupManager.absentScript(program: "/opt/homebrew/bin/node", arguments: ["node", script]) == (isMissing ? script : nil))
+    }
+
     @Test func readsWhatLaunchdSaysAboutAJob() {
         let running = StartupRuntime.parse("\n\tpid = 412\n\tlast exit code = 0\n")
         #expect(running.isRunning && running.failureCode == nil)

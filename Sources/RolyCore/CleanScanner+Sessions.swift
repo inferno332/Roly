@@ -56,8 +56,22 @@ extension CleanScanner {
     static func workingFolder(of session: URL) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: session) else { return nil }
         defer { try? handle.close() }
-        guard let start = try? handle.read(upToCount: 65_536),
-              let match = String(decoding: start, as: UTF8.self).firstMatch(of: /"cwd":\s*("(?:[^"\\]|\\.)+")/) else { return nil }
-        return try? JSONDecoder().decode(String.self, from: Data(match.1.utf8))
+        return (try? handle.read(upToCount: 65_536)).flatMap(workingFolder(in:))
+    }
+
+    /// Looks at the bytes: a regular expression takes a hundred times as long, and there can be thousands of sessions.
+    static func workingFolder(in start: Data) -> String? {
+        let key = Data(#""cwd":"#.utf8), quote = UInt8(ascii: "\""), backslash = UInt8(ascii: "\\")
+        var rest = start[...]
+        while let found = rest.range(of: key) {
+            rest = rest[found.upperBound...]
+            let value = rest.drop { [0x20, 0x09, 0x0A, 0x0D].contains($0) }
+            guard value.first == quote else { continue }
+            var end = value.startIndex + 1
+            while end < value.endIndex, value[end] != quote { end += value[end] == backslash ? 2 : 1 }
+            guard end < value.endIndex else { return nil }
+            if let folder = try? JSONDecoder().decode(String.self, from: Data(value[...end])), !folder.isEmpty { return folder }
+        }
+        return nil
     }
 }

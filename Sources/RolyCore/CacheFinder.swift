@@ -5,6 +5,7 @@ import Foundation
 /// `CleanScanner.caches(from:)` turns both into the same rows. Only reads.
 public struct CacheFinder: Sendable {
     private let home: String
+    private let applications: String
     private let temporaryCaches: URL
     private let canReadContainers: Bool
     private let runningPrograms: @Sendable () async throws -> [String]
@@ -19,10 +20,10 @@ public struct CacheFinder: Sendable {
     }
 
     init(
-        home: String, temporaryCaches: URL, canReadContainers: Bool,
+        home: String, applications: String = "/Applications", temporaryCaches: URL, canReadContainers: Bool,
         runningPrograms: @escaping @Sendable () async throws -> [String]
     ) {
-        (self.home, self.temporaryCaches) = (home, temporaryCaches)
+        (self.home, self.applications, self.temporaryCaches) = (home, applications, temporaryCaches)
         (self.canReadContainers, self.runningPrograms) = (canReadContainers, runningPrograms)
     }
 
@@ -59,10 +60,11 @@ public struct CacheFinder: Sendable {
         /// While one of these runs, the cache is in use.
         var programs: Set<String> = []
     }
-    private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools"
+    private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools", devices = "Device backups & firmware"
 
     private func candidates() -> [Candidate] {
-        appCaches() + profiles() + logs() + tools() + oldExtensions() + shell()
+        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions()
+            + edgeUpdates() + shell()
             + (canReadContainers ? containers() : [])
     }
 
@@ -131,23 +133,64 @@ public struct CacheFinder: Sendable {
         }
     }
 
-    /// Versions the editor has replaced and will delete itself some day.
+    private func oldDeviceFiles() -> [Candidate] {
+        typealias Rule = CacheRules.DeviceFiles
+        let root = home + "/" + Rule.folder, limit = Date.now.addingTimeInterval(-Rule.age)
+        return folders(in: root).filter { $0.hasSuffix(Rule.suffix) }.flatMap { system -> [Candidate] in
+            let versions = folders(in: root + "/" + system).compactMap { name -> (path: String, copied: Date)? in
+                let path = root + "/" + system + "/" + name
+                return Self.info(path).map { (path, Date(timeIntervalSince1970: Double($0.st_mtimespec.tv_sec))) }
+            }
+            return versions.sorted { ($0.copied, $0.path) > ($1.copied, $1.path) }.dropFirst(Rule.kept)
+                .filter { $0.copied < limit }.map { Candidate(section: Self.developer, path: $0.path, programs: Rule.programs) }
+        }
+    }
+
+    private func firmware() -> [Candidate] {
+        typealias Rule = CacheRules.Firmware
+        let root = home + "/" + Rule.folder, limit = Date.now.addingTimeInterval(-Rule.age)
+        return folders(in: root).filter { $0.hasSuffix(Rule.suffix) }.flatMap { contents(of: root + "/" + $0) }
+            .filter { $0.lowercased().hasSuffix(".ipsw") && (FileStamp(path: $0).modified.map { $0 < limit } ?? false) }
+            .map { Candidate(section: Self.devices, path: $0) }
+    }
+
     private func oldExtensions() -> [Candidate] {
+        [".vscode", ".vscode-insiders", ".cursor"].flatMap { editor -> [Candidate] in
+            let root = home + "/" + editor + "/extensions"
+            let old = Self.replacedExtensions(in: root)
+            return folders(in: root).filter(old.contains).map { Candidate(section: Self.developer, path: root + "/" + $0) }
+        }
+    }
+
+    /// Versions the editor has replaced and will delete itself some day.
+    static func replacedExtensions(in folder: String) -> Set<String> {
         struct Installed: Decodable {
             struct Location: Decodable { let path: String }
             let location: Location?
             let relativeLocation: String?
         }
-        return [".vscode", ".vscode-insiders", ".cursor"].flatMap { editor -> [Candidate] in
-            let root = URL(filePath: home).appending(path: editor + "/extensions")
-            // Without the list of what is installed, nothing is known to be old.
-            guard let old = try? JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: root.appending(path: ".obsolete"))),
-                  let list = try? JSONDecoder().decode([Installed].self, from: Data(contentsOf: root.appending(path: "extensions.json")))
-            else { return [] }
-            let installed = Set(list.flatMap { [$0.relativeLocation, $0.location.map { ($0.path as NSString).lastPathComponent }] }.compactMap(\.self))
-            return folders(in: root.path).filter { old[$0] == true && !installed.contains($0) }
-                .map { Candidate(section: Self.developer, path: root.path + "/" + $0) }
+        let root = URL(filePath: folder)
+        // Without the list of what is installed, nothing is known to be old.
+        guard let old = try? JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: root.appending(path: ".obsolete"))),
+              let list = try? JSONDecoder().decode([Installed].self, from: Data(contentsOf: root.appending(path: "extensions.json")))
+        else { return [] }
+        let installed = Set(list.flatMap { [$0.relativeLocation, $0.location.map { ($0.path as NSString).lastPathComponent }] }.compactMap(\.self))
+        return Set(old.filter(\.value).keys).subtracting(installed)
+    }
+
+    /// Complete copies of Edge that are older than the Edge in use. A newer one waits to be installed.
+    private func edgeUpdates() -> [Candidate] {
+        typealias Rule = CacheRules.EdgeUpdates
+        let installed = [applications, home + "/Applications"].compactMap { folder -> String? in
+            let info = try? Data(contentsOf: URL(filePath: folder).appending(path: "Microsoft Edge.app/Contents/Info.plist"))
+            let values = info.flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] }
+            return values?["CFBundleShortVersionString"] as? String
         }
+        guard !installed.isEmpty else { return [] }
+        let root = home + "/" + Rule.folder
+        return folders(in: root).filter { version in
+            version.wholeMatch(of: /[0-9]+(\.[0-9]+)+/) != nil && installed.allSatisfy { Version.isNewer($0, than: version) }
+        }.map { Candidate(section: Self.browsers, path: root + "/" + $0, programs: Rule.programs) }
     }
 
     private func shell() -> [Candidate] {
@@ -157,12 +200,38 @@ public struct CacheFinder: Sendable {
     // MARK: Checks on the disk
 
     private static func names(in folder: String) -> [String] {
-        ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0 != ".DS_Store" }
+        var names: [String] = []
+        entries(in: folder) { name, _ in
+            names.append(String(cString: name))
+            return true
+        }
+        return names.filter { $0 != ".DS_Store" }
+    }
+
+    /// Reports each name with its kind, until `report` returns false. A browser keeps a hundred thousand files in one
+    /// folder, and `readdir` tells the kind of each without a look at the file itself.
+    private static func entries(in folder: String, _ report: (UnsafePointer<CChar>, _ kind: Int32) -> Bool) {
+        guard let stream = opendir(folder) else { return }
+        defer { closedir(stream) }
+        let nameOffset = MemoryLayout<dirent>.offset(of: \.d_name)!
+        while let entry = readdir(stream) {
+            let name = UnsafeRawPointer(entry).advanced(by: nameOffset).assumingMemoryBound(to: CChar.self)
+            if strcmp(name, ".") == 0 || strcmp(name, "..") == 0 { continue }
+            var kind = Int32(entry.pointee.d_type)
+            // Some disks do not tell.
+            if kind == DT_UNKNOWN, let info = info(folder + "/" + String(cString: name)) { kind = Int32(info.st_mode & S_IFMT) >> 12 }
+            if !report(name, kind) { return }
+        }
     }
 
     private func folders(in root: String) -> [String] {
         guard isRealFolder(root) else { return [] }
-        return Self.names(in: root).filter { isRealFolder(root + "/" + $0) }
+        var folders: [String] = []
+        Self.entries(in: root) { name, kind in
+            if kind == DT_DIR { folders.append(String(cString: name)) }
+            return true
+        }
+        return folders.filter { isRealFolder(root + "/" + $0) }
     }
 
     private func contents(of folder: String) -> [String] {
@@ -187,12 +256,23 @@ public struct CacheFinder: Sendable {
     }
 
     /// Two levels are enough: a socket belongs to a running program, and both sit near the top.
-    private func holdsLiveData(_ path: String, depth: Int = 1) -> Bool {
+    private func holdsLiveData(_ path: String) -> Bool {
         guard (path as NSString).lastPathComponent != CacheRules.compiledModels, let info = Self.info(path) else { return true }
         switch info.st_mode & S_IFMT {
-        case S_IFSOCK, S_IFIFO, S_IFLNK: return depth == 1 || info.st_mode & S_IFMT != S_IFLNK
-        case S_IFDIR: return depth >= 0 && Self.names(in: path).contains { holdsLiveData(path + "/" + $0, depth: depth - 1) }
+        case S_IFSOCK, S_IFIFO, S_IFLNK: return true
+        case S_IFDIR: return Self.holdsLiveEntry(path, levels: 2)
         default: return false
         }
+    }
+
+    private static func holdsLiveEntry(_ folder: String, levels: Int) -> Bool {
+        guard levels > 0 else { return false }
+        var isLive = false
+        entries(in: folder) { name, kind in
+            isLive = kind == DT_SOCK || kind == DT_FIFO || strcmp(name, CacheRules.compiledModels) == 0
+                || kind == DT_DIR && holdsLiveEntry(folder + "/" + String(cString: name), levels: levels - 1)
+            return !isLive
+        }
+        return isLive
     }
 }

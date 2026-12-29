@@ -41,8 +41,8 @@ public enum Version {
 final class Appcast: NSObject, XMLParserDelegate {
     struct Release: Equatable { let build: String; let display: String; var notes: URL? = nil }
 
-    static func latest(in data: Data, system: String = systemVersion) -> Release? {
-        let reader = Appcast(system: system)
+    static func latest(in data: Data, system: String = systemVersion, isAppleSilicon: Bool = isAppleSilicon) -> Release? {
+        let reader = Appcast(system: system, isAppleSilicon: isAppleSilicon)
         let parser = XMLParser(data: data)
         parser.delegate = reader
         parser.parse()
@@ -54,6 +54,12 @@ final class Appcast: NSObject, XMLParserDelegate {
         return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
     }
 
+    /// Also true when Roly itself runs under Rosetta.
+    static let isAppleSilicon: Bool = {
+        var value: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("hw.optional.arm64", &value, &size, nil, 0) == 0 && value == 1
+    }()
+
     /// Only secure pages, and never a link that starts a download.
     private static func page(_ text: String?) -> URL? {
         guard let url = text.flatMap({ URL(string: $0) }), url.scheme?.lowercased() == "https", url.host() != nil,
@@ -62,11 +68,21 @@ final class Appcast: NSObject, XMLParserDelegate {
     }
 
     private let system: String
+    private let isAppleSilicon: Bool
     private var best: Release?
     private var fields: [String: String] = [:]
     private var text = ""
     private var inDeltas = false
-    private init(system: String) { self.system = system }
+    private init(system: String, isAppleSilicon: Bool) { (self.system, self.isAppleSilicon) = (system, isAppleSilicon) }
+
+    /// The same limits that Sparkle checks, so the app itself will offer this release too.
+    private var fitsThisMac: Bool {
+        if let kind = fields["sparkle:os"], kind != "macos" { return false }
+        if let needed = fields["sparkle:minimumSystemVersion"], Version.isNewer(needed, than: system) { return false }
+        if let last = fields["sparkle:maximumSystemVersion"], Version.isNewer(system, than: last) { return false }
+        let hardware = fields["sparkle:hardwareRequirements"]?.split { $0 == "," || $0.isWhitespace } ?? []
+        return isAppleSilicon || !hardware.contains("arm64")
+    }
 
     func parser(_: XMLParser, didStartElement name: String, namespaceURI _: String?, qualifiedName _: String?,
                 attributes: [String: String]) {
@@ -75,7 +91,7 @@ final class Appcast: NSObject, XMLParserDelegate {
         case "item": fields = [:]
         case "sparkle:deltas": inDeltas = true
         case "enclosure" where !inDeltas:
-            for key in ["sparkle:version", "sparkle:shortVersionString"] where fields[key] == nil {
+            for key in ["sparkle:version", "sparkle:shortVersionString", "sparkle:os"] where fields[key] == nil {
                 fields[key] = attributes[key]
             }
         default: break
@@ -87,14 +103,14 @@ final class Appcast: NSObject, XMLParserDelegate {
     func parser(_: XMLParser, didEndElement name: String, namespaceURI _: String?, qualifiedName _: String?) {
         switch name {
         case "sparkle:deltas": inDeltas = false
-        case "sparkle:version", "sparkle:shortVersionString", "sparkle:channel", "sparkle:minimumSystemVersion", "link":
+        case "sparkle:version", "sparkle:shortVersionString", "sparkle:channel", "sparkle:minimumSystemVersion",
+             "sparkle:maximumSystemVersion", "sparkle:hardwareRequirements", "link":
             fields[name] = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // A feed may repeat this per language; the first is the default.
         case "sparkle:releaseNotesLink" where fields[name] == nil:
             fields[name] = text.trimmingCharacters(in: .whitespacesAndNewlines)
         case "item":
-            guard let build = fields["sparkle:version"], fields["sparkle:channel"] == nil else { return }
-            if let needed = fields["sparkle:minimumSystemVersion"], Version.isNewer(needed, than: system) { return }
+            guard let build = fields["sparkle:version"], fields["sparkle:channel"] == nil, fitsThisMac else { return }
             if let best, !Version.isNewer(build, than: best.build) { return }
             best = Release(build: build, display: fields["sparkle:shortVersionString"] ?? build,
                            notes: Self.page(fields["sparkle:releaseNotesLink"]) ?? Self.page(fields["link"]))

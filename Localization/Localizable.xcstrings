@@ -2137,6 +2137,16 @@
         }
       }
     },
+    "Compiler cache of Swift and Clang": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm trình biên dịch Swift và Clang"
+          }
+        }
+      }
+    },
     "COOL": {
       "localizations": {
         "vi": {
@@ -3063,6 +3073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kết nối hiện tại và lưu lượng theo thời gian thực."
+          }
+        }
+      }
+    },
+    "Delete chats and files in the storage settings of the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trò chuyện và tệp trong phần cài đặt lưu trữ của ứng dụng."
           }
         }
       }
@@ -6352,6 +6372,16 @@
         }
       }
     },
+    "Old updates of Microsoft Edge": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật cũ của Microsoft Edge"
+          }
+        }
+      }
+    },
     "On battery": {
       "localizations": {
         "vi": {
@@ -7382,6 +7412,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đọc %@ · Ghi %@"
+          }
+        }
+      }
+    },
+    "Remove all of them with “npx playwright uninstall --all” in Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tất cả bằng “npx playwright uninstall --all” trong Terminal."
+          }
+        }
+      }
+    },
+    "Review large attachments in System Settings, under General > Storage > Messages.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem các tệp đính kèm lớn trong Cài đặt hệ thống, ở Cài đặt chung > Dung lượng > Tin nhắn."
           }
         }
       }
@@ -10021,6 +10071,26 @@
         }
       }
     },
+    "Uninstall extensions you do not use in the editor.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các tiện ích bạn không dùng trong trình soạn thảo."
+          }
+        }
+      }
+    },
+    "Uninstall games you no longer play in Steam.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các trò chơi bạn không chơi nữa trong Steam."
+          }
+        }
+      }
+    },
     "Unknown": {
       "localizations": {
         "vi": {
@@ -10817,6 +10887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng được trong mọi ứng dụng. Dùng ít nhất hai phím trong Control, Option, Shift và Command."
+          }
+        }
+      }
+    },
+    "Xcode files for old %@ versions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp Xcode cho các bản %@ cũ"
           }
         }
       }

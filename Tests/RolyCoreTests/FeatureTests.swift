@@ -367,6 +367,28 @@ struct DuplicateTests {
     }
 }
 
+struct DuplicateCloneTests {
+    /// Removing a copy that shares its space with the original frees nothing.
+    @Test func copiesThatShareTheirSpaceAreLeftOut() throws {
+        let sandbox = try Sandbox(), files = FileManager.default
+        let original = sandbox.home.appending(path: "original.mov"), clone = sandbox.home.appending(path: "z-clone.mov")
+        let copy = sandbox.home.appending(path: "copy.mov"), content = Data((0..<200_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        try content.write(to: original)
+        try files.setAttributes([.creationDate: Date(timeIntervalSince1970: 1000)], ofItemAtPath: original.path)
+        // APFS shares the space here, as Finder does.
+        guard clonefile(original.path, clone.path, 0) == 0 else { return }
+        let finder = DuplicateFinder(home: sandbox.home.path)
+        let onlyClones = finder.group([original.path, clone.path])
+        #expect(onlyClones.items.isEmpty && onlyClones.kept.isEmpty)
+
+        try content.write(to: copy)
+        let result = finder.group([original.path, clone.path, copy.path])
+        #expect(result.items.flatMap(\.requests).map(\.path) == [copy.path])
+        #expect(result.kept == [original.path])
+        #expect(DuplicateFinder.cloneID("/nonexistent") == nil)
+    }
+}
+
 struct RemovedCaskTests {
     @Test func noticesARemovedApp() throws {
         let files = FileManager.default

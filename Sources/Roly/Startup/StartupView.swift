@@ -125,7 +125,7 @@ struct StartupView: View {
             Button("Move to Trash", role: .destructive) { Task { await model.removeBroken(item, using: history) } }
             Button("Cancel", role: .cancel) {}
         } message: { item in
-            Text("The program \(item.program) is no longer on this Mac. You can restore the item in History.")
+            Text("The program \(item.missingScript ?? item.program) is no longer on this Mac. You can restore the item in History.")
         }
     }
 

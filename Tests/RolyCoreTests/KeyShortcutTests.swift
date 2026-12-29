@@ -4,12 +4,7 @@ import Testing
 @testable import RolyCore
 
 @Suite struct KeyShortcutTests {
-    private func store() -> ShortcutStore {
-        let name = "KeyShortcutTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return ShortcutStore(defaults: defaults)
-    }
+    private func store() -> ShortcutStore { ShortcutStore(defaults: .throwaway()) }
 
     @Test func needsTwoModifiers() {
         #expect(!KeyShortcut(keyCode: 40, modifiers: KeyShortcut.command, key: "k").isAllowed)

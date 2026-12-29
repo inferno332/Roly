@@ -4,12 +4,7 @@ import Testing
 @testable import RolyCore
 
 @Suite struct MenuBarLayoutTests {
-    private func defaults() -> UserDefaults {
-        let name = "MenuBarLayoutTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
-    }
+    private func defaults() -> UserDefaults { .throwaway() }
 
     private let live = LiveMetrics(cpuPercent: 13.2, memory: .init(used: 80, total: 100), disk: nil, gpuPercent: nil,
                                    network: .init(bytesIn: 2_500_000, bytesOut: 4_000), battery: nil)

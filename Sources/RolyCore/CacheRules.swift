@@ -36,6 +36,34 @@ enum CacheRules {
         .init(folder: "Library/Developer/Xcode/DerivedData", programs: ["Xcode", "xcodebuild", "swift-build"], keepsFolder: true),
     ]
 
+    /// Xcode copies gigabytes of system files from each device it debugs on, once for every version of its system,
+    /// and never removes them. It copies them again when a device with that version is connected.
+    enum DeviceFiles {
+        static let folder = "Library/Developer/Xcode"
+        /// `iOS DeviceSupport`, `watchOS DeviceSupport` and so on.
+        static let suffix = " DeviceSupport"
+        static let programs: Set<String> = ["Xcode", "xcodebuild", "lldb", "Instruments"]
+        /// The newest stay for each system, as in Mole, and so does everything younger than `age`.
+        static let kept = 2
+        static let age: TimeInterval = 90 * 86_400
+    }
+
+    /// Finder downloads the whole system of an iPhone or iPad here to update or restore it, and keeps the file.
+    enum Firmware {
+        static let folder = "Library/iTunes"
+        /// `iPhone Software Updates`, `iPad Software Updates` and so on.
+        static let suffix = " Software Updates"
+        /// A newer file may belong to an update that is not finished.
+        static let age: TimeInterval = 7 * 86_400
+    }
+
+    /// Edge's updater downloads the whole browser for each update, about 600 MB, and leaves old copies behind.
+    /// As in Mole, only a copy older than the installed Edge counts as old.
+    enum EdgeUpdates {
+        static let folder = "Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable"
+        static let programs: Set<String> = ["Microsoft Edge", "EdgeUpdater"]
+    }
+
     /// Programs that write the Clang module cache in the temporary folder.
     static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
 
