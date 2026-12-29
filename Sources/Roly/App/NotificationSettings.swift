@@ -7,6 +7,8 @@ struct NotificationSettings: View {
         Form {
             NotificationToggle(title: String(localized: "Tell me when the disk is almost full"), key: LiveModel.tellsDiskFullKey,
                                note: String(localized: "Tells you once when less than 10% and 30 GB are left."))
+            NotificationToggle(title: String(localized: "Remind me when there is something to clean"), key: CleanReminderWatch.enabledKey,
+                               note: String(localized: "Looks once a week, and tells you when more than 1 GB is safe to clean."))
             NotificationToggle(title: String(localized: "Tell me when a removed app leaves data behind"), key: RemovedAppsModel.enabledKey,
                                note: String(localized: "For apps you drag to the Trash yourself. Nothing is moved until you choose it."))
             NotificationToggle(title: String(localized: "Tell me when an app uses the microphone or a camera"), key: CaptureModel.enabledKey,

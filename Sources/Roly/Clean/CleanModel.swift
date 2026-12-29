@@ -121,6 +121,7 @@ final class CleanModel {
         isScanning = false
         hasScanned = true
         saveTotals()
+        CleanReminderWatch.saveLook()
         // Nothing is selected here: what moves is the user's own choice.
         Notifier.shared.finished(
             String(localized: "The scan is done"),
