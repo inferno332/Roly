@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds and tests on clean Macs: no Homebrew tools of ours, no Mole, an older macOS, and Intel.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          sw_vers; uname -m; swift --version
+      - run: scripts/check.sh
+      - name: Show the log
+        if: failure()
+        run: tail -200 .build/check.log
+      - run: scripts/build-app.sh
+      - name: Start the app
+        run: |
+          dist/Roly.app/Contents/MacOS/Roly & pid=$!
+          sleep 15
+          kill $pid
