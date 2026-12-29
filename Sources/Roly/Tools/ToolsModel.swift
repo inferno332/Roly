@@ -35,9 +35,9 @@ final class ToolsModel {
         defer { ejecting = nil }
         do {
             // Waits for pending writes, so keep it off the main thread.
-            try await Self.unmount(drive.volumes[0].url)
+            try await Self.unmount(drive)
             error = nil
-        } catch { self.error = String(localized: "Could not eject \(drive.name). \(error.localizedDescription)") }
+        } catch { self.error = Self.ejectFailure(drive, error) }
         refresh()
     }
 
@@ -50,8 +50,12 @@ final class ToolsModel {
         }
     }
 
-    private nonisolated static func unmount(_ url: URL) async throws {
-        try NSWorkspace().unmountAndEjectDevice(at: url)
+    nonisolated static func unmount(_ drive: MountedDrive) async throws {
+        try NSWorkspace().unmountAndEjectDevice(at: drive.volumes[0].url)
+    }
+
+    static func ejectFailure(_ drive: MountedDrive, _ error: any Error) -> String {
+        String(localized: "Could not eject \(drive.name). \(error.localizedDescription)")
     }
 
     /// `network` is how the Mac is connected now, saved with the result.

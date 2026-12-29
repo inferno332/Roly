@@ -18,6 +18,11 @@ public enum FileKind: CaseIterable, Sendable {
         self = kinds.first { type.conforms(to: $0.0) }?.1 ?? .other
     }
 
+    /// The kind to show: the chosen one while there are files of it, else nil for all kinds.
+    public static func shown(_ chosen: FileKind?, in files: [DiskReport.Entry]) -> FileKind? {
+        files.contains { FileKind(path: $0.path) == chosen } ? chosen : nil
+    }
+
     /// Total size per kind, largest first. Kinds without files are left out.
     public static func summary(_ files: [DiskReport.Entry]) -> [(kind: FileKind, size: Int64)] {
         Dictionary(grouping: files) { FileKind(path: $0.path) }

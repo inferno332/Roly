@@ -47,9 +47,12 @@ public struct UpdateCheck: Equatable, Sendable {
 public struct UpdateRecord: Codable, Sendable {
     public let date: Date
     public let updates: [AppUpdate]
-    public init(date: Date = .now, updates: [AppUpdate]) {
+    /// What could not be checked. Nil in a record from before this was kept.
+    public let failed: [String]?
+    public init(date: Date = .now, updates: [AppUpdate], failed: [String] = []) {
         self.date = date
         self.updates = updates
+        self.failed = failed
     }
 }
 

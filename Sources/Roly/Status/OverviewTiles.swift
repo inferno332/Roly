@@ -125,7 +125,7 @@ struct OverviewTiles: View {
 
     private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?, compactLayout: Bool) -> some View {
         let used = shortBytes(Double(disk?.used ?? 0)), free = shortBytes(Double(disk?.free ?? 0))
-        let isWarn = (disk?.percent ?? 0) >= 90
+        let isWarn = disk.map(HealthAdvice.isAlmostFull) ?? false
         return TileButton(title: String(localized: "Disk"), actionTitle: String(localized: "Open \(Page.disk.title) →"), action: { open(.disk) }, onOpen: { subject = .disk }) {
             SheetMetricCell(
                 isOnMap: subject == .disk,

@@ -129,7 +129,7 @@ struct DiskStart: View {
         let ok = Surface.ok(scheme)
 
         if let disk = live.metrics?.disk {
-            let isTight = disk.percent >= 90
+            let isTight = HealthAdvice.isAlmostFull(disk)
             VStack(alignment: .leading, spacing: 9) {
                 HStack(alignment: .firstTextBaseline) {
                     HStack(alignment: .firstTextBaseline, spacing: 7) {

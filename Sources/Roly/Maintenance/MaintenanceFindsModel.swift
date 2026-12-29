@@ -15,6 +15,14 @@ final class MaintenanceFindsModel {
     var chosenFiles: Set<MaintenanceFind.ID> = []
     var chosenImages: Set<MountedImage.ID> = []
 
+    @ObservationIgnored private let library: URL
+    @ObservationIgnored private let runner: DiskImages.Runner
+
+    init(library: URL = .homeDirectory.appending(path: "Library"),
+         runner: @escaping DiskImages.Runner = { try await CommandRunner.run($0, $1) }) {
+        (self.library, self.runner) = (library, runner)
+    }
+
     var chosen: [MaintenanceFind] { ((savedStates ?? []) + (preferences ?? [])).filter { chosenFiles.contains($0.id) } }
     /// The search ran and every group came back empty.
     var foundNothing: Bool {
@@ -26,7 +34,9 @@ final class MaintenanceFindsModel {
         guard !isScanning else { return }
         isScanning = true
         defer { isScanning = false }
-        let found = await Task.detached { (MaintenanceFinds.staleSavedStates(), MaintenanceFinds.brokenPreferences()) }.value
+        let found = await Task.detached { [library] in
+            (MaintenanceFinds.staleSavedStates(library: library), MaintenanceFinds.brokenPreferences(library: library))
+        }.value
         (savedStates, preferences) = found
         chosenFiles = []
         imageErrors = []
@@ -58,17 +68,18 @@ final class MaintenanceFindsModel {
         defer { isWorking = false }
         imageErrors = []
         for image in images ?? [] where chosenImages.contains(image.id) {
-            do { try await DiskImages.eject(image) } catch { imageErrors.append("\(image.name): \(error.localizedDescription)") }
+            do { try await DiskImages.eject(image, using: runner) } catch { imageErrors.append("\(image.name): \(error.localizedDescription)") }
         }
-        chosenImages = []
         await scanImages()
     }
 
     func dismissResult() { result = nil }
 
+    /// Forgets the ticks: a number such as `/dev/disk4` goes to another image once the first is ejected.
     private func scanImages() async {
+        defer { chosenImages = [] }
         do {
-            images = try await DiskImages.idle()
+            images = try await DiskImages.idle(using: runner)
         } catch {
             images = []
             imageErrors.append(error.localizedDescription)

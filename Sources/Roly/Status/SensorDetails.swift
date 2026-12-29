@@ -57,7 +57,7 @@ struct NetworkDetails: View {
 
     var body: some View {
         TrendChart(series: .received, color: .softTeal, title: String(localized: "Download"), format: shortRate)
-        DetailRow(name: String(localized: "Connection"), value: connection ?? "–")
+        DetailRow(name: String(localized: "Connection"), value: connection ?? String(localized: "Offline"))
         if let address = addresses.first(where: { !$0.isTunnel }) {
             DetailRow(name: String(localized: "Address on this network"), value: address.address)
         }

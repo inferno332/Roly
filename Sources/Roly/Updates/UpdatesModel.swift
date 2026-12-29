@@ -19,13 +19,16 @@ final class UpdatesModel {
     private(set) var isStopping = false
     private(set) var skipped = SkippedUpdates()
     private let checker = UpdateChecker()
-    private let records = JSONStore<UpdateRecord>(name: "updates.json")
+    private let records: JSONStore<UpdateRecord>
 
-    init() {
+    init(folder: URL = AppSupport.folder, lastCheck: UpdateCheck = UpdateCheck()) {
+        records = JSONStore(name: "updates.json", folder: folder)
+        self.lastCheck = lastCheck
         guard let record = records.load() else { return }
         updates = record.updates
         checkedAt = record.date
         hasChecked = true
+        if let failed = record.failed { self.lastCheck.failed = failed }
         dropSettled()
     }
 
@@ -53,6 +56,9 @@ final class UpdatesModel {
     }
     /// Apps that would be closed by the update.
     var openApps: [AppUpdate] { automatic.filter(isOpen) }
+
+    /// Every source answered, and none has anything newer.
+    var isEverythingCurrent: Bool { pendingCount == 0 && problem == nil }
 
     /// What went wrong with the last check, if anything.
     var problem: String? {
@@ -107,7 +113,7 @@ final class UpdatesModel {
     }
 
     private func persist() {
-        try? records.save(UpdateRecord(date: checkedAt ?? .now, updates: updates.filter { progress[$0.id] != .updated }))
+        try? records.save(UpdateRecord(date: checkedAt ?? .now, updates: updates.filter { progress[$0.id] != .updated }, failed: lastCheck.failed))
     }
 
     /// Updates all that Homebrew can do, except the open apps the user chose to leave.

@@ -69,22 +69,34 @@ struct MetricCards: View {
         case .cpu(let cpu):
             link(.processes) {
                 MetricCard(title: "CPU", symbol: "cpu", color: .softBlue, percent: cpu,
-                           detail: String(localized: "\(ProcessInfo.processInfo.processorCount) cores"))
+                           detail: String(localized: "\(ProcessInfo.processInfo.processorCount) cores"), warning: Self.warning(load: cpu))
             }
         case .gpu(let gpu):
             link(.status) {
-                MetricCard(title: "GPU", symbol: "display", color: .softViolet, percent: gpu, detail: String(localized: "Graphics"))
+                MetricCard(title: "GPU", symbol: "display", color: .softViolet, percent: gpu, detail: String(localized: "Graphics"),
+                           warning: Self.warning(load: gpu))
             }
         case .memory(let memory):
             link(.processes, note: memoryNote) {
                 MetricCard(title: String(localized: "Memory"), symbol: "memorychip", color: .softRose, percent: memory.percent,
-                           detail: "\(memoryBytes(memory.used)) / \(memoryBytes(memory.total))")
+                           detail: "\(memoryBytes(memory.used)) / \(memoryBytes(memory.total))", warning: Self.warning(memory: live.memoryPressure))
             }
         case .disk(let disk):
             link(.disk) {
                 MetricCard(title: String(localized: "Disk"), symbol: "internaldrive", color: .softTeal, percent: disk.percent,
-                           detail: String(localized: "\(capacityBytes(disk.free)) left"))
+                           detail: String(localized: "\(capacityBytes(disk.free)) left"), warning: Self.warning(disk: disk))
             }
+        }
+    }
+
+    // The limits of `HealthAdvice`, so a card never warns beside a page that says all is well.
+    static func warning(load percent: Double) -> String? { percent >= 85 ? String(localized: "High load") : nil }
+    static func warning(disk: LiveMetrics.Usage) -> String? { HealthAdvice.isAlmostFull(disk) ? String(localized: "Almost full") : nil }
+    static func warning(memory pressure: DetailMetrics.Pressure) -> String? {
+        switch pressure {
+        case .normal: nil
+        case .warning: String(localized: "Tight")
+        case .critical: String(localized: "Overloaded")
         }
     }
 

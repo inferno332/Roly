@@ -2,7 +2,7 @@
 import AppKit
 import SwiftUI
 
-/// What came of the last quit, when it is more than a failure.
+/// What came of the last quit.
 struct StopResultBanner: View {
     let model: ProcessesModel
     @Binding var request: StopRequest?
@@ -25,7 +25,9 @@ struct StopResultBanner: View {
                 }
                 Button("Force Quit…") { request = .init(name: process.name, process: process, force: true) }.ledgerButton()
             }
-        case .failed, nil:
+        case let .failed(message):
+            row { ErrorBanner(message: message, showsFrame: false) }
+        case nil:
             EmptyView()
         }
     }
