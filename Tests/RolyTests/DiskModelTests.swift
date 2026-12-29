@@ -177,4 +177,23 @@ struct DiskModelTests {
             #expect(model.entries.map(\.name) == ["sub"])
         }
     }
+
+    @Test func aNewScanForgetsPicksThatAreGone() async throws {
+        try await TestHome.run { home in
+            let gone = try home.file("Documents/gone.mov")
+            try home.file("Documents/left.mov")
+            let deep = try home.file("Documents/sub/deep.mov")
+            let link = home.home.appending(path: "Documents/link")
+            try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "/nowhere")
+            let model = await scanned(home)
+            for name in ["gone.mov", "left.mov", "link"] { model.toggle(try entry(name, in: model)) }
+            model.toggle(.init(path: deep.path, size: 100))
+
+            try FileManager.default.removeItem(at: gone)
+            model.rescan()
+            await wait { !model.isScanning }
+
+            #expect(Set(model.selection.toMove.map(\.name)) == ["left.mov", "link", "deep.mov"])
+        }
+    }
 }
