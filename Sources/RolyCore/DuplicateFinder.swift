@@ -4,6 +4,7 @@ import Foundation
 
 /// Finds files with exactly the same content. One copy of each is kept and
 /// reported apart, so the caller can make sure it is never offered for removal.
+/// Copies that share their space on the disk with that one are left out: removing them frees nothing.
 public struct DuplicateFinder: Sendable {
     public struct Result: Sendable {
         public var items: [CleanItem] = []
@@ -39,10 +40,13 @@ public struct DuplicateFinder: Sendable {
             // Only files that start the same are read to the end.
             for copies in Self.alike(files, upTo: Self.start).flatMap({ Self.alike($0) }) {
                 let sorted = copies.sorted { ($0.created, $0.path) < ($1.created, $1.path) }
+                let clone = Self.cloneID(sorted[0].path)
+                let extra = sorted.dropFirst().filter { clone == nil || Self.cloneID($0.path) != clone }
+                guard !extra.isEmpty else { continue }
                 let original = sorted[0].path, kept = KeptCopy(path: original, stamp: sorted[0].stamp)
                 result.kept.insert(original)
                 let shown = original.hasPrefix(home) ? "~" + original.dropFirst(home.count) : original
-                result.items += sorted.dropFirst().map { file in
+                result.items += extra.map { file in
                     CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
                               location: file.path, requests: [.init(path: file.path, size: file.size, purpose: .userFile, stamp: file.stamp, kept: kept)])
                 }
@@ -51,6 +55,25 @@ public struct DuplicateFinder: Sendable {
         if Task.isCancelled { return Result() }
         result.items.sort { $0.size > $1.size }
         return result
+    }
+
+    /// The same for a file and the copies that Finder or `cp -c` made of it on APFS, until one of them changes.
+    /// Nil when the disk does not have this, or when macOS does not tell.
+    static func cloneID(_ path: String) -> UInt64? {
+        var wanted = attrlist()
+        wanted.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        wanted.commonattr = attrgroup_t(ATTR_CMN_RETURNED_ATTRS)
+        wanted.forkattr = attrgroup_t(ATTR_CMNEXT_CLONEID)
+        // The length, the set of attributes that follow, and the number.
+        let start = MemoryLayout<UInt32>.size + MemoryLayout<attribute_set_t>.size
+        var buffer = [UInt8](repeating: 0, count: start + MemoryLayout<UInt64>.size)
+        guard getattrlist(path, &wanted, &buffer, buffer.count, UInt32(FSOPT_NOFOLLOW | FSOPT_ATTR_CMN_EXTENDED)) == 0 else { return nil }
+        return buffer.withUnsafeBytes { bytes in
+            let returned = bytes.loadUnaligned(fromByteOffset: MemoryLayout<UInt32>.size, as: attribute_set_t.self)
+            guard returned.forkattr & attrgroup_t(ATTR_CMNEXT_CLONEID) != 0 else { return nil }
+            let id = bytes.loadUnaligned(fromByteOffset: start, as: UInt64.self)
+            return id == 0 ? nil : id
+        }
     }
 
     /// Groups of two or more files with the same content, up to `limit` bytes.
