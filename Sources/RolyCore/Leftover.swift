@@ -6,7 +6,7 @@ public struct Leftover: Identifiable, Equatable, Sendable {
     public enum Reason: Equatable, Sendable {
         case identifier, backgroundJob
         /// Guesses, which the user has to confirm.
-        case name, relatedIdentifier, otherCopy
+        case name, innerName, knownFolder, relatedIdentifier, otherCopy
 
         var isCertain: Bool { self == .identifier || self == .backgroundJob }
     }
@@ -29,8 +29,11 @@ public enum LibraryKind: Equatable, Sendable {
     case cache, websiteData, log, settings, windowState, supportFiles, container, sharedContainer, scripts, startupItem, helperTool
 
     public init?(path: String) {
-        let folder = ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
-        switch folder {
+        let parent = (path as NSString).deletingLastPathComponent
+        let folder = (parent as NSString).lastPathComponent
+        // Some makers put their apps into a folder of their own, such as `Caches/Google/Chrome`.
+        let above = ((parent as NSString).deletingLastPathComponent as NSString).lastPathComponent
+        switch ["Caches", "Application Support", "Logs"].contains(above) ? above : folder {
         case "Caches": self = .cache
         case "HTTPStorages", "WebKit": self = .websiteData
         case "Logs": self = .log
