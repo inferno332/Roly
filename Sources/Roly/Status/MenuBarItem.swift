@@ -59,16 +59,22 @@ final class MenuBarItem: NSObject {
         let text = live.menuText, awake = tools.awake
         let image: NSImage? = switch MenuBarLayout.load().icon(isAwake: awake.isOn && !awake.isPaused, text: text) {
         case .gauge: Self.rolyTemplateIcon
-        case .awake: NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: nil)
+        case .awake: Self.awakeIcon
         case nil: nil
         }
-        button.image = image
-        button.title = text
-        button.imagePosition = button.image == nil ? .noImage : text.isEmpty ? .imageOnly : .imageLeading
+        let position: NSControl.ImagePosition = image == nil ? .noImage : text.isEmpty ? .imageOnly : .imageLeading
+        // Every change makes macOS measure and draw the item again, also when the value is the same.
+        // This runs with each new number and after every change of a setting.
+        if button.image !== image { button.image = image }
+        if button.title != text { button.title = text }
+        if button.imagePosition != position { button.imagePosition = position }
         let status = awake.isOn ? awake.status : nil
-        button.toolTip = status
-        button.setAccessibilityValue([text, status].compactMap(\.self).joined(separator: ", "))
+        if button.toolTip != status { button.toolTip = status }
+        let spoken = [text, status].compactMap(\.self).joined(separator: ", ")
+        if button.accessibilityValue() as? String != spoken { button.setAccessibilityValue(spoken) }
     }
+
+    private static let awakeIcon = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: nil)
 
     /// Crisp 1-bit pixel Roly silhouette (18×16 pt, template) for the macOS menu bar.
     private static let rolyTemplateIcon: NSImage = {
