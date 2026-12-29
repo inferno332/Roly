@@ -75,12 +75,14 @@ private extension ManagedItem {
             String(localized: "Delete simulators in Xcode, under Window > Devices and Simulators.")
         } else if has("Xcode") {
             String(localized: "Manage it in Xcode, in the Organizer or under Settings > Locations.")
-        } else if has("Docker", "OrbStack", "Lima") {
+        } else if has("Docker", "OrbStack", "Lima", "virtual machines", "Vagrant", "Podman") {
             String(localized: "Delete images, volumes and machines you do not need in the app that runs them.")
         } else if has("Android") {
             String(localized: "Manage it in Android Studio, with the Device Manager and the SDK Manager.")
         } else if has("LM Studio", "Hugging Face", "model") {
             String(localized: "Delete models in the app or tool that downloaded them.")
+        } else if has("Steam") {
+            String(localized: "Uninstall games you no longer play in Steam.")
         } else if has("macOS updates") {
             String(localized: "macOS uses these for updates and clears them itself.")
         } else if has("pnpm", "Maven", "Ivy", "NuGet", "Deno", "conda", "Gradle") {

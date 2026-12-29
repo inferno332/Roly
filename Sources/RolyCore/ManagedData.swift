@@ -3,6 +3,7 @@ import Foundation
 
 /// Large data that belongs to an app or tool with its own way to clean it up. Only measured, never offered for removal.
 /// The names and folders follow `lib/clean/user.sh` in Mole (GPL-3.0-or-later), so both searches name an item the same.
+/// Mole does not list the games, the Ollama models and most of the virtual machines.
 public struct ManagedData: Sendable {
     private let home: String
     private let canReadProtected: Bool
@@ -36,6 +37,13 @@ public struct ManagedData: Sendable {
         ("Conda packages", ".conda/pkgs"),
         ("Anaconda packages", "anaconda3/pkgs"),
         ("FVM Flutter SDKs", "fvm/versions"),
+        ("Ollama models", ".ollama/models"),
+        ("Steam games", "Library/Application Support/Steam/steamapps"),
+        ("Parallels virtual machines", "Parallels"),
+        ("VMware virtual machines", "Virtual Machines.localized"),
+        ("VirtualBox virtual machines", "VirtualBox VMs"),
+        ("Vagrant boxes", ".vagrant.d/boxes"),
+        ("Podman machines", ".local/share/containers/podman/machine"),
     ]
     private static let protected = [
         ("Mail data", "Library/Mail"),
@@ -43,6 +51,7 @@ public struct ManagedData: Sendable {
         ("iOS backups", "Library/Application Support/MobileSync/Backup"),
         ("Docker Desktop data", "Library/Containers/com.docker.docker/Data"),
         ("OrbStack data", "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"),
+        ("UTM virtual machines", "Library/Containers/com.utmapp.UTM/Data/Documents"),
     ]
 
     /// The largest first.

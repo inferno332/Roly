@@ -10021,6 +10021,16 @@
         }
       }
     },
+    "Uninstall games you no longer play in Steam.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các trò chơi bạn không chơi nữa trong Steam."
+          }
+        }
+      }
+    },
     "Unknown": {
       "localizations": {
         "vi": {
