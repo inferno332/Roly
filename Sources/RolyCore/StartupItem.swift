@@ -13,6 +13,8 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
     public let isProgramMissing: Bool
     /// The program is on a drive that is not connected, so it is not lost.
     public var isOnDisconnectedDisk = false
+    /// The script that `program` runs, when that is what is missing.
+    public var missingScript: String?
     public var behavior = LaunchBehavior()
     public var id: String { file.path }
     /// System daemons need administrator rights, and security software is
