@@ -60,14 +60,22 @@ private struct ManagedRow: View {
         .contextMenu { Button("Show in Finder", action: showInFinder) }
     }
 
-    private func showInFinder() { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: item.path)]) }
+    private func showInFinder() {
+        let url = URL(filePath: item.path)
+        // The folder is hidden, so it is opened rather than shown among others.
+        if item.isTrash { NSWorkspace.shared.open(url) } else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
 }
 
 private extension ManagedItem {
+    var isTrash: Bool { name == "Trash" }
+
     /// Where to free this space. The names come from `ManagedData` and Mole.
     var advice: String {
         func has(_ words: String...) -> Bool { words.contains(where: name.localizedCaseInsensitiveContains) }
-        return if has("Mail") {
+        return if isTrash {
+            String(localized: "Look through it, then empty it in Finder. After that, Roly cannot put items back.")
+        } else if has("Mail") {
             String(localized: "Delete messages and attachments in Mail.")
         } else if has("iOS backups") {
             String(localized: "Connect the device, then choose Manage Backups in Finder.")
@@ -91,9 +99,19 @@ private extension ManagedItem {
             String(localized: "Review large attachments in System Settings, under General > Storage > Messages.")
         } else if has("Zalo", "Telegram", "WhatsApp") {
             String(localized: "Delete chats and files in the storage settings of the app.")
+        } else if has("Spotify") {
+            String(localized: "Clear the cache in Spotify, under Settings > Storage.")
+        } else if has("Adobe") {
+            String(localized: "Delete it in Premiere Pro, under Settings > Media Cache.")
+        } else if has("GarageBand", "Logic", "Apple Loops") {
+            String(localized: "Review them in System Settings, under General > Storage > Music Creation.")
+        } else if has("downloads") {
+            String(localized: "Remove downloads you have finished in the app.")
+        } else if has("toolchains", "Node.js") {
+            String(localized: "Uninstall versions you do not use with the tool that installed them.")
         } else if has("macOS updates") {
             String(localized: "macOS uses these for updates and clears them itself.")
-        } else if has("pnpm", "Maven", "Ivy", "NuGet", "Deno", "conda", "Gradle") {
+        } else if has("pnpm", "Maven", "Ivy", "NuGet", "Deno", "conda", "Gradle", "Go modules") {
             String(localized: "Use the cleanup command of the package manager.")
         } else {
             String(localized: "Manage it in the app or tool that made it.")

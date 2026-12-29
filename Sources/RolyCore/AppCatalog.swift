@@ -8,6 +8,10 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     public let name: String
     /// The name Finder shows, when it is a different one.
     public var localizedName: String?
+    /// What the app calls itself, such as "Code" for Visual Studio Code. Many apps name their data after it.
+    public var innerName: String?
+    /// The folder that an editor of JetBrains, or Android Studio, says it keeps its data in.
+    public var dataFolder: String?
     public let bundleID: String
     public let version: String
     public let build: String
@@ -147,6 +151,8 @@ public struct AppCatalog: Sendable {
             lastUsed: used)
         let shown = FileManager.default.displayName(atPath: url.path).replacing(/\.app$/, with: "")
         if shown != app.name { app.localizedName = shown }
+        app.innerName = info["CFBundleName"] as? String
+        app.dataFolder = Self.dataFolder(of: url)
         if used == nil { app.lastActivity = latestActivity(of: id) }
         app.electronFeed = (try? String(contentsOf: url.appending(path: "Contents/Resources/app-update.yml"), encoding: .utf8)).flatMap(ElectronFeed.parse)
         let dates = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey])
@@ -156,6 +162,13 @@ public struct AppCatalog: Sendable {
         app.traits = Self.traits(of: url, info: info)
         if Self.providesDeveloperTools(url) { app.traits.insert(.developerTools) }
         return app
+    }
+
+    /// Such as `IntelliJIdea2026.2`. The name changes with each version, so the app itself has to tell.
+    private static func dataFolder(of app: URL) -> String? {
+        struct Product: Decodable { let dataDirectoryName: String? }
+        return (try? Data(contentsOf: app.appending(path: "Contents/Resources/product-info.json")))
+            .flatMap { try? JSONDecoder().decode(Product.self, from: $0) }?.dataDirectoryName
     }
 
     /// Whether commands such as `git` and `swift` run from inside this app, as `xcode-select -p` tells.
@@ -208,6 +221,16 @@ public struct AppCatalog: Sendable {
         }.sorted().map { folder + $0 }
     }
 
+    /// Names that several apps share, or that hold the data of all apps of one maker.
+    private static let sharedNames: Set<String> = [
+        "electron", "nwjs", "google", "microsoft", "adobe", "apple", "jetbrains", "mozilla", "caches", "crashreporter",
+    ]
+
+    /// Whether a name from inside an app can be one folder of its own.
+    private static func isOwnFolder(_ name: String) -> Bool {
+        name.count >= 3 && !name.contains("/") && !name.hasPrefix(".") && !sharedNames.contains(name.lowercased())
+    }
+
     /// Where data of the app can be, and why each place is taken to be its own. Not all of them exist.
     func places(of app: InstalledApp, installed: [InstalledApp]) -> [(path: String, reason: Leftover.Reason)] {
         let id = app.bundleID
@@ -228,9 +251,17 @@ public struct AppCatalog: Sendable {
                     && StartupManager.read(file, scope: .user, overrides: [:])?.program.hasPrefix(app.url.path + "/") == true
             }.map { "LaunchAgents/" + $0.lastPathComponent }
         var possible: [(String, Leftover.Reason)] = []
+        let named = ["Application Support", "Caches", "Logs"]
         if app.name.count >= 3, !others.contains(where: { $0.name == app.name }) {
-            possible += ["Application Support", "Caches", "Logs"].map { ("\($0)/\(app.name)", .name) }
+            possible += named.map { ("\($0)/\(app.name)", .name) }
         }
+        if let name = app.innerName, Self.isOwnFolder(name),
+           !others.contains(where: { [$0.name.lowercased(), $0.innerName?.lowercased()].contains(name.lowercased()) }) {
+            possible += named.map { ("\($0)/\(name)", .innerName) }
+        }
+        var known = OpenApps.appFolders.filter { $0.value == id }.map(\.key).sorted()
+        if let folder = app.dataFolder, Self.isOwnFolder(folder) { known += ["JetBrains/" + folder, "Google/" + folder] }
+        possible += known.flatMap { folder in named.map { ("\($0)/\(folder)", hasCopy ? .otherCopy : .knownFolder) } }
         for folder in ["Group Containers", "Containers", "Application Scripts"] {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: library.path + "/" + folder)) ?? []
             possible += names.filter { name in

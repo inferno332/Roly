@@ -26,6 +26,8 @@ extension Leftover.Reason {
         case .identifier: String(localized: "named after the app's identifier")
         case .backgroundJob: String(localized: "starts a program inside the app")
         case .name: String(localized: "has the same name as the app")
+        case .innerName: String(localized: "named after what the app calls itself")
+        case .knownFolder: String(localized: "the app is known to keep its data here")
         case .relatedIdentifier: String(localized: "its name contains the app's identifier")
         case .otherCopy: String(localized: "another installed copy uses it too")
         }

@@ -2127,6 +2127,16 @@
         }
       }
     },
+    "Clear the cache in Spotify, under Settings > Storage.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bộ nhớ đệm trong Spotify, ở Settings > Storage."
+          }
+        }
+      }
+    },
     "CLI": {
       "localizations": {
         "vi": {
@@ -3087,6 +3097,16 @@
         }
       }
     },
+    "Delete it in Premiere Pro, under Settings > Media Cache.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trong Premiere Pro, ở Settings > Media Cache."
+          }
+        }
+      }
+    },
     "DISK ALMOST FULL": {
       "localizations": {
         "vi": {
@@ -3447,6 +3467,16 @@
         }
       }
     },
+    "Downloads not used for 3 months": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải về 3 tháng chưa dùng"
+          }
+        }
+      }
+    },
     "Duplicate files": {
       "localizations": {
         "vi": {
@@ -3655,12 +3685,12 @@
         }
       }
     },
-    "Exact copies, and big files you have not opened in 3 months.": {
+    "Exact copies, and big files and downloads you have not opened in 3 months.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bản sao giống hệt và tệp lớn bạn không mở trong 3 tháng."
+            "value": "Bản sao giống hệt, tệp lớn và tệp tải về bạn không mở trong 3 tháng."
           }
         }
       }
@@ -3791,6 +3821,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tệp được chuyển vào Thùng rác và có thể khôi phục trong Lịch sử. Tệp tùy chọn của chính Apple không bao giờ được liệt kê."
+          }
+        }
+      }
+    },
+    "Files over 5 MB in your Downloads folder. It may not be possible to download them again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp trên 5 MB trong thư mục Tải về của bạn. Có thể không tải lại được nữa."
           }
         }
       }
@@ -3971,6 +4011,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tìm thấy %@"
+          }
+        }
+      }
+    },
+    "Found by macOS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS tìm thấy"
           }
         }
       }
@@ -5148,6 +5198,16 @@
         }
       }
     },
+    "Look through it, then empty it in Finder. After that, Roly cannot put items back.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại rồi dọn sạch trong Finder. Sau đó Roly không khôi phục được các mục này nữa."
+          }
+        }
+      }
+    },
     "Looking for AI sessions…": {
       "localizations": {
         "vi": {
@@ -5732,6 +5792,16 @@
         }
       }
     },
+    "named after what the app calls itself": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trùng với tên mà app tự gọi mình"
+          }
+        }
+      }
+    },
     "None chosen. Roly looks for project folders by itself.": {
       "localizations": {
         "vi": {
@@ -6258,6 +6328,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thông báo chỉ hoạt động khi Roly đang mở. Chỉ cần biểu tượng trên thanh menu là đủ."
+          }
+        }
+      }
+    },
+    "Open Software Update": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cập nhật phần mềm"
+          }
+        }
+      }
+    },
+    "Open Software Update for %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cập nhật phần mềm cho %@"
           }
         }
       }
@@ -7426,12 +7516,32 @@
         }
       }
     },
+    "Remove downloads you have finished in the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa các mục tải về đã xem hoặc nghe xong trong ứng dụng."
+          }
+        }
+      }
+    },
     "Review large attachments in System Settings, under General > Storage > Messages.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Xem các tệp đính kèm lớn trong Cài đặt hệ thống, ở Cài đặt chung > Dung lượng > Tin nhắn."
+          }
+        }
+      }
+    },
+    "Review them in System Settings, under General > Storage > Music Creation.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem trong Cài đặt hệ thống, ở Cài đặt chung > Dung lượng > Tạo Nhạc."
           }
         }
       }
@@ -9265,6 +9375,16 @@
         }
       }
     },
+    "the app is known to keep its data here": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nơi app này thường lưu dữ liệu"
+          }
+        }
+      }
+    },
     "The Mole command-line tool is not installed, so the deeper cache search is not available. Everything else is searched. To add it, run this in Terminal: %@": {
       "localizations": {
         "vi": {
@@ -10087,6 +10207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gỡ các trò chơi bạn không chơi nữa trong Steam."
+          }
+        }
+      }
+    },
+    "Uninstall versions you do not use with the tool that installed them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các phiên bản không dùng bằng chính công cụ đã cài chúng."
           }
         }
       }

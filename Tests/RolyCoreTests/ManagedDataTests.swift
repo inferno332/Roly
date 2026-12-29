@@ -8,7 +8,7 @@ struct ManagedDataTests {
     init() throws { sandbox = try Sandbox() }
 
     private func search(canReadProtected: Bool = true) async -> [ManagedItem] {
-        await ManagedData(home: sandbox.home.path, canReadProtected: canReadProtected, minimum: 100_000).search()
+        await ManagedData(home: sandbox.home.path, library: sandbox.root.path + "/Library", canReadProtected: canReadProtected, minimum: 100_000).search()
     }
 
     @Test func listsWhatIsLargeWithTheLargestFirst() async throws {
@@ -41,6 +41,21 @@ struct ManagedDataTests {
         try sandbox.file("Library/Messages/Attachments/00/a", bytes: 200_000)
         #expect(await search().map(\.name) == ["VS Code extensions", "Zalo files", "Messages attachments"])
         #expect(await search(canReadProtected: false).map(\.name) == ["VS Code extensions", "Zalo files"])
+    }
+
+    @Test func listsMediaAndTheSoundsOfAllUsers() async throws {
+        try sandbox.file("Library/Application Support/Spotify/PersistentCache/Storage/a", bytes: 600_000)
+        try sandbox.file("Library/Group Containers/243LU875E5.groups.com.apple.podcasts/Library/Cache/a.mp3", bytes: 400_000)
+        try sandbox.file("../Library/Application Support/Logic/a.caf", bytes: 800_000)
+        #expect(await search().map(\.name) == ["Logic sounds", "Spotify data", "Podcasts downloads"])
+        #expect(await search(canReadProtected: false).map(\.name) == ["Logic sounds", "Spotify data"])
+    }
+
+    @Test func tellsWhatTheTrashHolds() async throws {
+        try sandbox.file(".Trash/Old movie.mov", bytes: 300_000)
+        #expect(await search().map(\.name) == ["Trash"])
+        // macOS guards it as well.
+        #expect(await search(canReadProtected: false).isEmpty)
     }
 
     @Test func extensionsThatCanBeRemovedAreNotCountedAgain() async throws {

@@ -12,6 +12,8 @@ final class UpdatesModel {
     private(set) var isChecking = false
     private(set) var checkedAt: Date?
     private(set) var lastCheck = UpdateCheck()
+    /// What macOS offers for itself. Not part of the count on the tab: many people wait with these on purpose.
+    private(set) var system: [SystemUpdate] = []
     private(set) var upToDate: [InstalledApp] = []
     private(set) var withoutSource: [InstalledApp] = []
     private(set) var progress: [AppUpdate.ID: Progress] = [:]
@@ -32,6 +34,13 @@ final class UpdatesModel {
         dropSettled()
     }
 
+    /// What the page shows can be out of date when the user comes back to it.
+    func refresh() {
+        dropSettled()
+        let found = SystemUpdate.pending()
+        if system != found { system = found }
+    }
+
     /// Takes out what was installed outside Roly since the check.
     func dropSettled() {
         guard !isBusy, !isChecking else { return }
@@ -47,6 +56,8 @@ final class UpdatesModel {
         return shown.filter { progress[$0.id] != .updated } + shown.filter { progress[$0.id] == .updated }
     }
     var hasCoverage: Bool { !upToDate.isEmpty || !withoutSource.isEmpty }
+    /// Whether there is anything to list, rather than the start page.
+    var hasResults: Bool { !updates.isEmpty || hasCoverage || hasChecked && !system.isEmpty }
     var hidden: [AppUpdate] { updates.filter(skipped.hides) }
     var pendingCount: Int { visible.count { progress[$0.id] != .updated } }
     var isBusy: Bool { batch != nil || progress.values.contains { $0 == .updating || $0 == .queued } }
@@ -58,7 +69,7 @@ final class UpdatesModel {
     var openApps: [AppUpdate] { automatic.filter(isOpen) }
 
     /// Every source answered, and none has anything newer.
-    var isEverythingCurrent: Bool { pendingCount == 0 && problem == nil }
+    var isEverythingCurrent: Bool { pendingCount == 0 && system.isEmpty && problem == nil }
 
     /// What went wrong with the last check, if anything.
     var problem: String? {
@@ -110,6 +121,7 @@ final class UpdatesModel {
         }
         isChecking = false
         hasChecked = true
+        refresh()
     }
 
     private func persist() {

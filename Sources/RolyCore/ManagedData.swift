@@ -5,6 +5,8 @@ import Foundation
 /// The names and folders follow `lib/clean/user.sh` in Mole (GPL-3.0-or-later), so both searches name an item the same.
 public struct ManagedData: Sendable {
     private let home: String
+    /// The Library of all users, which holds the sounds of GarageBand and Logic.
+    private let library: String
     private let canReadProtected: Bool
     private let minimum: Int64
 
@@ -13,8 +15,8 @@ public struct ManagedData: Sendable {
         self.init(home: URL.homeDirectory.path, canReadProtected: FullDiskAccess().status() == .granted)
     }
 
-    init(home: String, canReadProtected: Bool, minimum: Int64 = 1 << 30) {
-        (self.home, self.canReadProtected, self.minimum) = (home, canReadProtected, minimum)
+    init(home: String, library: String = "/Library", canReadProtected: Bool, minimum: Int64 = 1 << 30) {
+        (self.home, self.library, self.canReadProtected, self.minimum) = (home, library, canReadProtected, minimum)
     }
 
     private static let open = [
@@ -49,6 +51,19 @@ public struct ManagedData: Sendable {
         ("Cursor extensions", ".cursor/extensions"),
         ("Playwright browsers", "Library/Caches/ms-playwright"),
         ("Zalo files", "Library/Application Support/ZaloData/media"),
+        ("Spotify data", "Library/Application Support/Spotify/PersistentCache"),
+        ("Spotify cache", "Library/Caches/com.spotify.client"),
+        ("Adobe media cache", "Library/Application Support/Adobe/Common/Media Cache Files"),
+        ("Apple TV downloads", "Movies/TV"),
+        ("CrossOver bottles", "Library/Application Support/CrossOver/Bottles"),
+        ("Go modules", "go/pkg/mod"),
+        ("Rust toolchains", ".rustup/toolchains"),
+        ("Node.js versions", ".nvm/versions/node"),
+    ]
+    private static let shared = [
+        ("GarageBand sounds", "Application Support/GarageBand"),
+        ("Logic sounds", "Application Support/Logic"),
+        ("Apple Loops", "Audio/Apple Loops"),
     ]
     private static let protected = [
         ("Mail data", "Library/Mail"),
@@ -57,8 +72,10 @@ public struct ManagedData: Sendable {
         ("Docker Desktop data", "Library/Containers/com.docker.docker/Data"),
         ("OrbStack data", "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"),
         // Mole does not list these.
+        ("Trash", ".Trash"),
         ("UTM virtual machines", "Library/Containers/com.utmapp.UTM/Data/Documents"),
         ("Messages attachments", "Library/Messages/Attachments"),
+        ("Podcasts downloads", "Library/Group Containers/243LU875E5.groups.com.apple.podcasts"),
         ("Telegram data", "Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram"),
         ("WhatsApp data", "Library/Group Containers/group.net.whatsapp.WhatsApp.shared"),
     ]
@@ -66,7 +83,7 @@ public struct ManagedData: Sendable {
     /// The largest first.
     public func search() async -> [ManagedItem] {
         let places = Self.open + (canReadProtected ? Self.protected : [])
-        let names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) })
+        let names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) } + Self.shared.map { (library + "/" + $1, $0) })
         // `fts` does not follow a link, so a folder that was moved elsewhere measures as nothing.
         let found = names.keys.filter { FileStamp(path: $0).exists }
         // What Clean Up offers to remove is not counted here once more.
