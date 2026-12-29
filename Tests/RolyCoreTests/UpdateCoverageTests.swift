@@ -33,6 +33,21 @@ struct UpdateCoverageTests {
         #expect(UpdateCoverage.withoutSource(apps: apps).map(\.name) == ["Bare"])
     }
 
+    @Test func asksForTheFileOfThisChipWhenThereIsNoneForAll() async throws {
+        var chat = app("Chat")
+        chat.electronFeed = ElectronFeed.parse("provider: generic\nurl: https://updates.acme.com/mac")
+        let chip = try #require(chat.electronFeed?.chipURL)
+        func check(missing: URLError.Code) async -> UpdateCheck {
+            await UpdateChecker { url in
+                guard url == chip else { throw URLError(missing) }
+                return Data("version: 1.1\n".utf8)
+            }.online(for: [chat])
+        }
+        #expect(await check(missing: .badServerResponse).updates.map(\.latest) == ["1.1"])
+        // Without a connection the second address is not worth a try.
+        #expect(await check(missing: .notConnectedToInternet).failed == ["Chat"])
+    }
+
     @Test func readsElectronFeeds() throws {
         let github = try #require(ElectronFeed.parse("provider: github\nowner: acme\nrepo: chat\nupdaterCacheDirName: chat-updater\n"))
         #expect(github.latestURL.absoluteString == "https://api.github.com/repos/acme/chat/releases/latest")

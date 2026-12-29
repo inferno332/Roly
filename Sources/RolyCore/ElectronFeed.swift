@@ -53,6 +53,16 @@ public struct ElectronFeed: Equatable, Sendable {
         }
     }
 
+    /// Some apps keep one file for each kind of chip and none for both.
+    var chipURL: URL? {
+        guard case let .generic(url) = provider else { return nil }
+        #if arch(arm64)
+        return url.appending(path: "latest-arm64-mac.yml")
+        #else
+        return url.appending(path: "latest-x64-mac.yml")
+        #endif
+    }
+
     /// The newest version in the answer to `latestURL`, and a page about it when there is one.
     public func latest(in data: Data) -> (version: String, notes: URL?)? {
         switch provider {
