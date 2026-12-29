@@ -39,45 +39,38 @@ public struct SystemStatus: Decodable, Sendable {
     public let bluetooth: [Device]?
 }
 
-public enum ScanStatus: String, Decodable, Sendable {
+public enum ScanStatus: Sendable {
     case complete, partial, unavailable
 }
 
-/// Output of `mo analyze --json <path>`.
-public struct DiskReport: Decodable, Sendable {
-    public struct Entry: Decodable, Equatable, Sendable, Identifiable {
+/// What `DiskScanner` found in a folder.
+public struct DiskReport: Sendable {
+    public struct Entry: Equatable, Sendable, Identifiable {
         public let name: String
         public let path: String
         public let size: Int64
         public let isDir: Bool
-        public let scanStatus: ScanStatus?
+        public let scanStatus: ScanStatus
         /// What was at the path when the scan came in. The move is refused when it differs later.
         let stamp: FileStamp
         public var id: String { path }
         public var removal: RemovalRequest { .init(path: path, size: size, purpose: .userFile, stamp: stamp) }
 
-        private enum CodingKeys: CodingKey { case name, path, size, isDir, scanStatus }
-
-        public init(from decoder: any Decoder) throws {
-            let values = try decoder.container(keyedBy: CodingKeys.self)
-            name = try values.decode(String.self, forKey: .name)
-            path = try values.decode(String.self, forKey: .path)
-            size = try values.decode(Int64.self, forKey: .size)
-            // The list of large files names no folders.
-            isDir = try values.decodeIfPresent(Bool.self, forKey: .isDir) ?? false
-            scanStatus = try values.decodeIfPresent(ScanStatus.self, forKey: .scanStatus)
-            stamp = FileStamp(path: path)
+        init(path: String, size: Int64, isDir: Bool = false, scanStatus: ScanStatus = .complete, stamp: FileStamp? = nil) {
+            (self.path, self.size, self.isDir, self.scanStatus) = (path, size, isDir, scanStatus)
+            name = (path as NSString).lastPathComponent
+            self.stamp = stamp ?? FileStamp(path: path)
         }
     }
 
     public let path: String
-    public let entries: [Entry]?
-    public let largeFiles: [Entry]?
+    public let entries: [Entry]
+    public let largeFiles: [Entry]
     public let totalSize: Int64
-    public let scanStatus: ScanStatus?
+    public let scanStatus: ScanStatus
 
-    public var entriesBySize: [Entry] { (entries ?? []).sorted { $0.size > $1.size } }
-    public var largeFilesBySize: [Entry] { (largeFiles ?? []).sorted { $0.size > $1.size } }
+    public var entriesBySize: [Entry] { entries.sorted { $0.size > $1.size } }
+    public var largeFilesBySize: [Entry] { largeFiles.sorted { $0.size > $1.size } }
 }
 
 public enum MoleJSON {

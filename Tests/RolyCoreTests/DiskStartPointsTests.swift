@@ -69,9 +69,8 @@ struct FileAgeTests {
         #expect(FileAge(lastUsed: nil, now: now) == .unknown)
     }
 
-    @Test func longestUnusedComesFirst() throws {
-        let files = try MoleJSON.decode([DiskReport.Entry].self, from: Data(
-            #"[{"name":"new","path":"/new","size":3},{"name":"old","path":"/old","size":2},{"name":"none","path":"/none","size":1}]"#.utf8))
+    @Test func longestUnusedComesFirst() {
+        let files: [DiskReport.Entry] = [.init(path: "/new", size: 3), .init(path: "/old", size: 2), .init(path: "/none", size: 1)]
         let groups = FileAge.group(files, lastUsed: ["/new": daysAgo(1), "/old": daysAgo(800)], now: now)
         #expect(groups.map(\.age) == [.older, .week, .unknown])
         #expect(groups.map { $0.files.map(\.name) } == [["old"], ["new"], ["none"]])

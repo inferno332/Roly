@@ -4,15 +4,14 @@ import Testing
 @testable import Roly
 @testable import RolyCore
 
-/// Lists a folder the way Mole does.
+/// Lists a folder the way the real scan does, by the path it was given. Each item has a size of 100.
 @Sendable private func list(_ folder: URL) throws -> DiskReport {
-    let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])
-    let entries = files.map { file -> [String: Any] in
+    let entries = try FileManager.default.contentsOfDirectory(atPath: folder.path).map { name in
+        let file = folder.appending(path: name)
         let isFolder = (try? file.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-        return ["name": file.lastPathComponent, "path": file.path, "size": 100, "is_dir": isFolder]
+        return DiskReport.Entry(path: folder.path + "/" + name, size: 100, isDir: isFolder)
     }
-    let report: [String: Any] = ["path": folder.path, "entries": entries, "total_size": 100 * files.count, "scan_status": "complete"]
-    return try MoleJSON.decode(DiskReport.self, from: JSONSerialization.data(withJSONObject: report))
+    return DiskReport(path: folder.path, entries: entries, largeFiles: [], totalSize: Int64(100 * entries.count), scanStatus: .complete)
 }
 
 @MainActor
@@ -51,13 +50,7 @@ struct DiskModelTests {
             try home.file("Real/other.mov")
             let link = home.home.appending(path: "Linked")
             try FileManager.default.createSymbolicLink(at: link, withDestinationURL: home.home.appending(path: "Real"))
-            // Mole lists a folder by the path it was given.
-            let model = DiskModel(folder: home.support) { folder in
-                let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
-                let entries = names.map { ["name": $0, "path": folder.path + "/" + $0, "size": 100, "is_dir": false] as [String: Any] }
-                let report: [String: Any] = ["path": folder.path, "entries": entries, "total_size": 100 * names.count, "scan_status": "complete"]
-                return try MoleJSON.decode(DiskReport.self, from: JSONSerialization.data(withJSONObject: report))
-            }
+            let model = DiskModel(folder: home.support) { try list($0) }
             model.start(at: link)
             await wait { !model.isScanning }
 

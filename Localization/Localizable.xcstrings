@@ -3257,16 +3257,6 @@
         }
       }
     },
-    "Disk Usage needs the Mole command-line tool, which is not installed. Run this in Terminal, then scan again: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dung lượng đĩa cần công cụ dòng lệnh Mole, hiện chưa được cài. Chạy lệnh này trong Terminal rồi quét lại: %@"
-          }
-        }
-      }
-    },
     "Disk images": {
       "localizations": {
         "vi": {
@@ -5468,12 +5458,12 @@
         }
       }
     },
-    "Mole CLI not found. Caches, Disk Usage and battery health need it. Install it with Homebrew: brew install mole": {
+    "Mole CLI not found. Project build folders, the deeper cache search and battery health need it. Install it with Homebrew: brew install mole": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy Mole CLI. Bộ nhớ đệm, Dung lượng ổ đĩa và sức khỏe pin cần công cụ này. Cài bằng Homebrew: brew install mole"
+            "value": "Không tìm thấy Mole CLI. Thư mục build, tìm kiếm bộ nhớ đệm chuyên sâu và sức khỏe pin cần công cụ này. Cài bằng Homebrew: brew install mole"
           }
         }
       }
@@ -6032,12 +6022,12 @@
         }
       }
     },
-    "Not found. Without it, caches, build folders and Disk Usage are left out. To add it, run this in Terminal: %@": {
+    "Not found. Without it, project build folders and some caches are left out. To add it, run this in Terminal: %@": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy. Thiếu nó, bộ nhớ đệm, thư mục build và Dung lượng đĩa sẽ bị bỏ qua. Để thêm, chạy lệnh này trong Terminal: %@"
+            "value": "Không tìm thấy. Thiếu nó, thư mục build của dự án và một phần bộ nhớ đệm sẽ bị bỏ qua. Để thêm, chạy lệnh này trong Terminal: %@"
           }
         }
       }

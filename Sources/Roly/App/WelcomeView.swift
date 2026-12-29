@@ -36,7 +36,7 @@ struct WelcomeView: View {
                                detail: "Scanning only looks. Files move to the Trash after you select them, and History can put them back.")
                     WelcomeRow(symbol: "terminal", color: .softBlue, title: "Command-line tool",
                                detail: hasMole ? "Found. Caches and project build folders are included in Clean Up."
-                               : "Not found. Without it, caches, build folders and Disk Usage are left out. To add it, run this in Terminal: \(command)") {
+                               : "Not found. Without it, project build folders and some caches are left out. To add it, run this in Terminal: \(command)") {
                         if !hasMole {
                             Button("Copy Command") {
                                 Clipboard.copy(command)
