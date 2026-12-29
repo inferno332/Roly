@@ -21,7 +21,7 @@ public enum SystemUpkeep {
 
     static func parseSpotlight(_ text: String) -> Bool? {
         let text = text.lowercased()
-        if text.contains("indexing disabled") { return false }
+        if text.contains("indexing disabled") || text.contains("indexing and searching disabled") { return false }
         if text.contains("indexing enabled") { return true }
         return nil
     }
@@ -36,8 +36,9 @@ public enum SystemUpkeep {
     }
 
     /// For the user to run. Adds a line to the file that Apple keeps for local changes, and leaves the rest of it.
+    /// The line break comes first, because the last line there may have none.
     public static func touchIDCommand(file: String = "/etc/pam.d/sudo_local", as user: String = "sudo ") -> String {
-        "echo 'auth sufficient pam_tid.so' | \(user)tee -a \(file)"
+        "printf '\\nauth sufficient pam_tid.so\\n' | \(user)tee -a \(file)"
     }
 
     static func hasTouchID(_ text: String) -> Bool {
@@ -113,7 +114,8 @@ public enum SystemUpkeep {
     /// it is intact first, so a damaged file is never rewritten.
     public static func compact(_ database: Database, openApps: Set<String>) async -> Compaction {
         if openApps.contains(database.appID) { return .appOpen(database.appName) }
-        let size = (try? FileManager.default.attributesOfItem(atPath: database.path)[.size] as? Int64) ?? 0
+        // SQLite would make an empty file in the place of one that is gone.
+        guard let size = try? FileManager.default.attributesOfItem(atPath: database.path)[.size] as? Int64 else { return .failed }
         if size > maxSize { return .tooLarge }
         do {
             let pages = try await query(database.path, "PRAGMA page_count; PRAGMA freelist_count;").compactMap { Int($0) }
@@ -128,7 +130,9 @@ public enum SystemUpkeep {
     }
 
     private static func query(_ path: String, _ sql: String) async throws -> [String] {
-        let output = try await runSQL(["-readonly", path, sql])
+        // SQLite cannot open a file in write-ahead mode read-only when its log is gone.
+        let mode = FileManager.default.fileExists(atPath: path + "-wal") ? ["-readonly"] : []
+        let output = try await runSQL(mode + [path, sql])
         return String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)
     }
 }

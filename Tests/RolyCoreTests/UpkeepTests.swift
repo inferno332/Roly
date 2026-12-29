@@ -26,7 +26,8 @@ struct PurgePathsTests {
 }
 
 struct UpkeepTests {
-    @Test(arguments: [("/:\n\tIndexing enabled. \n", true), ("/:\n\tIndexing disabled.\n", false), ("Error", nil)] as [(String, Bool?)])
+    @Test(arguments: [("/:\n\tIndexing enabled. \n", true), ("/:\n\tIndexing disabled.\n", false),
+                      ("/:\n\tIndexing and searching disabled.\n", false), ("Error", nil)] as [(String, Bool?)])
     func readsSpotlightStatus(text: String, expected: Bool?) {
         #expect(SystemUpkeep.parseSpotlight(text) == expected)
     }
@@ -53,7 +54,17 @@ struct UpkeepTests {
         #expect(!SystemUpkeep.touchIDForSudo(files: [file]))
         _ = try await CommandRunner.run(URL(filePath: "/bin/sh"), ["-c", SystemUpkeep.touchIDCommand(file: "'\(file.path)'", as: "")])
         #expect(SystemUpkeep.touchIDForSudo(files: [file]))
-        #expect(try String(contentsOf: file, encoding: .utf8).hasPrefix(old ?? "auth"))
+        #expect(try String(contentsOf: file, encoding: .utf8).hasPrefix(old ?? "\nauth"))
+    }
+
+    /// Joined to the last line, it would name a module that does not exist, and sudo would stop working.
+    @Test func touchIDCommandKeepsALastLineWithoutALineBreak() async throws {
+        let sandbox = try Sandbox()
+        let file = sandbox.home.appending(path: "sudo_local")
+        try "auth optional pam_reattach.so".write(to: file, atomically: true, encoding: .utf8)
+        _ = try await CommandRunner.run(URL(filePath: "/bin/sh"), ["-c", SystemUpkeep.touchIDCommand(file: "'\(file.path)'", as: "")])
+        let lines = try String(contentsOf: file, encoding: .utf8).split(whereSeparator: \.isNewline)
+        #expect(lines == ["auth optional pam_reattach.so", "auth sufficient pam_tid.so"])
     }
 
     @Test func compactsOnlyWhenWorthIt() {
@@ -90,6 +101,23 @@ struct UpkeepTests {
         let after = try FileManager.default.attributesOfItem(atPath: db.path)[.size] as! Int64
         #expect(after < before)
         #expect(await SystemUpkeep.compact(db, openApps: []) == .alreadyCompact)
+    }
+
+    /// An app that closes cleanly can take the `-wal` and `-shm` files away. A read-only look then fails.
+    @Test func compactsAFileWhoseWriteAheadLogIsGone() async throws {
+        let sandbox = try Sandbox()
+        let db = try await database(
+            "PRAGMA journal_mode=WAL; CREATE TABLE t(x); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<2000) INSERT INTO t SELECT randomblob(500) FROM n; DELETE FROM t; PRAGMA wal_checkpoint(TRUNCATE);",
+            in: sandbox)
+        for end in ["-wal", "-shm"] { try? FileManager.default.removeItem(atPath: db.path + end) }
+        #expect(await SystemUpkeep.compact(db, openApps: []) == .compacted)
+    }
+
+    @Test func makesNoFileInThePlaceOfOneThatIsGone() async throws {
+        let sandbox = try Sandbox()
+        let db = SystemUpkeep.Database(path: sandbox.home.appending(path: "gone.db").path, appID: "x", appName: "X")
+        #expect(await SystemUpkeep.compact(db, openApps: []) == .failed)
+        #expect(!FileManager.default.fileExists(atPath: db.path))
     }
 
     @Test func leavesTheFileAloneWhileItsAppIsOpen() async throws {

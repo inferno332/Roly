@@ -6,9 +6,10 @@ import Foundation
 /// `sudo`, so Roly never sees the password. Homebrew passes `SUDO_ASKPASS`
 /// on and adds `sudo -A` when it is set.
 enum AdminPasswordPrompt {
-    /// Written once per launch, in this user's private temporary folder.
-    static let helper: URL? = try? write(
-        script(message: String(localized: "Roly needs your administrator password to update an app.")))
+    /// Written for each use, in this user's private temporary folder. macOS removes files there after three days.
+    static var helper: URL? {
+        try? write(script(message: String(localized: "Roly needs your administrator password to update an app.")))
+    }
 
     static func script(message: String) -> String {
         let lines = [
