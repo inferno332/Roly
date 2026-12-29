@@ -12,8 +12,9 @@ struct ToolDataTests {
         #expect(ToolData.at(path, home: "/Users/me")?.tool == tool)
     }
 
-    @Test func dataOfAToolIsNotOfferedForTheTrash() {
-        let path = URL.homeDirectory.path + "/.ollama/models"
-        #expect(TrashRefusal.reason(for: path) == .ownedByTool("Ollama"))
+    @Test func dataOfAToolIsNotOfferedForTheTrash() throws {
+        let sandbox = try Sandbox()
+        let file = try sandbox.file(".ollama/models/blob")
+        #expect(TrashRefusal.reason(for: file.path, pathGuard: sandbox.pathGuard, protected: []) == .ownedByTool("Ollama"))
     }
 }
