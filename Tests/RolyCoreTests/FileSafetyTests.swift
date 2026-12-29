@@ -64,6 +64,25 @@ struct FileSafetyTests {
         #expect([row].usable(listed: [], kept: [kept], protected: []).isEmpty)
     }
 
+    @Test func aProgramInAFolderThatStartsWithAMarkIsNoticed() {
+        #expect(FolderUse(workFolders: ["/u/app/\u{FE0F}web"]).isWorkedOn("/u/app"))
+    }
+
+    @Test func molesWhitelistCoversNamesThatStartWithAMark() {
+        #expect(MoleWhitelist(text: "~/Keep", home: "/u").covers("/u/Keep/\u{FE0F}web/dist"))
+    }
+
+    @Test(arguments: [("\u{FE0F}web/dist", "a"), ("web/dist", "\u{FE0F}a")])
+    func trackedFilesAreFoundWhenANameStartsWithAMark(folder: String, file: String) async throws {
+        try sandbox.file("repo/\(folder)/\(file)")
+        let repository = try #require(PathGuard.canonical(sandbox.home.path)) + "/repo"
+        let git = try #require(["/opt/homebrew/bin/git", "/usr/local/bin/git", "/usr/bin/git"].first(where: files.isExecutableFile))
+        for arguments in [["init", "-q"], ["add", "."]] {
+            _ = try await CommandRunner.run(URL(filePath: git), ["-C", repository] + arguments)
+        }
+        #expect(await TrackedFiles().untracked([repository + "/" + folder]).isEmpty)
+    }
+
     @Test func molesWhitelistKnowsANameInEveryForm() {
         let composed = "/u/Dự án/web".precomposedStringWithCanonicalMapping, split = composed.decomposedStringWithCanonicalMapping
         #expect(MoleWhitelist(text: composed, home: "/u").covers(split))

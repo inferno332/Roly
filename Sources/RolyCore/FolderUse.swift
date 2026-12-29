@@ -50,7 +50,8 @@ struct FolderUse: Sendable {
     /// The disk ignores case, and a program can write the same letter in another form.
     private static func key(_ text: String) -> String { text.precomposedStringWithCanonicalMapping.lowercased() }
 
-    private static func isAt(_ path: String, _ folder: String) -> Bool { path == folder || path.hasPrefix(folder + "/") }
+    /// By bytes, as in `pathAndFolders`.
+    private static func isAt(_ path: String, _ folder: String) -> Bool { path == folder || path.utf8.starts(with: (folder + "/").utf8) }
 
     /// True when `text` holds the path as a whole: `/a/web` is not in `/a/website`.
     private static func names(_ text: String, _ folder: String) -> Bool {
@@ -95,15 +96,19 @@ extension FolderUse {
 
     /// Nil when the program has ended.
     private static func workFolder(of process: pid_t) throws -> String? {
+        var isGone = false
         // One that is about to end or has just started gives no answer for a moment.
         for _ in 0..<10 {
             var info = proc_vnodepathinfo()
             if proc_pidinfo(process, PROC_PIDVNODEPATHINFO, 0, &info, Int32(MemoryLayout<proc_vnodepathinfo>.size)) > 0 {
                 return path(&info.pvi_cdir)
             }
+            isGone = errno == ENOENT
             guard isOwnAndRuns(process) else { return nil }
             usleep(20_000)
         }
+        // Its folder was on a disk that is no longer connected, so it is none that is asked about.
+        if isGone { return nil }
         throw Failure.unreadable(String(localized: "process \(String(process))"))
     }
 

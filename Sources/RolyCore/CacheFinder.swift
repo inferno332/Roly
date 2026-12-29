@@ -200,23 +200,30 @@ public struct CacheFinder: Sendable {
     /// A download that is older than the app beside it: that update is installed, or a newer one took its place.
     private func installedUpdates() -> [Candidate] {
         typealias Rule = CacheRules.InstalledUpdates
-        return [applications, home + "/Applications"].flatMap { folder in
+        let apps = [applications, home + "/Applications"].flatMap { folder in
             Self.names(in: folder).filter { $0.hasSuffix(".app") }.map { folder + "/" + $0 + "/Contents" }
-        }.flatMap { app -> [Candidate] in
+        }
+        // A beta can share the folder with the stable version, and then the download has to be old for both.
+        var owners: [String: (folder: String, installed: Int, programs: Set<String>)] = [:]
+        for app in apps {
             guard let feed = try? String(contentsOfFile: app + "/Resources/app-update.yml", encoding: .utf8),
                   let info = NSDictionary(contentsOfFile: app + "/Info.plist"), let id = info["CFBundleIdentifier"] as? String,
                   // The date of the file is that of the build. This one is from when it was put here.
                   let installed = Self.info(app + "/Info.plist")?.st_ctimespec.tv_sec,
-                  let name = ElectronFeed.downloadFolder(in: feed, of: id) else { return [] }
+                  let name = ElectronFeed.downloadFolder(in: feed, of: id) else { continue }
             let programs = Set([info["CFBundleExecutable"] as? String].compactMap(\.self))
-            return Rule.folders.map { home + "/" + $0 + "/" + name }.filter(isRealFolder).flatMap { folder -> [Candidate] in
-                let download = folder + "/" + Rule.download, inside = contents(of: download)
-                let isOwn = inside.contains(download + "/" + Rule.record)
-                return [(download, isOwn ? inside : []), (folder + "/" + Rule.copy, [folder + "/" + Rule.copy])].filter { _, files in
-                    // A file that cannot be looked at counts as new.
-                    !files.isEmpty && files.allSatisfy { Self.info($0).map { $0.st_mtimespec.tv_sec < installed } ?? false }
-                }.map { Candidate(section: Self.apps, path: $0.0, programs: programs) }
+            for folder in Rule.folders.map({ home + "/" + $0 + "/" + name }).filter(isRealFolder) {
+                let other = owners[folder.lowercased()]
+                owners[folder.lowercased()] = (folder, min(installed, other?.installed ?? installed), programs.union(other?.programs ?? []))
             }
+        }
+        return owners.values.flatMap { folder, installed, programs -> [Candidate] in
+            let download = folder + "/" + Rule.download, inside = contents(of: download)
+            let isOwn = inside.contains(download + "/" + Rule.record)
+            return [(download, isOwn ? inside : []), (folder + "/" + Rule.copy, [folder + "/" + Rule.copy])].filter { _, files in
+                // A file that cannot be looked at counts as new.
+                !files.isEmpty && files.allSatisfy { Self.info($0).map { $0.st_mtimespec.tv_sec < installed } ?? false }
+            }.map { Candidate(section: Self.apps, path: $0.0, programs: programs) }
         }
     }
 

@@ -313,6 +313,23 @@ struct FolderUseTests {
         #expect(!use.isUsed(home + "/free"))
     }
 
+    /// A drive that was unplugged leaves the programs that work on it without a folder until they quit.
+    @Test func aProgramOnADiskThatIsGoneHidesNothing() async throws {
+        let sandbox = try Sandbox(), hdiutil = URL(filePath: "/usr/bin/hdiutil")
+        let image = sandbox.root.appending(path: "disk.dmg").path, disk = sandbox.root.appending(path: "disk")
+        _ = try await CommandRunner.run(hdiutil, ["create", "-size", "2m", "-fs", "HFS+", "-volname", "RolyTest", image])
+        _ = try await CommandRunner.run(hdiutil, ["attach", image, "-nobrowse", "-mountpoint", disk.path])
+        let sleeper = Process()
+        sleeper.executableURL = URL(filePath: "/bin/sleep")
+        sleeper.arguments = ["60"]
+        sleeper.currentDirectoryURL = disk
+        try sleeper.run()
+        defer { sleeper.terminate() }
+        _ = try await CommandRunner.run(hdiutil, ["detach", disk.path, "-force"])
+        let home = try #require(PathGuard.canonical(sandbox.home.path))
+        #expect(throws: Never.self) { try FolderUse.current(in: [home], home: home) }
+    }
+
     @Test func readsStartupItems() throws {
         let sandbox = try Sandbox()
         let home = try #require(PathGuard.canonical(sandbox.home.path)), folder = home + "/Library/LaunchAgents"
