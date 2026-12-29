@@ -125,7 +125,10 @@ public enum ProcessList {
 
     /// True while the number still belongs to the same program.
     public static func isRunning(_ process: RunningProcess) -> Bool {
-        path(of: process.pid).map { ($0 as NSString).lastPathComponent == process.name } ?? false
+        guard let path = path(of: process.pid), (path as NSString).lastPathComponent == process.name else { return false }
+        // A second copy of the program can get the number after the first has ended.
+        guard let started = process.started, let now = usage(of: process.pid)?.ri_proc_start_abstime else { return true }
+        return started == now
     }
 
     /// Waits until the process has ended. False when it is still there after `timeout`,
@@ -144,7 +147,7 @@ public enum ProcessList {
     public static func stop(_ process: RunningProcess, force: Bool) throws {
         guard process.canStop else { throw ProcessListError.notAllowed }
         // The number may belong to another program by now.
-        guard let path = path(of: process.pid), (path as NSString).lastPathComponent == process.name else { throw ProcessListError.changed }
+        guard isRunning(process) else { throw ProcessListError.changed }
         guard kill(process.pid, force ? SIGKILL : SIGTERM) == 0 else {
             throw ProcessListError.failed(String(cString: strerror(errno)))
         }
