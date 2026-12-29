@@ -227,6 +227,28 @@ Roly updates itself with [Sparkle](https://sparkle-project.org). Each release ne
 
 4. Commit `appcast.xml` and merge it into `main`. Installed copies find the update on their next check.
 
+### Notarized release
+
+macOS opens an app from the internet without a warning only when Apple has checked it. That needs an Apple Developer Program membership and a `Developer ID Application` certificate in the login Keychain.
+
+1. Save the sign-in for Apple's service once. The command asks for an Apple ID, an app-specific password and the team ID, and stores them in the Keychain under the name `roly`:
+
+   ```bash
+   xcrun notarytool store-credentials roly
+   ```
+
+2. Pack the release with the certificate:
+
+   ```bash
+   SIGN_IDENTITY="Developer ID Application: Name (TEAM)" NOTARY_PROFILE=roly scripts/package.sh
+   ```
+
+The app is then signed with the hardened runtime, and the app and the DMG are both checked by Apple before `appcast.xml` is written. When Apple does not accept a file, the script prints Apple's log and stops.
+
+Keep the Sparkle key the same in the release that changes the certificate: Sparkle accepts a new certificate or a new key, not both at once. macOS asks people for Full Disk Access again after that release.
+
+### The update key
+
 The public half of the key is `SUPublicEDKey` in `scripts/build-app.sh`. If the private key is lost, installed copies cannot verify new updates, so keep a backup:
 
 ```bash
