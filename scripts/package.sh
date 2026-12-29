@@ -30,6 +30,16 @@ app="dist/Roly.app"
 plist="$app/Contents/Info.plist"
 version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$plist")
 build=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$plist")
+# Sparkle offers an update only when the build number goes up.
+if grep -qF "<sparkle:version>$build</sparkle:version>" <<< "$(git show HEAD:appcast.xml)"; then
+  echo "Build $build is out already. Raise version and build in scripts/build-app.sh first." >&2
+  exit 1
+fi
+# With another signature than the last release, every user would lose the folder permissions.
+if [[ "$(codesign -dvv "$app" 2>&1)" == *"Signature=adhoc"* ]]; then
+  echo "The app is signed ad hoc. A release needs the certificate of the last one." >&2
+  exit 1
+fi
 name="Roly-$version"
 rm -f "dist/$name.zip" "dist/$name.dmg"
 ditto -c -k --keepParent "$app" "dist/$name.zip"
