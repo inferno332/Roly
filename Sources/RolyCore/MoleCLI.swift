@@ -57,7 +57,9 @@ public struct MoleCLI: Sendable {
                 if let section = MolePreview.section(in: line) { onSection(section) }
             }
         }
-        let output = try await CommandRunner.run(executable, ["clean", "--dry-run"], onLine: onLine)
+        // Roly never lists what is in the Trash, and Mole takes about 40 ms to measure each item there.
+        let output = try await CommandRunner.run(
+            executable, ["clean", "--dry-run"], environment: ["MOLE_SKIP_TRASH_CLEANUP": "1"], onLine: onLine)
         // Mole writes the list to a fixed file. Reject one left by an earlier run.
         let modified = try? FileManager.default
             .attributesOfItem(atPath: previewFile.path)[.modificationDate] as? Date
