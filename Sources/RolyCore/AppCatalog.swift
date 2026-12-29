@@ -250,11 +250,11 @@ public struct AppCatalog: Sendable {
             "Caches/\(id).ShipIt", "HTTPStorages/\(id).ShipIt",
         ] + settingsOfThisMac(id)
         let updates = app.updateFolder.map { name in CacheRules.InstalledUpdates.folders.map { String($0.dropFirst("Library/".count)) + "/" + name } } ?? []
-        // Background jobs that start a program inside the app, whatever their name.
+        // Background jobs that start a program inside the app or belong to it alone, whatever their name.
         let agents = ((try? FileManager.default.contentsOfDirectory(
             at: library.appending(path: "LaunchAgents"), includingPropertiesForKeys: nil)) ?? []).filter { file in
-                file.pathExtension == "plist"
-                    && StartupManager.read(file, scope: .user, overrides: [:])?.program.hasPrefix(app.url.path + "/") == true
+                guard file.pathExtension == "plist", let job = StartupManager.read(file, scope: .user, overrides: [:]) else { return false }
+                return job.program.hasPrefix(app.url.path + "/") || !hasCopy && job.ownerIDs == [id]
             }.map { "LaunchAgents/" + $0.lastPathComponent }
         var possible: [(String, Leftover.Reason)] = []
         let named = ["Application Support", "Caches", "Logs"]

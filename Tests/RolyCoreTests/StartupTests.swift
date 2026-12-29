@@ -23,6 +23,26 @@ struct StartupTests {
         #expect(item.displayName == "com.acme.agent")
     }
 
+    @Test func namesTheAppAnItemBelongsTo() async throws {
+        let sandbox = try Sandbox()
+        func write(_ label: String, _ more: [String: Any]) throws {
+            let plist = ["Label": label, "Program": "/usr/bin/true"].merging(more) { $1 }
+            let file = try sandbox.file("Agents/\(label).plist")
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: file)
+        }
+        try write("one.other.helper", ["AssociatedBundleIdentifiers": ["com.acme.gone", "com.acme.app"]])
+        try write("two.other.helper", ["AssociatedBundleIdentifiers": "com.acme.app"])
+        try write("com.acme.app.system.helper", [:])
+        try write("com.acme.apple", [:])
+        try write("com.acme.app.inside", ["Program": "/Applications/Inside.app/Contents/MacOS/x"])
+        let manager = StartupManager(folders: [(sandbox.home.appending(path: "Agents"), .user)], launchctl: { _ in Data() }) {
+            $0 == "com.acme.app" ? URL(filePath: "/Applications/Acme.app") : nil
+        }
+        let names = Dictionary(uniqueKeysWithValues: await manager.items().map { ($0.label, $0.displayName) })
+        #expect(names == ["one.other.helper": "Acme", "two.other.helper": "Acme", "com.acme.app.system.helper": "Acme",
+                          "com.acme.apple": "com.acme.apple", "com.acme.app.inside": "Inside"])
+    }
+
     @Test func anEnableRecordWinsOverTheFile() throws {
         let sandbox = try Sandbox()
         let file = try plist(sandbox, label: "com.acme.on", program: "/bin/ls", disabled: true)
