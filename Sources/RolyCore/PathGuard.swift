@@ -63,6 +63,11 @@ public struct PathGuard: Sendable {
         ".ssh", ".gnupg", ".aws", ".kube", ".trash", ".config/mole", "library/keychains",
         "library/mobile documents", "library/cloudstorage", "library/mail", "library/safari",
         "library/calendars", "library/accounts", "library/photos", "library/cookies/cookies.binarycookies",
+        // Contacts, call history, the state of iCloud Drive, privacy permissions and the Finder sidebar.
+        "library/application support/addressbook", "library/application support/callhistorydb",
+        "library/application support/callhistorytransactions", "library/application support/clouddocs",
+        "library/application support/icloud", "library/application support/com.apple.tcc",
+        "library/application support/com.apple.sharedfilelist",
     ]
     private static let sealedSuffixes = [".photoslibrary", ".keychain", ".keychain-db"]
 

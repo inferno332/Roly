@@ -27,6 +27,8 @@ struct PathGuardTests {
         ".ssh/id_ed25519", "Library/Keychains/login.keychain-db", "Library/Mobile Documents/x/y",
         "Library/Messages/chat.db", "Library/Messages/Attachments/a/b", "Library/Mail/V10/x",
         "Pictures/My.photoslibrary/originals/1.jpg", ".config/mole/whitelist", ".Trash/old",
+        "Library/Application Support/AddressBook/Sources/x", "Library/Application Support/CloudDocs/session/db",
+        "Library/Application Support/CallHistoryDB/x", "Library/Application Support/com.apple.sharedfilelist/x",
         // A case-insensitive disk treats these as the same folders.
         ".SSH/id_ed25519", "library/KEYCHAINS/login.keychain-db",
     ])
@@ -44,6 +46,15 @@ struct PathGuardTests {
         for purpose in [PathGuard.Purpose.cache, .userFile, .leftover] {
             #expect(rejection(folder, purpose) != nil, "\(purpose)")
         }
+    }
+
+    /// The folder itself can be picked in Disk Usage, so it needs the rule as much as what is inside.
+    @Test func contactsStayAndPhoneBackupsMayMove() throws {
+        try sandbox.file("Library/Application Support/AddressBook/a")
+        try sandbox.file("Library/Application Support/MobileSync/Backup/phone/a")
+        let support = sandbox.home.appending(path: "Library/Application Support").path
+        #expect(rejection(support + "/AddressBook", .userFile) == .protected)
+        #expect(rejection(support + "/MobileSync/Backup/phone", .userFile) == nil)
     }
 
     @Test func rejectsHomeItselfAndOutsidePaths() {
