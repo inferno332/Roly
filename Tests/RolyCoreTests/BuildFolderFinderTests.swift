@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import os
 import Testing
 @testable import RolyCore
 
@@ -50,6 +51,20 @@ struct BuildFolderFinderTests {
 
     private func addWeb(_ project: String = "web") throws {
         try add("\(project)/package.json", "\(project)/package-lock.json", "\(project)/node_modules/.package-lock.json", "\(project)/node_modules/a/index.js")
+    }
+
+    /// The Clean Up page keeps one finder for as long as Roly runs, which can be weeks.
+    @Test func countsTheQuietDaysFromTheSearch() async throws {
+        try addWeb()
+        makeOld()
+        let home = home, clock = OSAllocatedUnfairLock(initialState: Self.long)
+        let finder = BuildFolderFinder(
+            home: home, folders: { [home + "/Projects"] }, pathGuard: sandbox.pathGuard, now: clock.withLock { $0 }) { _ in FolderUse() }
+        #expect(try await finder.search().isEmpty, "Made only now")
+
+        clock.withLock { $0 = .now }
+
+        #expect(try await finder.search().map(\.path) == [home + "/Projects/web/node_modules"])
     }
 
     // MARK: Found

@@ -81,6 +81,9 @@ struct TrashBar: View {
         } message: {
             Text(message)
         }
+        // macOS keeps the old question on screen while its button already acts on what is selected now,
+        // such as an app dropped on the Dock icon meanwhile. So the user has to ask again.
+        .onChange(of: [question, String(count)]) { isConfirming = false }
     }
 
     private var confirmTitle: LocalizedStringKey {

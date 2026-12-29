@@ -8,8 +8,8 @@ public struct OrphanScanner: Sendable {
     private let library: URL
     /// The library of all users, where most plug-ins are.
     private let shared: URL?
-    /// Without Full Disk Access macOS would ask about each container.
-    private let canReadContainers: Bool
+    /// Without Full Disk Access macOS would ask about each container. Asked at each scan, as it can be allowed while Roly runs.
+    private let canReadContainers: @Sendable () -> Bool
     private let isKnown: @Sendable (String) -> Bool
 
     public init() {
@@ -21,7 +21,7 @@ public struct OrphanScanner: Sendable {
         }
     }
 
-    init(library: URL, shared: URL? = nil, canReadContainers: Bool = true, isKnown: @escaping @Sendable (String) -> Bool) {
+    init(library: URL, shared: URL? = nil, canReadContainers: @autoclosure @escaping @Sendable () -> Bool = true, isKnown: @escaping @Sendable (String) -> Bool) {
         (self.library, self.shared, self.canReadContainers, self.isKnown) = (library, shared, canReadContainers, isKnown)
     }
 
@@ -37,6 +37,7 @@ public struct OrphanScanner: Sendable {
         let vendors = Set((installed.map(\.bundleID) + plugIns(in: installed)).map(Self.vendor))
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         var groups: [String: [URL]] = [:], recent = Set<String>()
+        let canReadContainers = canReadContainers()
         for (folder, suffix) in Self.folders where canReadContainers || folder != Self.containers {
             let root = library.appending(path: folder)
             for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [] where name.hasSuffix(suffix) {

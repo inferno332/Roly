@@ -117,10 +117,15 @@ final class AppsModel {
         let gone = selectedIDs.subtracting(apps.map(\.id))
         if !gone.isEmpty { selectedIDs.subtract(gone) }
         selectWanted(isComplete: true)
+        // What the user took the tick off stays that way, although it is looked for again.
+        let unticked = Set(found.values.flatMap(\.items).map(\.id)).subtracting(chosenLeftovers)
         // Kept until here, so the page never says that an app has no data only because the list is loading.
         if refresh { found = [:] }
         // An app that was updated since it was selected counts as another version, and has to be searched again.
-        if selectedApps.contains(where: { found[$0.cacheKey] == nil }) { await findLeftovers() }
+        if selectedApps.contains(where: { found[$0.cacheKey] == nil }) {
+            await findLeftovers()
+            chosenLeftovers.subtract(unticked)
+        }
         await measure(apps)
         guard !Task.isCancelled else { return }
         // An uninstalled app or an old version needs no size any more.

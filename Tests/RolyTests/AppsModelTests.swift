@@ -190,6 +190,26 @@ struct AppsModelTests {
         }
     }
 
+    /// The data stays on screen while the list loads, so a tick can be taken off then.
+    @Test(arguments: ["1", "2"])
+    func loadingTheListAgainDoesNotTickWhatTheUserLeftOut(version: String) async throws {
+        try await TestHome.run { home in
+            try home.install("Demo", id: "com.acme.demo")
+            let cache = try home.file("Library/Caches/com.acme.demo/a").deletingLastPathComponent()
+            let settings = try home.file("Library/Preferences/com.acme.demo.plist")
+            let model = await loaded(home, selecting: "Demo")
+            #expect(model.chosenLeftovers == [cache.path, settings.path])
+            model.chosenLeftovers.remove(settings.path)
+            try home.install("Demo", id: "com.acme.demo", version: version)
+
+            await model.load(refresh: true)
+
+            #expect(model.chosenLeftovers == [cache.path])
+            await model.uninstall(using: home.history)
+            #expect(home.exists(settings) && !home.exists(cache))
+        }
+    }
+
     @Test func findsTheDataOfASelectedAppThatWasUpdated() async throws {
         try await TestHome.run { home in
             try home.install("Demo", id: "com.acme.demo")
