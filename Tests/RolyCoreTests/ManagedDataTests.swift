@@ -43,6 +43,17 @@ struct ManagedDataTests {
         #expect(await search(canReadProtected: false).map(\.name) == ["VS Code extensions", "Zalo files"])
     }
 
+    @Test func extensionsThatCanBeRemovedAreNotCountedAgain() async throws {
+        let folder = ".cursor/extensions/"
+        try sandbox.file(folder + "a.one-1.0/a", bytes: 900_000)
+        try sandbox.file(folder + "a.one-2.0/a", bytes: 300_000)
+        try Data(#"{"a.one-1.0": true}"#.utf8).write(to: sandbox.file(folder + ".obsolete"))
+        try Data(#"[{"relativeLocation": "a.one-2.0"}]"#.utf8).write(to: sandbox.file(folder + "extensions.json"))
+        let items = await search()
+        #expect(items.map(\.name) == ["Cursor extensions"])
+        #expect(items.allSatisfy { (300_000..<400_000).contains($0.size) })
+    }
+
     @Test func doesNotFollowALink() async throws {
         let elsewhere = try sandbox.file("elsewhere/a", bytes: 200_000).deletingLastPathComponent()
         try FileManager.default.createDirectory(at: sandbox.home.appending(path: ".lmstudio"), withIntermediateDirectories: true)
