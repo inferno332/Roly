@@ -14,6 +14,31 @@ import Testing
         return process
     }
 
+    // MARK: Browsers that run from a copy of themselves
+
+    private static let clone = "/private/var/folders/dd/x/X/com.google.Chrome.code_sign_clone/code_sign_clone.tiPsSv"
+
+    @Test func namesTheAppOfABrowserThatRunsFromACopy() {
+        let app = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        let copy = Self.clone + "/Google Chrome.app.bundle/Contents/MacOS/Google Chrome"
+        #expect(ProcessList.original(of: copy, listed: app) == app)
+        // The list can hold any text, so it only counts when it names the same app and program.
+        for listed in ["Google Chrome", "/Applications/Other.app/Contents/MacOS/Other", "x" + app, ""] {
+            #expect(ProcessList.original(of: copy, listed: listed) == copy)
+        }
+        let elsewhere = "/tmp/Google Chrome.app.bundle/Contents/MacOS/Google Chrome"
+        #expect(ProcessList.original(of: elsewhere, listed: app) == elsewhere)
+        #expect(ProcessList.original(of: "/opt/tool", listed: app) == "/opt/tool")
+    }
+
+    @Test func quittingABrowserQuitsTheBrowserAndNotAHelper() throws {
+        let app = "/Applications/Google Chrome.app/Contents/"
+        let program = ProcessList.original(of: Self.clone + "/Google Chrome.app.bundle/Contents/MacOS/Google Chrome", listed: app + "MacOS/Google Chrome")
+        let groups = ProcessGroup.build([process(50, app + "Frameworks/Helper.app/Contents/MacOS/Helper", parent: 70), process(70, program)])
+        #expect(groups.count == 1)
+        #expect(try #require(groups.first).main.pid == 70)
+    }
+
     // MARK: Why a process cannot be stopped
 
     @Test func namesTheReasonAProcessCannotBeStopped() {
