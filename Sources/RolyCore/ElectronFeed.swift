@@ -69,6 +69,8 @@ public struct ElectronFeed: Equatable, Sendable {
         case .github:
             struct Release: Decodable { let tag_name: String; let html_url: URL? }
             guard let release = try? JSONDecoder().decode(Release.self, from: data) else { return nil }
+            // A name such as "desktop-v2.0" cannot be compared.
+            guard release.tag_name.prefix(while: { $0 != "-" }).contains(where: \.isNumber) else { return nil }
             let page = release.html_url.flatMap { $0.scheme == "https" ? $0 : nil }
             return (Self.version(release.tag_name), page)
         case .generic:

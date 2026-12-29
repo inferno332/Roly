@@ -33,6 +33,23 @@ struct UpdateCoverageTests {
         #expect(UpdateCoverage.withoutSource(apps: apps).map(\.name) == ["Bare"])
     }
 
+    /// Homebrew never lists a cask without a version as outdated, so its silence says nothing.
+    @Test func aCaskWithoutAVersionIsNotUpToDate() async throws {
+        let sandbox = try Sandbox(), files = FileManager.default, room = sandbox.root.appending(path: "Caskroom")
+        for (name, version) in [("Nightly", "latest"), ("Stable", "1.0")] {
+            let contents = sandbox.apps.appending(path: name + ".app/Contents"), folder = room.appending(path: "\(name.lowercased())/\(version)")
+            try files.createDirectory(at: contents, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.acme.\(name)"], format: .xml, options: 0)
+                .write(to: contents.appending(path: "Info.plist"))
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+            try files.createSymbolicLink(atPath: folder.path + "/\(name).app", withDestinationPath: sandbox.apps.path + "/\(name).app")
+        }
+        let apps = await AppCatalog(folders: [sandbox.apps], library: sandbox.home, homebrew: HomebrewRecord(caskrooms: [room])).installedApps()
+        #expect(apps.map(\.isHomebrew) == [true, true])
+        #expect(UpdateCoverage.upToDate(apps: apps, check: UpdateCheck(), homebrewAnswered: true).map(\.name) == ["Stable"])
+        #expect(UpdateCoverage.withoutSource(apps: apps).map(\.name) == ["Nightly"])
+    }
+
     @Test func asksForTheFileOfThisChipWhenThereIsNoneForAll() async throws {
         var chat = app("Chat")
         chat.electronFeed = ElectronFeed.parse("provider: generic\nurl: https://updates.acme.com/mac")

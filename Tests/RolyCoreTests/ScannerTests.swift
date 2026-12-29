@@ -140,6 +140,17 @@ struct UpdateTests {
         #expect(Appcast.latest(in: Data(xml.utf8), system: "14.0") == .init(build: "20", display: "2.0"))
     }
 
+    /// Sparkle lists the older versions that only get a notice in elements of the same name.
+    @Test func appcastKeepsTheVersionOfAnInformationalUpdate() {
+        let xml = """
+        <rss xmlns:sparkle="x"><channel><item>
+          <sparkle:version><![CDATA[30]]></sparkle:version><sparkle:shortVersionString>3.0</sparkle:shortVersionString>
+          <sparkle:informationalUpdate><sparkle:version>10</sparkle:version><sparkle:belowVersion>5</sparkle:belowVersion></sparkle:informationalUpdate>
+        </item></channel></rss>
+        """
+        #expect(Appcast.latest(in: Data(xml.utf8), system: "14.0") == .init(build: "30", display: "3.0"))
+    }
+
     @Test func appcastLeavesOutReleasesForOtherMacs() {
         let xml = """
         <rss xmlns:sparkle="x"><channel>

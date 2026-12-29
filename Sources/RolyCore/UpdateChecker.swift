@@ -82,7 +82,9 @@ public struct UpdateChecker: Sendable {
     /// would install the app again. Homebrew keeps a link to each app it installed.
     static func isAppGone(cask: URL) -> Bool {
         let files = FileManager.default
-        let links = ((try? files.contentsOfDirectory(atPath: cask.path)) ?? []).filter { !$0.hasPrefix(".") }.flatMap { version in
+        // An update that could not clean up leaves the old version behind as "1.0.upgrading", with a real folder for the app.
+        let versions = ((try? files.contentsOfDirectory(atPath: cask.path)) ?? []).filter { !$0.hasPrefix(".") && !$0.hasSuffix(".upgrading") }
+        let links = versions.flatMap { version in
             let folder = cask.appending(path: version).path
             return ((try? files.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".app") }.map { folder + "/" + $0 }
         }
@@ -166,8 +168,12 @@ public struct UpdateChecker: Sendable {
     }
 
     private func sparkleUpdate(_ app: InstalledApp, feed: URL) async throws -> AppUpdate? {
-        guard let latest = Appcast.latest(in: try await fetch(feed)),
-              Version.isNewer(latest.build, than: app.build) else { return nil }
+        let (release, isComplete) = Appcast.read(try await fetch(feed))
+        guard let latest = release, Version.isNewer(latest.build, than: app.build) else {
+            // What could not be read may name a newer version.
+            guard isComplete else { throw URLError(.cannotParseResponse) }
+            return nil
+        }
         return .init(name: app.name, current: app.version, latest: latest.display, source: .sparkle(app: app.url), app: app.url,
                      notes: latest.notes)
     }
@@ -180,8 +186,8 @@ public struct UpdateChecker: Sendable {
             guard let other = feed.chipURL else { throw error }
             answer = try await fetch(other)
         }
-        guard let latest = feed.latest(in: answer),
-              Version.isNewer(latest.version, than: app.version) else { return nil }
+        guard let latest = feed.latest(in: answer) else { throw URLError(.cannotParseResponse) }
+        guard Version.isNewer(latest.version, than: app.version) else { return nil }
         return .init(name: app.name, current: app.version, latest: latest.version, source: .electron(app: app.url), app: app.url,
                      notes: latest.notes)
     }

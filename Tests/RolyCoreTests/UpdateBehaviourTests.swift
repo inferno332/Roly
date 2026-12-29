@@ -46,6 +46,38 @@ struct UpdateBehaviourTests {
         #expect(!check.isOffline)
     }
 
+    /// A sign-in page or a broken file is an answer too, but it says nothing about updates.
+    @Test(arguments: [
+        ("<!DOCTYPE html><html><body>Sign in<br></body></html>", true), ("<html><body>Moved</body></html>", true), ("", true),
+        ("<rss><channel><item><enclosure sparkle:version=\"1.0\"/></item><item><title>A & B</title></item></channel></rss>", true),
+        ("<rss><channel></channel></rss>", false), ("<rss><channel><item><enclosure sparkle:version=\"1.0\"/></item></channel></rss>", false),
+    ])
+    func anUnreadableFeedIsNotUpToDate(answer: String, isFailure: Bool) async {
+        let check = await UpdateChecker { _ in Data(answer.utf8) }.online(for: [app("A", feed: true)])
+        #expect(check.updates.isEmpty)
+        #expect(check.failed == (isFailure ? ["A"] : []))
+    }
+
+    @Test func aFeedThatBreaksOffStillTellsTheNewVersionItNames() async {
+        let feed = "<rss><channel><item><enclosure sparkle:version=\"2.0\"/></item><item><title>A & B</title></item></channel></rss>"
+        let check = await UpdateChecker { _ in Data(feed.utf8) }.online(for: [app("A", feed: true)])
+        #expect(check.updates.map(\.latest) == ["2.0"])
+        #expect(check.failed.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("provider: github\nowner: a\nrepo: b", #"{"message":"Moved"}"#, true), ("provider: github\nowner: a\nrepo: b", #"{"tag_name":"desktop-v2.0"}"#, true),
+        ("provider: github\nowner: a\nrepo: b", #"{"tag_name":"v1.0"}"#, false),
+        ("provider: generic\nurl: https://acme.test", "<html>Sign in</html>", true), ("provider: generic\nurl: https://acme.test", "version: 1.0", false),
+    ])
+    func anUnreadableElectronFeedIsNotUpToDate(feed: String, answer: String, isFailure: Bool) async {
+        var chat = app("Chat")
+        chat.electronFeed = ElectronFeed.parse(feed)
+        let check = await UpdateChecker { _ in Data(answer.utf8) }.online(for: [chat])
+        #expect(check.updates.isEmpty)
+        #expect(check.failed == (isFailure ? ["Chat"] : []))
+    }
+
     @Test func skippingKeepsTheNextVersionVisible() throws {
         let suite = UserDefaults.throwaway()
         func update(_ version: String) -> AppUpdate {

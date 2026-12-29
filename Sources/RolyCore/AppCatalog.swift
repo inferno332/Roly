@@ -26,6 +26,8 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     /// The Homebrew cask that installed it.
     public var cask: String?
     public var isHomebrew: Bool { cask != nil }
+    /// Whether Homebrew can tell when that cask is outdated.
+    var hasCaskVersion = true
     public var electronFeed: ElectronFeed?
     /// On a disk other than the startup disk.
     public var isExternal = false
@@ -163,6 +165,7 @@ public struct AppCatalog: Sendable {
         let dates = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey])
         app.installed = dates?.addedToDirectoryDate ?? dates?.creationDate
         app.cask = brewed[url.path] ?? brewed[url.resolvingSymlinksInPath().path]
+        app.hasCaskVersion = app.cask.map(homebrew.hasVersion) ?? true
         app.isExternal = url.resolvingSymlinksInPath().path.hasPrefix("/Volumes/")
         app.traits = Self.traits(of: url, info: info)
         if Self.providesDeveloperTools(url) { app.traits.insert(.developerTools) }
@@ -249,6 +252,8 @@ public struct AppCatalog: Sendable {
             // Electron apps update themselves with a helper that keeps the last download here.
             "Caches/\(id).ShipIt", "HTTPStorages/\(id).ShipIt",
         ] + settingsOfThisMac(id)
+        // The beta of an Electron app often uses the same folder as the stable version.
+        let sharesUpdates = hasCopy || others.contains { $0.updateFolder != nil && $0.updateFolder?.lowercased() == app.updateFolder?.lowercased() }
         let updates = app.updateFolder.map { name in CacheRules.InstalledUpdates.folders.map { String($0.dropFirst("Library/".count)) + "/" + name } } ?? []
         // Background jobs that start a program inside the app or belong to it alone, whatever their name.
         let agents = ((try? FileManager.default.contentsOfDirectory(
@@ -258,7 +263,7 @@ public struct AppCatalog: Sendable {
             }.map { "LaunchAgents/" + $0.lastPathComponent }
         var possible: [(String, Leftover.Reason)] = []
         let named = ["Application Support", "Caches", "Logs"]
-        if app.name.count >= 3, !others.contains(where: { $0.name == app.name }) {
+        if app.name.count >= 3, !others.contains(where: { $0.name == app.name || $0.innerName == app.name }) {
             possible += named.map { ("\($0)/\(app.name)", .name) }
         }
         if let name = app.innerName, Self.isOwnFolder(name),
@@ -279,7 +284,7 @@ public struct AppCatalog: Sendable {
         }
         var seen = Set<String>()
         let candidates = agents.map { ($0, Leftover.Reason.backgroundJob) } + exact.map { ($0, hasCopy ? .otherCopy : .identifier) }
-            + updates.map { ($0, hasCopy ? .otherCopy : .updates) } + possible
+            + updates.map { ($0, sharesUpdates ? .otherCopy : .updates) } + possible
         return candidates.filter { seen.insert($0.0.lowercased()).inserted }.map { (library.appending(path: $0.0).path, $0.1) }
     }
 }

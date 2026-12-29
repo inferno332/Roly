@@ -29,6 +29,13 @@ public enum Version {
         return (numbers(String(found.1)), [stage, Int(found.3) ?? 0])
     }
 
+    /// Whether both have the same numbers, whatever beta or build of them each one is.
+    static func hasSameNumbers(_ one: String, _ other: String) -> Bool {
+        !isNewer(release(one), than: release(other)) && !isNewer(release(other), than: release(one))
+    }
+
+    private static func release(_ text: String) -> String { parse(text).numbers.map(String.init).joined(separator: ".") }
+
     private static let released = 4
 
     private static func numbers(_ text: String) -> [Int] {
@@ -42,11 +49,18 @@ final class Appcast: NSObject, XMLParserDelegate {
     struct Release: Equatable { let build: String; let display: String; var notes: URL? = nil }
 
     static func latest(in data: Data, system: String = systemVersion, isAppleSilicon: Bool = isAppleSilicon) -> Release? {
+        read(data, system: system, isAppleSilicon: isAppleSilicon).latest
+    }
+
+    /// `isComplete` is false for an answer that is no feed, such as a sign-in page, or that breaks off.
+    static func read(
+        _ data: Data, system: String = systemVersion, isAppleSilicon: Bool = isAppleSilicon
+    ) -> (latest: Release?, isComplete: Bool) {
         let reader = Appcast(system: system, isAppleSilicon: isAppleSilicon)
         let parser = XMLParser(data: data)
         parser.delegate = reader
-        parser.parse()
-        return reader.best
+        let isWhole = parser.parse()
+        return (reader.best, isWhole && reader.hasChannel)
     }
 
     static var systemVersion: String {
@@ -72,7 +86,9 @@ final class Appcast: NSObject, XMLParserDelegate {
     private var best: Release?
     private var fields: [String: String] = [:]
     private var text = ""
-    private var inDeltas = false
+    private var hasChannel = false
+    /// Inside a list of other versions: those with a smaller download, or those that only get a notice.
+    private var inOtherVersions = false
     private init(system: String, isAppleSilicon: Bool) { (self.system, self.isAppleSilicon) = (system, isAppleSilicon) }
 
     /// The same limits that Sparkle checks, so the app itself will offer this release too.
@@ -89,8 +105,9 @@ final class Appcast: NSObject, XMLParserDelegate {
         text = ""
         switch name {
         case "item": fields = [:]
-        case "sparkle:deltas": inDeltas = true
-        case "enclosure" where !inDeltas:
+        case "channel": hasChannel = true
+        case "sparkle:deltas", "sparkle:informationalUpdate": inOtherVersions = true
+        case "enclosure" where !inOtherVersions:
             for key in ["sparkle:version", "sparkle:shortVersionString", "sparkle:os"] where fields[key] == nil {
                 fields[key] = attributes[key]
             }
@@ -102,7 +119,8 @@ final class Appcast: NSObject, XMLParserDelegate {
 
     func parser(_: XMLParser, didEndElement name: String, namespaceURI _: String?, qualifiedName _: String?) {
         switch name {
-        case "sparkle:deltas": inDeltas = false
+        case "sparkle:deltas", "sparkle:informationalUpdate": inOtherVersions = false
+        case "sparkle:version" where inOtherVersions: break
         case "sparkle:version", "sparkle:shortVersionString", "sparkle:channel", "sparkle:minimumSystemVersion",
              "sparkle:maximumSystemVersion", "sparkle:hardwareRequirements", "link":
             fields[name] = text.trimmingCharacters(in: .whitespacesAndNewlines)

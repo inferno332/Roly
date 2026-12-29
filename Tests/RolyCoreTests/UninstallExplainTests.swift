@@ -135,6 +135,34 @@ struct UninstallExplainTests {
         #expect(await catalog.leftovers(of: code, installed: more).items.isEmpty)
     }
 
+    /// The stable and the beta version of an Electron app often name the folder for their updates the same.
+    @Test func aSharedUpdateFolderIsNotTicked() async throws {
+        try sandbox.file("Library/Caches/chat-updater/pending/x")
+        try sandbox.file("Library/Application Support/Chat/x")
+        var chat = app("Chat", "com.acme.chat"), beta = app("Chat Beta", "com.acme.chat.beta")
+        chat.updateFolder = "chat-updater"
+        (beta.updateFolder, beta.innerName) = ("chat-updater", "Chat")
+        let catalog = AppCatalog(folders: [], library: sandbox.home.appending(path: "Library"))
+        #expect(await catalog.leftovers(of: beta, installed: [chat, beta]).items.map(\.reason) == [.otherCopy])
+        // The beta calls itself "Chat" as well, so its data may be in that folder.
+        #expect(await catalog.leftovers(of: chat, installed: [chat, beta]).items.map(\.reason) == [.otherCopy])
+        #expect(await catalog.leftovers(of: chat, installed: [chat]).items.map(\.reason) == [.updates, .name])
+    }
+
+    /// Homebrew can leave the old version behind as a real folder when an update could not clean up.
+    @Test func anInterruptedUpgradeDoesNotHideARemovedApp() throws {
+        let room = sandbox.root.appending(path: "Caskroom"), files = FileManager.default
+        try files.createDirectory(at: room.appending(path: "demo/1.0.upgrading/Demo.app/Contents"), withIntermediateDirectories: true)
+        try files.createDirectory(at: room.appending(path: "demo/2.0"), withIntermediateDirectories: true)
+        let installed = sandbox.apps.appending(path: "Demo.app")
+        try files.createDirectory(at: installed, withIntermediateDirectories: true)
+        try files.createSymbolicLink(at: room.appending(path: "demo/2.0/Demo.app"), withDestinationURL: installed)
+        let record = HomebrewRecord(caskrooms: [room])
+        #expect(record.stale(["demo"]).isEmpty)
+        try files.removeItem(at: installed)
+        #expect(record.stale(["demo"]) == ["demo"])
+    }
+
     @Test func offersHomebrewOnlyWhenEveryAppOfACaskIsGone() throws {
         let room = sandbox.root.appending(path: "Caskroom"), files = FileManager.default
         for (cask, name) in [("pair", "One"), ("pair", "Two"), ("solo", "Three")] {
