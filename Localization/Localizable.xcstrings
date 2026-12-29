@@ -2637,6 +2637,16 @@
         }
       }
     },
+    "Collapsed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đóng"
+          }
+        }
+      }
+    },
     "Command": {
       "localizations": {
         "vi": {
@@ -3631,6 +3641,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở rộng bảng"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở"
           }
         }
       }
