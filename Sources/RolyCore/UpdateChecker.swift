@@ -196,7 +196,9 @@ public struct UpdateChecker: Sendable {
             let formulae: [Entry]
             let casks: [Entry]
         }
-        let outdated = try MoleJSON.decode(Outdated.self, from: data)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let outdated = try decoder.decode(Outdated.self, from: data)
         func updates(_ entries: [Outdated.Entry], isCask: Bool) -> [AppUpdate] {
             // Cask versions may carry a build hash after a comma.
             func short(_ text: String) -> String { String(text.prefix { $0 != "," }) }

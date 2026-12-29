@@ -8,14 +8,14 @@ import RolyCore
 struct OverviewHero: View {
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
-    let status: SystemStatus?
+    let batteryCapacity: Int?
     let brokenStartupItems: Int
     let newStartupItems: Int
     let open: (Page) -> Void
 
     var body: some View {
         let advice = live.advice(
-            batteryCapacity: status?.batteries?.first?.capacity,
+            batteryCapacity: batteryCapacity,
             brokenStartupItems: brokenStartupItems,
             newStartupItems: newStartupItems
         )

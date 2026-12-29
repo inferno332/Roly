@@ -30,7 +30,7 @@ struct StatusView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         OverviewHero(
-                            status: model.status,
+                            batteryCapacity: model.hardware?.batteryCapacity,
                             brokenStartupItems: broken,
                             newStartupItems: newCount,
                             open: open
@@ -43,7 +43,6 @@ struct StatusView: View {
                         }
 
                         OverviewTiles(
-                            status: model.status,
                             brokenStartupItems: broken,
                             newStartupItems: newCount,
                             subject: subject,
@@ -71,7 +70,7 @@ struct StatusView: View {
                     .frame(height: 1)
                     .padding(.horizontal, 28)
 
-                StatusCombinedFooter(status: model.status)
+                StatusCombinedFooter(hardware: model.hardware)
             }
             .besideArtwork(maxWidth: 920)
         } wideStage: {
@@ -94,7 +93,7 @@ struct StatusView: View {
         .task { await processes.watch(interval: .seconds(5)) }
         .task {
             await startup.load()
-            if model.status == nil { await model.refresh() }
+            if model.hardware == nil { await model.refresh() }
         }
     }
 
@@ -110,12 +109,12 @@ struct StatusView: View {
 }
 
 private struct StatusCombinedFooter: View {
-    let status: SystemStatus?
+    let hardware: HardwareReport?
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let capacity = status?.batteries?.first?.capacity
+        let capacity = hardware?.batteryCapacity
         HStack(spacing: 0) {
             FooterReading(title: String(localized: "Network")) {
                 Text(verbatim: "\(String(localized: "Network")) · \(live.connection ?? String(localized: "Offline"))".uppercased())
@@ -132,7 +131,7 @@ private struct StatusCombinedFooter: View {
                     BatteryDetails(battery: battery, details: live.details?.battery, capacity: capacity)
                     Divider()
                 }
-                AccessoryDetails(devices: status?.bluetooth ?? [])
+                AccessoryDetails(devices: hardware?.devices ?? [])
             }
         }
         .font(.system(size: 10.5, weight: .medium, design: .monospaced))

@@ -7,7 +7,6 @@ import RolyCore
 struct OverviewTiles: View {
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
-    let status: SystemStatus?
     let brokenStartupItems: Int
     let newStartupItems: Int
     /// What the map beside the readings shows. A click on a reading changes it.

@@ -3,12 +3,6 @@ import XCTest
 @testable import RolyCore
 
 final class RolyCoreTests: XCTestCase {
-    func testStatusToleratesMissingCollectors() throws {
-        let status = try MoleJSON.decode(SystemStatus.self, from: Data(#"{"health_score":90}"#.utf8))
-        XCTAssertEqual(status.healthScore, 90)
-        XCTAssertNil(status.topProcesses)
-    }
-
     func testLiveSampler() async throws {
         var sampler = LiveSampler()
         XCTAssertNil(sampler.sample().cpuPercent)
@@ -44,7 +38,7 @@ final class RolyCoreTests: XCTestCase {
 
     func testInstalledMole() async throws {
         guard let cli = try? MoleCLI.locate() else { throw XCTSkip("Mole CLI is not installed") }
-        let status = try await cli.status()
-        XCTAssertNotNil(status.healthScore)
+        let version = try await cli.version()
+        XCTAssertNotNil(version.wholeMatch(of: /\d+(\.\d+)+/), version)
     }
 }

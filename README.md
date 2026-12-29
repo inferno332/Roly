@@ -138,7 +138,7 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
   brew install mole
   ```
 
-  Without Mole, Roly still runs and finds caches itself, but the build folder search, the deeper cache search and battery health are unavailable.
+  Without Mole, Roly still runs and finds caches itself, but the build folder search and the deeper cache search are unavailable.
 
 ### Download
 

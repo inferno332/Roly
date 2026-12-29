@@ -143,7 +143,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | Blocker | Now | Needed | Who |
 |---|---|---|---|
 | macOS blocks the app | Signed with a local certificate, not notarized | Apple Developer Program ($99 a year), Developer ID, hardened runtime, notarization | Owner for the account. Scripts can be prepared now |
-| Needs Mole | Build folders, battery health and the deeper search. Disk Usage no longer needs it | Own searches | Can be done now, except build folders |
+| Needs Mole | Build folders and the deeper search. Disk Usage and battery health no longer need it | Own searches | Can be done now, except build folders |
 | Bundle ID `dev.local.roly` | A placeholder | A final ID on an own domain, before the first paid copy. A change loses permissions and settings, so it is done once | Owner picks. The move of settings can be prepared |
 | No shop | No site, payment or license keys | One page, one payment service | Owner |
 | Tested on one Mac | Apple silicon, one macOS version | A second Mac, macOS 14, a Mac without developer tools | Partly: macOS 14 and a clean system can be tested in CI |
@@ -157,7 +157,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | # | Work | Why | Effort | |
 |---|---|---|---|---|
 | 1 | Disk Usage without Mole | A whole page was empty without Mole. Needs no rules from Mole | 1 to 2 days | Done |
-| 2 | Battery health and accessories without Mole | The last use of `mo status` | Half a day | Now |
+| 2 | Battery health and accessories without Mole | The last use of `mo status`. Overview showed an error without Mole | Half a day | Done |
 | 3 | Build and package scripts ready for Developer ID, hardened runtime and notarization | The first paid build then takes an hour, not a week | Half a day | Now |
 | 4 | Join the Apple Developer Program | Nothing can be sold before this | $99 a year, a few days | Owner |
 | 5 | License, model, price and name | See below | | Owner |

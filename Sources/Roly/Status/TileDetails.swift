@@ -187,13 +187,13 @@ struct BatteryDetails: View {
 
 /// Keyboards, mice, headphones and phones that are connected, with their charge when they report it.
 struct AccessoryDetails: View {
-    /// From the last `mo status`, which also knows devices that the registry does not.
-    let devices: [SystemStatus.Device]
+    /// From when the page opened. It also knows devices that the registry does not.
+    let devices: [HardwareReport.Device]
     @State private var registry: [Accessory] = []
 
     var body: some View {
-        let charged = Accessories.merge(status: devices, registry: registry)
-        let silent = devices.filter { device in device.connected && !charged.contains { $0.name.lowercased() == device.name.lowercased() } }
+        let charged = Accessories.merge(devices: devices, registry: registry)
+        let silent = devices.filter { device in !charged.contains { $0.name.lowercased() == device.name.lowercased() } }
         Text("Connected devices").font(.callout.weight(.semibold))
             // A walk over the registry takes a few milliseconds, so it runs each time this opens.
             .task { registry = await Task.detached { Accessories.read() }.value }
