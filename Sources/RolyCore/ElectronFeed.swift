@@ -11,13 +11,25 @@ public struct ElectronFeed: Equatable, Sendable {
 
     public let provider: Provider
 
-    public static func parse(_ text: String) -> ElectronFeed? {
+    private static func values(in text: String) -> [String: String] {
         var values: [String: String] = [:]
         for line in text.split(separator: "\n") {
             guard let colon = line.firstIndex(of: ":"), !line.hasPrefix(" ") else { continue }
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "'\"")))
             values[String(line[..<colon])] = value
         }
+        return values
+    }
+
+    /// Where in `CacheRules.InstalledUpdates.folders` the app `id` keeps its downloads. Only a name that nothing else would have.
+    static func downloadFolder(in text: String, of id: String) -> String? {
+        guard let name = values(in: text)["updaterCacheDirName"], isName(name),
+              name.hasSuffix("-updater") || name.contains(".") && name.lowercased() == id.lowercased() else { return nil }
+        return name
+    }
+
+    public static func parse(_ text: String) -> ElectronFeed? {
+        let values = values(in: text)
         // Another channel has its own feed file, which is not asked for here.
         guard values["channel"] == nil || values["channel"] == "latest" else { return nil }
         switch values["provider"] {
