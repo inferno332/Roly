@@ -8,6 +8,8 @@ final class PageRequest {
     static let shared = PageRequest()
     /// Set until the window has switched to it.
     var page: Page?
+    /// Apps or a folder dropped on the Dock icon, until the window has shown them.
+    var dropped: [URL] = []
     /// Filled in by the window, so both can be opened after it was closed.
     @ObservationIgnored var showWindow: (() -> Void)?
     @ObservationIgnored var openSettings: (() -> Void)?

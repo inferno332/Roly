@@ -35,6 +35,31 @@ struct AppsModelTests {
         }
     }
 
+    @Test func selectsAppsDroppedOnRoly() async throws {
+        try await TestHome.run { home in
+            try home.install("Demo", id: "com.acme.demo")
+            try home.install("Other", id: "com.acme.other")
+            let model = await loaded(home, selecting: "Other")
+            // Both ways Finder writes the address of an app.
+            model.review([URL(filePath: appURL("Demo", home).path + "/", directoryHint: .isDirectory)])
+            #expect(model.selected?.name == "Demo" && model.message == nil)
+
+            // Installed since the list was read.
+            try home.install("New", id: "com.acme.new")
+            model.review([appURL("New", home)])
+            #expect(model.selected?.name == "Demo")
+            await model.load()
+            #expect(model.selected?.name == "New" && model.message == nil)
+
+            model.review([appURL("Demo", home), URL(filePath: "/System/Applications/Chess.app")])
+            await model.load()
+            await model.findLeftovers()
+            #expect(model.selected?.name == "Demo")
+            #expect(model.message?.contains("Chess") == true)
+            #expect(home.exists(appURL("Demo", home)), "Nothing moves by itself")
+        }
+    }
+
     /// An app writes its settings once more when it quits, and an update may be installed then too.
     @Test func movesAnAppThatWasUpdatedAndWroteItsSettings() async throws {
         try await TestHome.run { home in

@@ -29,6 +29,7 @@ struct RootView: View {
     @AppStorage("welcomeShown") private var welcomeShown = false
     @State private var isWelcoming = false
     @State private var isAskingAccess = false
+    @State private var isDropTarget = false
     @MainActor private static var hasAskedForAccess = false
 
     @Environment(\.colorScheme) private var scheme
@@ -77,6 +78,8 @@ struct RootView: View {
         // Unified Editorial Broadsheet matte paper surface across every page.
         .background { DotGridBackdrop() }
         .background { WindowChromeConfigurator() }
+        .dropDestination(for: URL.self) { urls, _ in open(urls) } isTargeted: { isDropTarget = $0 }
+        .overlay { if isDropTarget { DropHint() } }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }
         .sheet(item: Bindable(removedApps).reviewing) { RemovedAppSheet(model: removedApps, removed: $0) }
@@ -110,6 +113,48 @@ struct RootView: View {
             page = requested
             PageRequest.shared.page = nil
         }
+        .onChange(of: PageRequest.shared.dropped, initial: true) {
+            let dropped = PageRequest.shared.dropped
+            guard !dropped.isEmpty else { return }
+            PageRequest.shared.dropped = []
+            open(dropped)
+        }
+    }
+
+    /// Shows what was dropped on the window or the Dock icon: an app for review, a folder with what fills it. False for other files.
+    @discardableResult private func open(_ urls: [URL]) -> Bool {
+        let dropped = urls.filter { $0.isFileURL && $0.pathExtension.lowercased() == "app" }
+        if !dropped.isEmpty {
+            apps.review(dropped)
+            // The page loads the list itself when it opens.
+            if page == .apps { Task { await apps.load() } } else { page = .apps }
+            return true
+        }
+        guard !disk.isMoving, let folder = urls.first(where: { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true })
+        else { return false }
+        disk.start(at: folder)
+        page = .disk
+        return true
+    }
+}
+
+/// Says what a drop does, while something is held over the window.
+private struct DropHint: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Text("Drop an app to see what uninstalling it removes, or a folder to see what fills it.")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Surface.ink(scheme))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(Surface.page(scheme), in: Capsule())
+            .overlay { Capsule().strokeBorder(Surface.hairline(scheme)) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { Surface.page(scheme).opacity(0.6) }
+            .overlay { Rectangle().strokeBorder(Color.accentColor, lineWidth: 3) }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 }
 

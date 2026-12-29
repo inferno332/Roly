@@ -40,6 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ])
     }
 
+    /// Apps or a folder dropped on the Dock icon. They are only shown.
+    func application(_: NSApplication, open urls: [URL]) {
+        PageRequest.shared.dropped = urls
+        PageRequest.shared.show()
+    }
+
     /// A single-window app would quit with its window, and the menu bar item with it.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 
