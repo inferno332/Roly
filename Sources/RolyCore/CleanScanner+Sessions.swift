@@ -2,6 +2,13 @@
 import Foundation
 
 extension CleanScanner {
+    /// Whether an AI coding tool has kept anything here, of any age. Without one there is nothing to choose an age for.
+    public var hasAISessions: Bool {
+        [".claude/projects", ".cursor/projects", ".codex/sessions", ".codex/archived_sessions"].contains {
+            (try? FileManager.default.contentsOfDirectory(atPath: home + "/" + $0))?.contains { !$0.hasPrefix(".") } ?? false
+        }
+    }
+
     /// Conversation files from AI coding tools that were not touched recently,
     /// one row per project. Only session files match, so settings and memory are left alone.
     public func aiSessions(olderThan days: Int = 60, now: Date = .now) async -> [CleanItem] {

@@ -54,6 +54,16 @@ struct AISessionTests {
         await CleanScanner(home: sandbox.home.path).aiSessions().sorted { $0.title < $1.title }
     }
 
+    @Test func tellsWhetherAnAIToolIsUsedHere() throws {
+        let scanner = CleanScanner(home: sandbox.home.path)
+        #expect(!scanner.hasAISessions)
+        // An empty folder, or one Finder has looked into, is no use.
+        try sandbox.file(".codex/sessions/.DS_Store")
+        #expect(!scanner.hasAISessions)
+        try session(".codex/sessions/2026/01/01/r.jsonl", in: nil, daysOld: 1)
+        #expect(scanner.hasAISessions)
+    }
+
     @Test func takesOnlyTheTranscriptsOfCursor() async throws {
         try session(".cursor/projects/w-one/agent-transcripts/a/a.jsonl", in: nil, daysOld: 100)
         try session(".cursor/projects/w-one/agent-transcripts/b/b.jsonl", in: nil, daysOld: 1)
