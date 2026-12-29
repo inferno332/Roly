@@ -21,4 +21,9 @@ struct RelativeDateTests {
         let text = Date.now.addingTimeInterval(Double(-days) * 86_400).relativeInSentence(locale: Locale(identifier: "en"))
         #expect(text == expected)
     }
+
+    @Test func saysJustNowForTheLastMinute() {
+        #expect(Date.now.addingTimeInterval(-5).relativeInSentence() == "just now")
+        #expect(Date.now.addingTimeInterval(-120).relativeInSentence() != "just now")
+    }
 }

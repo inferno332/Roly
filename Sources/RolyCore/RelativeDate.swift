@@ -5,6 +5,8 @@ extension Date {
     /// "yesterday", "2 weeks ago": for the middle of a sentence. The system's Vietnamese words
     /// for the last days start with a capital, even when told they are not at the start.
     public func relativeInSentence(locale: Locale = .current) -> String {
+        // The system says "now", which reads badly after a verb.
+        if abs(timeIntervalSinceNow) < 60 { return String(localized: "just now") }
         var style = RelativeFormatStyle(presentation: .named)
         style.locale = locale
         let text = style.format(wholeMonths(until: .now))

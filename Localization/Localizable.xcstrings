@@ -11970,6 +11970,16 @@
           }
         }
       }
+    },
+    "just now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mới vừa rồi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
