@@ -8,31 +8,36 @@ public struct OrphanScanner: Sendable {
     private let library: URL
     /// The library of all users, where most plug-ins are.
     private let shared: URL?
+    /// Without Full Disk Access macOS would ask about each container.
+    private let canReadContainers: Bool
     private let isKnown: @Sendable (String) -> Bool
 
     public init() {
-        self.init(library: .libraryDirectory, shared: URL(filePath: "/Library")) { id in
+        self.init(
+            library: .libraryDirectory, shared: URL(filePath: "/Library"), canReadContainers: FullDiskAccess().status() == .granted
+        ) { id in
             // Launch Services also knows apps outside the usual folders.
             (LSCopyApplicationURLsForBundleIdentifier(id as CFString, nil)?.takeRetainedValue() as? [URL])?.isEmpty == false
         }
     }
 
-    init(library: URL, shared: URL? = nil, isKnown: @escaping @Sendable (String) -> Bool) {
-        (self.library, self.shared, self.isKnown) = (library, shared, isKnown)
+    init(library: URL, shared: URL? = nil, canReadContainers: Bool = true, isKnown: @escaping @Sendable (String) -> Bool) {
+        (self.library, self.shared, self.canReadContainers, self.isKnown) = (library, shared, canReadContainers, isKnown)
     }
 
+    private static let containers = "Containers"
     private static let folders = [
         ("Application Support", ""), ("Caches", ""), ("HTTPStorages", ""), ("WebKit", ""), ("Logs", ""),
-        ("Preferences", ".plist"), ("Saved Application State", ".savedState"),
+        ("Preferences", ".plist"), ("Saved Application State", ".savedState"), (containers, ""),
     ]
     /// Command-line tools and shared services that never appear as an app.
     private static let ignoredVendors: Set<String> = ["com.apple", "org.swift", "com.github", "io.github", "org.python", "org.nodejs"]
 
     public func scan(installed: [InstalledApp], unusedFor days: Int = 30, now: Date = .now) async -> [CleanItem] {
-        let vendors = Set((installed.map(\.bundleID) + plugIns()).map(Self.vendor))
+        let vendors = Set((installed.map(\.bundleID) + plugIns(in: installed)).map(Self.vendor))
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         var groups: [String: [URL]] = [:], recent = Set<String>()
-        for (folder, suffix) in Self.folders {
+        for (folder, suffix) in Self.folders where canReadContainers || folder != Self.containers {
             let root = library.appending(path: folder)
             for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [] where name.hasSuffix(suffix) {
                 let id = String(name.dropLast(suffix.count))
@@ -40,6 +45,8 @@ public struct OrphanScanner: Sendable {
                 let vendor = Self.vendor(id)
                 guard !vendors.contains(vendor), !Self.ignoredVendors.contains(vendor) else { continue }
                 let url = root.appending(path: name)
+                // Documents that an app kept in its container are the user's own.
+                if folder == Self.containers, !Self.isEmpty(url.appending(path: "Data/Documents")) { continue }
                 let changed = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
                 // One fresh file means something still uses this identifier.
                 if changed.map({ $0 > limit }) ?? true { recent.insert(id) }
@@ -59,7 +66,7 @@ public struct OrphanScanner: Sendable {
     }
 
     /// Identifiers of what runs inside other apps. Launch Services does not know most of it, and its data can hold a license.
-    private func plugIns() -> [String] {
+    private func plugIns(in installed: [InstalledApp]) -> [String] {
         func identifiers(in folder: URL, depth: Int) -> [String] {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
             return names.filter { !$0.hasPrefix(".") }.flatMap { name -> [String] in
@@ -70,12 +77,21 @@ public struct OrphanScanner: Sendable {
                 return depth > 1 ? identifiers(in: item, depth: depth - 1) : []
             }
         }
-        return [library, shared].compactMap(\.self).flatMap { library in
+        // A widget or a helper can have an identifier unlike that of its app.
+        let embedded = installed.flatMap { app in
+            ["PlugIns", "Extensions", "Library/LoginItems"].flatMap { identifiers(in: app.url.appending(path: "Contents/" + $0), depth: 1) }
+        }
+        return embedded + [library, shared].compactMap(\.self).flatMap { library in
             // Audio plug-ins are sorted by kind, and some makers add a folder of their own.
             ["Audio/Plug-Ins", "Input Methods", "PreferencePanes", "QuickLook", "Screen Savers", "Services"].flatMap {
                 identifiers(in: library.appending(path: $0), depth: 3)
             }
         }
+    }
+
+    private static func isEmpty(_ folder: URL) -> Bool {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.allSatisfy { $0.hasPrefix(".") }
     }
 
     /// Rows whose app was installed again after the scan. Its data is no longer left over.
