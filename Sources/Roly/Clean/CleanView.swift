@@ -455,7 +455,7 @@ struct CleanView: View {
             List(selection: $focusedID) {
                 ForEach(CleanScope.allCases.flatMap(\.categories)) { category in
                     let items = filter.apply(to: model.items[category] ?? [])
-                    let isAgeShown = category == .aiSession && model.hasScanned && !filter.isSearching
+                    let isAgeShown = category == .aiSession && model.hasScanned && model.hasAISessions && !filter.isSearching
                     if !items.isEmpty || isAgeShown {
                         CleanSection(
                             category: category,

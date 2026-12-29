@@ -9,6 +9,8 @@ final class CleanModel {
     private(set) var managed: [ManagedItem] = []
     /// Nil when sessions are not listed.
     private(set) var sessionDays: Int?
+    /// False when no AI tool is used on this Mac. Its group would only ask people what it means.
+    private(set) var hasAISessions = false
     private(set) var freeSpace: Int64?
     private(set) var hasScanned = false
     /// Mole has added to the last scan already.
@@ -76,7 +78,7 @@ final class CleanModel {
     var canMove: Bool { !isMoving && (!isScanning || progress.isReadyToMove) }
 
     /// With sessions turned off the results stay, since the menu to turn them on is there.
-    var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && sessionDays == nil) }
+    var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && hasAISessions && sessionDays == nil) }
 
     func items(in scope: CleanScope) -> [CleanItem] { scope.categories.flatMap { items[$0] ?? [] } }
 
@@ -95,6 +97,7 @@ final class CleanModel {
         managed = []
         leftOut = []
         sessionDays = SessionAge.saved
+        hasAISessions = CleanScanner().hasAISessions
         items = [:]
         hasScanned = false
         hasSearchedDeeper = false
