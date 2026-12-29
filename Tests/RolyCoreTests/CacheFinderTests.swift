@@ -303,7 +303,7 @@ struct CacheFinderTests {
         let entries = await finder().search().entries
         let rows = CleanScanner(home: sandbox.home.path).caches(from: entries)
         #expect(Set(rows.map(\.category)) == [.appCache, .browser, .developer])
-        #expect(rows.contains { $0.title == "bun · install" })
+        #expect(rows.contains { $0.title == "bun" })
         #expect(entries.allSatisfy { $0.size > 0 })
         for entry in entries { #expect(throws: Never.self) { try sandbox.pathGuard.validate(entry.path, for: .cache) } }
     }

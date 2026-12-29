@@ -11920,6 +11920,36 @@
           }
         }
       }
+    },
+    "Crash reports": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo sự cố"
+          }
+        }
+      }
+    },
+    "App Store, Music and TV": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store, Nhạc và TV"
+          }
+        }
+      }
+    },
+    "Zsh completions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gợi ý lệnh của Zsh"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
