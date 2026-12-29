@@ -80,6 +80,7 @@ Roly keeps its settings, the History of what you moved, the folders you chose to
 | When you click Check on the Updates page | Apple's App Store, for apps you got there | The app's ID and your country setting |
 | The same click | The address that each other app uses for its own updates, sometimes GitHub | A normal web request to that address |
 | The same click, or when you update a tool | Homebrew, if you have it | What Homebrew itself sends |
+| When you choose Report a Problem in the Help menu | GitHub, in your browser | The page address holds the version of Roly and of macOS, the kind of Mac and the language. Nothing is posted until you send it there |
 | When you start the speed test | Apple's network test, which is part of macOS | Test data |
 
 Like any website, the other side sees your IP address and which program asks. We get none of this.
@@ -101,4 +102,5 @@ We keep the message to answer it. Ask, and we delete it.
 - Have a lawyer read the refund and privacy parts for the countries you sell to. This is a draft, not legal advice.
 - Check what the payment service shows the seller about a buyer.
 - Take the screenshots again with the version that is sold.
+- Decide where buyers write to. Report a Problem opens a public GitHub issue, which not every buyer wants.
 - Do not use Mole's name to advertise the app.
