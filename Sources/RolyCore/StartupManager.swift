@@ -146,13 +146,33 @@ public struct StartupManager: Sendable {
               let label = plist["Label"] as? String else { return nil }
         let program = plist["Program"] as? String
             ?? (plist["ProgramArguments"] as? [String])?.first ?? plist["BundleProgram"] as? String ?? ""
-        let isAbsent = program.hasPrefix("/") && !FileManager.default.fileExists(atPath: program)
-        let isOffline = isAbsent && isOnDisconnectedDisk(program)
+        let isProgramAbsent = program.hasPrefix("/") && !FileManager.default.fileExists(atPath: program)
+        let script = isProgramAbsent ? nil : absentScript(program: program, arguments: plist["ProgramArguments"] as? [String] ?? [])
+        let isAbsent = isProgramAbsent || script != nil
+        let isOffline = isAbsent && isOnDisconnectedDisk(script ?? program)
         return StartupItem(
             label: label, file: file, program: program, scope: scope,
             isEnabled: overrides[label].map { !$0 } ?? (plist["Disabled"] as? Bool != true),
-            isProgramMissing: isAbsent && !isOffline, isOnDisconnectedDisk: isOffline,
+            isProgramMissing: isAbsent && !isOffline, isOnDisconnectedDisk: isOffline, missingScript: script,
             behavior: LaunchBehavior(plist))
+    }
+
+    /// The script of a job such as `/bin/bash /path/backup.sh`, when that file is gone. The shell itself is always
+    /// there, so launchd starts it and it fails each time. Only a full path right after the program counts:
+    /// anything else may be an option, a command, or relative to a folder.
+    static func absentScript(program: String, arguments: [String]) -> String? {
+        let name = (program as NSString).lastPathComponent.lowercased()
+        guard arguments.count > 1, arguments[1].hasPrefix("/") else { return nil }
+        let script = arguments[1]
+        if name.wholeMatch(of: /(node|bun|deno)[0-9.]*/) != nil {
+            // These also find `server.js` when asked for `server`.
+            guard ["js", "mjs", "cjs", "ts"].contains((script as NSString).pathExtension.lowercased()) else { return nil }
+        } else if name.wholeMatch(of: /(python|ruby|perl|bash|zsh|sh|osascript)[0-9.]*/) == nil {
+            return nil
+        }
+        // A file that macOS does not let Roly see is not missing.
+        var info = stat()
+        return stat(script, &info) != 0 && errno == ENOENT ? script : nil
     }
 
     /// A path under /Volumes whose drive is not mounted.
