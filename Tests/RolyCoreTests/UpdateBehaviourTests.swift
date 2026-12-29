@@ -47,7 +47,7 @@ struct UpdateBehaviourTests {
     }
 
     @Test func skippingKeepsTheNextVersionVisible() throws {
-        let suite = try #require(UserDefaults(suiteName: "RolyTests-\(UUID().uuidString)"))
+        let suite = UserDefaults.throwaway()
         func update(_ version: String) -> AppUpdate {
             .init(name: "Demo", current: "1.0", latest: version, source: .sparkle(app: URL(filePath: "/Applications/Demo.app")))
         }
@@ -65,7 +65,7 @@ struct UpdateBehaviourTests {
     }
 
     @Test func oldIgnoredKeyStillHidesTheApp() throws {
-        let suite = try #require(UserDefaults(suiteName: "RolyTests-\(UUID().uuidString)"))
+        let suite = UserDefaults.throwaway()
         let demo = AppUpdate(name: "Demo", current: "1.0", latest: "9.9", source: .sparkle(app: URL(filePath: "/Applications/Demo.app")))
         suite.set([demo.id], forKey: "ignoredUpdates")
         #expect(SkippedUpdates(defaults: suite).reason(for: demo) == .app)

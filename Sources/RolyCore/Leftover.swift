@@ -34,7 +34,7 @@ public enum LibraryKind: Equatable, Sendable {
         case "Caches": self = .cache
         case "HTTPStorages", "WebKit": self = .websiteData
         case "Logs": self = .log
-        case "Preferences": self = .settings
+        case "Preferences", "ByHost": self = .settings
         case "Saved Application State": self = .windowState
         case "Application Support": self = .supportFiles
         case "Containers": self = .container

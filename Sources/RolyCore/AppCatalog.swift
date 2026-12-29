@@ -198,6 +198,16 @@ public struct AppCatalog: Sendable {
         return .init(items: items, skipped: nil)
     }
 
+    /// Settings kept for one Mac only, named after the identifier and the Mac's own number.
+    private func settingsOfThisMac(_ id: String) -> [String] {
+        let folder = "Preferences/ByHost/"
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: library.appending(path: folder).path)) ?? []
+        return names.filter { name in
+            guard let match = name.wholeMatch(of: /(.+?)(\.ShipIt)?\.[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\.plist/) else { return false }
+            return match.1.lowercased() == id.lowercased()
+        }.sorted().map { folder + $0 }
+    }
+
     /// Where data of the app can be, and why each place is taken to be its own. Not all of them exist.
     func places(of app: InstalledApp, installed: [InstalledApp]) -> [(path: String, reason: Leftover.Reason)] {
         let id = app.bundleID
@@ -208,7 +218,9 @@ public struct AppCatalog: Sendable {
             "Containers/\(id)", "Caches/\(id)", "HTTPStorages/\(id)", "HTTPStorages/\(id).binarycookies",
             "WebKit/\(id)", "Preferences/\(id).plist", "Saved Application State/\(id).savedState",
             "Application Scripts/\(id)", "Application Support/\(id)", "Logs/\(id)", "LaunchAgents/\(id).plist",
-        ]
+            // Electron apps update themselves with a helper that keeps the last download here.
+            "Caches/\(id).ShipIt", "HTTPStorages/\(id).ShipIt",
+        ] + settingsOfThisMac(id)
         // Background jobs that start a program inside the app, whatever their name.
         let agents = ((try? FileManager.default.contentsOfDirectory(
             at: library.appending(path: "LaunchAgents"), includingPropertiesForKeys: nil)) ?? []).filter { file in

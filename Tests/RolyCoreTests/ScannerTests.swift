@@ -77,6 +77,23 @@ struct ScannerTests {
         #expect(await catalog.leftovers(of: app("X", "../../Documents"), installed: []).items.isEmpty)
     }
 
+    @Test func leftoversIncludeTheUpdaterAndTheSettingsOfThisMac() async throws {
+        let sandbox = try Sandbox(), mac = "88366889-B5ED-5809-9DA5-000000000000"
+        let own = ["Caches/com.acme.demo.ShipIt", "Preferences/ByHost/com.acme.demo.\(mac).plist", "Preferences/ByHost/com.acme.demo.ShipIt.\(mac).plist"]
+        try sandbox.file("Library/" + own[0] + "/update.abc/a")
+        for path in own.dropFirst() + ["Preferences/ByHost/com.acme.demo.other.\(mac).plist", "Preferences/ByHost/com.acme.demo.x.plist",
+                                       "Caches/com.acme.demo.other.ShipIt/a"] {
+            try sandbox.file("Library/" + path)
+        }
+        let library = sandbox.home.appending(path: "Library")
+        let demo = InstalledApp(url: sandbox.apps.appending(path: "Demo.app"), name: "Demo", bundleID: "com.acme.demo", version: "1",
+                                build: "1", feedURL: nil, isAppStore: false, lastUsed: nil)
+        let items = await AppCatalog(folders: [], library: library).leftovers(of: demo, installed: [demo]).items
+        #expect(Set(items.map(\.path)) == Set(own.map { library.path + "/" + $0 }))
+        #expect(items.allSatisfy { $0.startsTicked } && items.map(\.kind).filter { $0 == .settings }.count == 2)
+        for item in items { #expect(throws: Never.self) { try sandbox.pathGuard.validate(item.path, for: .leftover) } }
+    }
+
     @Test func namesStartupItemAfterOutermostApp() {
         let item = StartupItem(label: "com.acme.helper", file: URL(filePath: "/a.plist"),
                                program: "/Applications/Acme Pro.app/Contents/Helpers/Wake.app/Contents/MacOS/wake",
