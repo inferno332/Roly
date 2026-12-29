@@ -26,6 +26,14 @@ struct ManagedDataTests {
         #expect(await search(canReadProtected: false).isEmpty)
     }
 
+    @Test func listsModelsGamesAndVirtualMachines() async throws {
+        try sandbox.file(".ollama/models/blobs/a", bytes: 200_000)
+        try sandbox.file("Library/Application Support/Steam/steamapps/common/a", bytes: 400_000)
+        try sandbox.file("Library/Containers/com.utmapp.UTM/Data/Documents/Linux.utm/a", bytes: 600_000)
+        #expect(await search().map(\.name) == ["UTM virtual machines", "Steam games", "Ollama models"])
+        #expect(await search(canReadProtected: false).map(\.name) == ["Steam games", "Ollama models"])
+    }
+
     @Test func doesNotFollowALink() async throws {
         let elsewhere = try sandbox.file("elsewhere/a", bytes: 200_000).deletingLastPathComponent()
         try FileManager.default.createDirectory(at: sandbox.home.appending(path: ".lmstudio"), withIntermediateDirectories: true)
