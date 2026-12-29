@@ -73,6 +73,45 @@ struct UninstallExplainTests {
         #expect(withCopy.first?.reason == .otherCopy)
     }
 
+    @Test func findsDataUnderAnotherNameThanTheApp() async throws {
+        let library = sandbox.home.appending(path: "Library")
+        for path in ["Application Support/Code/x", "Caches/Google/Chrome/x", "Application Support/Google/Chrome/x", "Application Support/Google/Drive/x",
+                     "Application Support/JetBrains/IdeaIC2026.2/x", "Application Support/JetBrains/PyCharm2026.2/x", "Application Support/Electron/x"] {
+            try sandbox.file("Library/" + path)
+        }
+        func install(_ name: String, _ id: String, inner: String, product: String? = nil) throws {
+            let contents = sandbox.apps.appending(path: name + ".app/Contents")
+            try FileManager.default.createDirectory(at: contents.appending(path: "Resources"), withIntermediateDirectories: true)
+            let info = ["CFBundleIdentifier": id, "CFBundleName": inner]
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: contents.appending(path: "Info.plist"))
+            if let product { try Data(#"{"dataDirectoryName":"\#(product)"}"#.utf8).write(to: contents.appending(path: "Resources/product-info.json")) }
+        }
+        try install("Visual Studio Code", "com.microsoft.VSCode", inner: "Code")
+        try install("Google Chrome", "com.google.Chrome", inner: "Chrome")
+        try install("IntelliJ IDEA CE", "com.jetbrains.intellij.ce", inner: "IntelliJ IDEA", product: "IdeaIC2026.2")
+        try install("Home Made", "com.acme.made", inner: "Electron")
+        try install("Path", "com.acme.path", inner: "../Preferences")
+        let catalog = AppCatalog(folders: [sandbox.apps], library: library)
+        let installed = await catalog.installedApps()
+        func found(_ id: String) async throws -> [String] {
+            let app = try #require(installed.first { $0.bundleID == id })
+            let items = await catalog.leftovers(of: app, installed: installed).items
+            // Nothing found by such a name is ticked, or taken along when several apps go at once.
+            #expect(items.allSatisfy { !$0.isCertain && !$0.startsTicked && $0.kind != nil })
+            return items.map { String($0.path.dropFirst(library.path.count + 1)) }
+        }
+        #expect(try await found("com.microsoft.VSCode") == ["Application Support/Code"])
+        #expect(try await found("com.google.Chrome") == ["Application Support/Google/Chrome", "Caches/Google/Chrome"])
+        #expect(try await found("com.jetbrains.intellij.ce") == ["Application Support/JetBrains/IdeaIC2026.2"])
+        #expect(try await found("com.acme.made").isEmpty)
+        #expect(try await found("com.acme.path").isEmpty)
+        // Another app that calls itself the same may own the folder.
+        try install("Code Two", "com.acme.code", inner: "Code")
+        let more = await catalog.installedApps()
+        let code = try #require(more.first { $0.bundleID == "com.microsoft.VSCode" })
+        #expect(await catalog.leftovers(of: code, installed: more).items.isEmpty)
+    }
+
     @Test func offersHomebrewOnlyWhenEveryAppOfACaskIsGone() throws {
         let room = sandbox.root.appending(path: "Caskroom"), files = FileManager.default
         for (cask, name) in [("pair", "One"), ("pair", "Two"), ("solo", "Three")] {

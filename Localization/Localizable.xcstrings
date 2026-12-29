@@ -5782,6 +5782,16 @@
         }
       }
     },
+    "named after what the app calls itself": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trùng với tên mà app tự gọi mình"
+          }
+        }
+      }
+    },
     "None chosen. Roly looks for project folders by itself.": {
       "localizations": {
         "vi": {
@@ -9351,6 +9361,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "NHIỆT"
+          }
+        }
+      }
+    },
+    "the app is known to keep its data here": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nơi app này thường lưu dữ liệu"
           }
         }
       }

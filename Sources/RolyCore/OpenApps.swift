@@ -31,7 +31,8 @@ public struct OpenApps: Sendable {
         byFolder = Self.appFolders.merging(folders) { _, found in found }.compactMapValues { ids[$0] }
     }
 
-    private static let appFolders = [
+    /// Folders in `Application Support` and `Caches` that do not carry the name of their app.
+    static let appFolders = [
         "Google/Chrome": "com.google.Chrome", "Google/Chrome Beta": "com.google.Chrome.beta",
         "Google/Chrome Canary": "com.google.Chrome.canary", "BraveSoftware/Brave-Browser": "com.brave.Browser",
         "Codex": "com.openai.codex", "ZaloData": "com.vng.zalo", "obs-studio": "com.obsproject.obs-studio",
