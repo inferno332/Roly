@@ -127,7 +127,7 @@ struct IdleHelpersSection: View {
     private func quitChosen() {
         let helpers = chosen
         ticked = []
-        Task { for helper in helpers { await model.stop(helper.process, force: false) } }
+        Task { await model.quit(helpers.map(\.process)) }
     }
 }
 

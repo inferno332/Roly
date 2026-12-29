@@ -15,6 +15,8 @@ struct DiskView: View {
     @State private var pending: DiskReport.Entry?
     @State private var previewed: URL?
     @State private var isReviewing = false
+    /// Said before the move when iCloud syncs some of what is picked.
+    @State private var syncWarning: String?
     @State private var usage: [String: Date] = [:]
     @State private var hoveredPath: String?
     /// Shows only large files of this kind.
@@ -56,6 +58,7 @@ struct DiskView: View {
                                 size: model.selection.size,
                                 isWorking: model.isMoving,
                                 question: String(localized: "Move \(moving.count) items to the Trash?"),
+                                warning: syncWarning,
                                 review: { isReviewing = true }
                             ) {
                                 await model.trash(moving, using: history)
@@ -89,7 +92,13 @@ struct DiskView: View {
             Button("Move to Trash", role: .destructive) { Task { await model.trash([entry], using: history) } }
             Button("Cancel", role: .cancel) {}
         } message: { entry in
-            Text("\(bytes(entry.size)) at \(entry.path)")
+            let details = Text("\(bytes(entry.size)) at \(entry.path)")
+            if [CleanItem].isInCloud(entry.path) { details + Text(verbatim: "\n" + CleanItem.syncWarning(1)) } else { details }
+        }
+        .task(id: model.selection.paths) {
+            let paths = model.selection.toMove.map(\.path)
+            let count = await Task.detached { paths.count(where: [CleanItem].isInCloud) }.value
+            if !Task.isCancelled { syncWarning = count == 0 ? nil : CleanItem.syncWarning(count) }
         }
     }
 

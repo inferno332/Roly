@@ -106,7 +106,7 @@ final class LiveModel {
         // Graphics, sensor and battery readings are the costly part, so skip them when
         // neither the overview nor the menu bar panel shows them. Lightweight RAM, disk
         // and network readings still update while the main window is visible on any tab.
-        let isWindowVisible = NSApplication.shared.windows.contains { $0.canBecomeMain && $0.occlusionState.contains(.visible) }
+        let isWindowVisible = NSApplication.shared.isWindowVisible
         let isWatched = (showsDetails && isWindowVisible) || isPanelOpen
         let layout = MenuBarLayout.load()
         let needsDiskAlert = UserDefaults.standard.bool(forKey: Self.tellsDiskFullKey) && diskAlert.isDue()
