@@ -79,11 +79,14 @@ struct LeftoversView: View {
                             .font(.system(size: 20, weight: .heavy))
                             .tracking(-0.4)
                             .foregroundStyle(ink)
-                            .lineLimit(1)
+                            // The name matters most here, so in a small window it wraps instead of ending early.
+                            .lineLimit(2)
+                            .layoutPriority(1)
                         if !app.version.isEmpty {
                             Text(verbatim: "v\(app.version)")
                                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                                 .foregroundStyle(muted)
+                                .fixedSize()
                         }
                     }
                     Text(app.url.path)
