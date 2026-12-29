@@ -91,9 +91,19 @@ private extension ManagedItem {
             String(localized: "Review large attachments in System Settings, under General > Storage > Messages.")
         } else if has("Zalo", "Telegram", "WhatsApp") {
             String(localized: "Delete chats and files in the storage settings of the app.")
+        } else if has("Spotify") {
+            String(localized: "Clear the cache in Spotify, under Settings > Storage.")
+        } else if has("Adobe") {
+            String(localized: "Delete it in Premiere Pro, under Settings > Media Cache.")
+        } else if has("GarageBand", "Logic", "Apple Loops") {
+            String(localized: "Review them in System Settings, under General > Storage > Music Creation.")
+        } else if has("downloads") {
+            String(localized: "Remove downloads you have finished in the app.")
+        } else if has("toolchains", "Node.js") {
+            String(localized: "Uninstall versions you do not use with the tool that installed them.")
         } else if has("macOS updates") {
             String(localized: "macOS uses these for updates and clears them itself.")
-        } else if has("pnpm", "Maven", "Ivy", "NuGet", "Deno", "conda", "Gradle") {
+        } else if has("pnpm", "Maven", "Ivy", "NuGet", "Deno", "conda", "Gradle", "Go modules") {
             String(localized: "Use the cleanup command of the package manager.")
         } else {
             String(localized: "Manage it in the app or tool that made it.")
