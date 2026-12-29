@@ -9320,16 +9320,6 @@
         }
       }
     },
-    "System files and open apps are protected by default.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tệp hệ thống và ứng dụng đang mở luôn được bảo vệ mặc định."
-          }
-        }
-      }
-    },
     "System service": {
       "localizations": {
         "vi": {
@@ -12113,6 +12103,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Một số quy tắc dọn dẹp dựa theo Mole của tw93 (GPL-3.0). Không liên kết với dự án Mole."
+          }
+        }
+      }
+    },
+    "System files are left out. Caches of an open app stay locked until you quit it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không động đến tệp hệ thống. Bộ nhớ đệm của ứng dụng đang mở bị khóa cho đến khi bạn thoát ứng dụng."
           }
         }
       }

@@ -64,7 +64,7 @@ final class ProcessesModel {
         await refresh()
         while !Task.isCancelled {
             try? await Task.sleep(for: interval)
-            if !Task.isCancelled, scope == .panel || NSApplication.shared.windows.contains(where: { $0.canBecomeMain && $0.occlusionState.contains(.visible) }) {
+            if !Task.isCancelled, scope == .panel || NSApplication.shared.isWindowVisible {
                 await refresh()
             }
         }
@@ -117,6 +117,17 @@ final class ProcessesModel {
             stopResult = force ? .failed(String(localized: "\(process.name) did not respond to Force Quit.")) : .stillOpen(process)
         }
         await refresh()
+    }
+
+    /// One after the other. The first that did not quit is the one to tell about.
+    func quit(_ processes: [RunningProcess]) async {
+        var problem: StopResult?
+        for process in processes {
+            await stop(process, force: false)
+            if case .quit = stopResult { continue }
+            problem = problem ?? stopResult
+        }
+        if let problem { stopResult = problem }
     }
 
     /// Asking an app to quit lets it offer to save; a signal does not.

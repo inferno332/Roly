@@ -180,7 +180,7 @@ struct CleanView: View {
 
             ForEach(CleanScope.allCases) { scopeRow($0) }
 
-            Text("System files and open apps are protected by default.")
+            Text("System files are left out. Caches of an open app stay locked until you quit it.")
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(muted)
                 .padding(.horizontal, 28)
@@ -549,7 +549,7 @@ struct CleanView: View {
 
     private func syncWarning(_ moving: [CleanItem]) -> String? {
         let count = moving.count(where: \.isSynced)
-        return count == 0 ? nil : String(localized: "\(count) items are in iCloud and will also be removed from your other devices.")
+        return count == 0 ? nil : CleanItem.syncWarning(count)
     }
 
     private var hiddenCount: Int { model.selected.count { !filter.matches($0) } }

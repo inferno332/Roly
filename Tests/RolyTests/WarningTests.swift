@@ -22,6 +22,22 @@ struct WarningTests {
         #expect(height(of: model) == 0)
     }
 
+    /// A tool that did not quit is told about, also when a later one did.
+    @Test func quittingSeveralToolsTellsAboutTheOneThatStayed() async throws {
+        let tool = Process()
+        tool.executableURL = URL(filePath: "/bin/sleep")
+        tool.arguments = ["30"]
+        try tool.run()
+        defer { if tool.isRunning { tool.terminate() } }
+        let model = ProcessesModel(scope: .panel)
+        await model.quit([
+            RunningProcess(pid: 999_999, owner: getuid(), cpu: 0, memory: 0, path: "/usr/local/bin/gone"),
+            RunningProcess(pid: tool.processIdentifier, owner: getuid(), cpu: 0, memory: 0, path: "/bin/sleep"),
+        ])
+        guard case let .failed(message) = model.stopResult else { return #expect(Bool(false), "nothing told") }
+        #expect(message.contains("gone"))
+    }
+
     @Test func offlineIsNoConnection() {
         #expect(LiveModel.connectionName(isOnline: false, usesWiFi: true, usesEthernet: false) == nil)
         #expect(LiveModel.connectionName(isOnline: true, usesWiFi: true, usesEthernet: false) == "Wi-Fi")

@@ -23,10 +23,11 @@ final class NetworkUsageModel {
         } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
     }
 
-    /// Measures again every 10 seconds. Ends when the task is cancelled, as it is when the page closes.
+    /// Measures again every 10 seconds, but not for a window that nobody sees. Ends when the task is cancelled,
+    /// as it is when the page closes.
     func watchLive() async {
         while !Task.isCancelled {
-            await measure()
+            if NSApplication.shared.isWindowVisible { await measure() }
             try? await Task.sleep(for: .seconds(10))
         }
     }
