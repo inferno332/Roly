@@ -113,7 +113,9 @@ public struct CleanScanner: Sendable {
     private func groupLocation(_ path: String) -> String {
         guard path.hasPrefix(home + "/") else { return (path as NSString).deletingLastPathComponent }
         let parts = path.dropFirst(home.count + 1).split(separator: "/")
-        let depth = parts.first == "Library" ? 3 : 2
+        let isDeviceFile = path.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/")
+            && parts.count > 4 && parts[3].hasSuffix(CacheRules.DeviceFiles.suffix)
+        let depth = isDeviceFile ? 4 : parts.first == "Library" ? 3 : 2
         return home + "/" + parts.prefix(depth).joined(separator: "/")
     }
 
@@ -127,6 +129,9 @@ public struct CleanScanner: Sendable {
                 return String(localized: "Old extension versions of \(editor)")
             }
             return "\(parts[0].dropFirst()) · \(name)"
+        }
+        if location.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/"), name.hasSuffix(CacheRules.DeviceFiles.suffix) {
+            return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
         }
         return location.hasPrefix(home) ? name : String(localized: "System temporary files (\(name))")
     }

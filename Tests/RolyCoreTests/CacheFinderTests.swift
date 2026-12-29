@@ -106,6 +106,34 @@ struct CacheFinderTests {
         #expect(await find() == [folder + "a.one-1.0"])
     }
 
+    @Test func onlyOldXcodeDeviceFilesAreListed() async throws {
+        let folder = "Library/Developer/Xcode/iOS DeviceSupport/", home = sandbox.home.path
+        func copied(_ version: String, daysAgo: Double, in folder: String = folder) throws {
+            try sandbox.file(folder + version + "/Symbols/usr/lib/a", bytes: 9000)
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date.now.addingTimeInterval(-daysAgo * 86_400)], ofItemAtPath: home + "/" + folder + version)
+        }
+        try copied("16.0 (20A362)", daysAgo: 900)
+        try copied("17.0 (21A329)", daysAgo: 500)
+        #expect(await find() == [], "the newest two stay however old they are")
+        try copied("18.0 (22A336)", daysAgo: 80)
+        try copied("18.1 (22B83)", daysAgo: 40)
+        try copied("18.2 (22C152)", daysAgo: 1)
+        // Counted on its own.
+        try copied("11.0 (22R349)", daysAgo: 700, in: "Library/Developer/Xcode/watchOS DeviceSupport/")
+        try sandbox.file("Library/Developer/Xcode/UserData/a")
+        #expect(await find() == [folder + "16.0 (20A362)", folder + "17.0 (21A329)"], "18.0 is not among the newest, but recent")
+        #expect(await find { ["/Applications/Xcode.app/Contents/MacOS/Xcode"] } == [])
+
+        try sandbox.file("Library/Developer/Xcode/DerivedData/App-abc/a", bytes: 9000)
+        let entries = await finder().search().entries
+        let rows = CleanScanner(home: home).caches(from: entries)
+        #expect(rows.map(\.title).sorted() == ["Xcode", "Xcode files for old iOS versions"])
+        #expect(rows.allSatisfy { $0.category == .developer })
+        #expect(rows.first { $0.requests.count == 2 }?.skipPaths(home: home) == [home + "/" + folder.dropLast()])
+        for entry in entries { #expect(throws: Never.self) { try sandbox.pathGuard.validate(entry.path, for: .cache) } }
+    }
+
     @Test func aRunningToolKeepsItsCache() async throws {
         try sandbox.file(".bun/install/cache/a")
         try sandbox.file(".cache/uv/archive/tool/bin/server")

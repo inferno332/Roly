@@ -10831,6 +10831,16 @@
         }
       }
     },
+    "Xcode files for old %@ versions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp Xcode cho các bản %@ cũ"
+          }
+        }
+      }
+    },
     "You can move items in a moment": {
       "localizations": {
         "vi": {
