@@ -60,14 +60,22 @@ private struct ManagedRow: View {
         .contextMenu { Button("Show in Finder", action: showInFinder) }
     }
 
-    private func showInFinder() { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: item.path)]) }
+    private func showInFinder() {
+        let url = URL(filePath: item.path)
+        // The folder is hidden, so it is opened rather than shown among others.
+        if item.isTrash { NSWorkspace.shared.open(url) } else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
 }
 
 private extension ManagedItem {
+    var isTrash: Bool { name == "Trash" }
+
     /// Where to free this space. The names come from `ManagedData` and Mole.
     var advice: String {
         func has(_ words: String...) -> Bool { words.contains(where: name.localizedCaseInsensitiveContains) }
-        return if has("Mail") {
+        return if isTrash {
+            String(localized: "Look through it, then empty it in Finder. After that, Roly cannot put items back.")
+        } else if has("Mail") {
             String(localized: "Delete messages and attachments in Mail.")
         } else if has("iOS backups") {
             String(localized: "Connect the device, then choose Manage Backups in Finder.")

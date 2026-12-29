@@ -72,6 +72,7 @@ public struct ManagedData: Sendable {
         ("Docker Desktop data", "Library/Containers/com.docker.docker/Data"),
         ("OrbStack data", "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"),
         // Mole does not list these.
+        ("Trash", ".Trash"),
         ("UTM virtual machines", "Library/Containers/com.utmapp.UTM/Data/Documents"),
         ("Messages attachments", "Library/Messages/Attachments"),
         ("Podcasts downloads", "Library/Group Containers/243LU875E5.groups.com.apple.podcasts"),

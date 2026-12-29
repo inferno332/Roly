@@ -5198,6 +5198,16 @@
         }
       }
     },
+    "Look through it, then empty it in Finder. After that, Roly cannot put items back.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại rồi dọn sạch trong Finder. Sau đó Roly không khôi phục được các mục này nữa."
+          }
+        }
+      }
+    },
     "Looking for AI sessions…": {
       "localizations": {
         "vi": {

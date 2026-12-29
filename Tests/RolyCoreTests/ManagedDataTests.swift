@@ -51,6 +51,13 @@ struct ManagedDataTests {
         #expect(await search(canReadProtected: false).map(\.name) == ["Logic sounds", "Spotify data"])
     }
 
+    @Test func tellsWhatTheTrashHolds() async throws {
+        try sandbox.file(".Trash/Old movie.mov", bytes: 300_000)
+        #expect(await search().map(\.name) == ["Trash"])
+        // macOS guards it as well.
+        #expect(await search(canReadProtected: false).isEmpty)
+    }
+
     @Test func extensionsThatCanBeRemovedAreNotCountedAgain() async throws {
         let folder = ".cursor/extensions/"
         try sandbox.file(folder + "a.one-1.0/a", bytes: 900_000)
