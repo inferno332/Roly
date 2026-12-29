@@ -90,7 +90,10 @@ public struct OrphanScanner: Sendable {
     }
 
     private static func isEmpty(_ folder: URL) -> Bool {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else {
+            // A folder that cannot be read may hold something.
+            return !FileManager.default.fileExists(atPath: folder.path)
+        }
         return names.allSatisfy { $0.hasPrefix(".") }
     }
 
