@@ -123,6 +123,7 @@ final class ProcessesModel {
     private func request(_ process: RunningProcess, force: Bool) throws {
         if !force, process.canStop, let app = NSRunningApplication(processIdentifier: process.pid),
            app.executableURL?.lastPathComponent == process.name, app.bundleURL?.pathExtension == "app" {
+            guard ProcessList.isRunning(process) else { throw ProcessListError.changed }
             guard app.terminate() else { throw ProcessListError.failed(String(localized: "macOS did not pass on the request.")) }
         } else {
             try ProcessList.stop(process, force: force)
