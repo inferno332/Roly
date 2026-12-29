@@ -14,7 +14,7 @@ struct ScanProgressTests {
 
     @Test func itemsCanMoveWhileASearchOnlyAdds() {
         #expect(ScanProgress(steps: [.moreCaches]).isReadyToMove)
-        var progress = ScanProgress.scan(withMole: true, withSessions: true)
+        var progress = ScanProgress.scan(withSessions: true)
         #expect(!progress.steps.contains(.moreCaches), "Mole's long search runs only when asked")
         for step in progress.steps where step != .managed {
             #expect(!progress.isReadyToMove, "\(step) is not done")
@@ -25,9 +25,9 @@ struct ScanProgressTests {
         #expect(!ScanProgress(steps: [.sessions]).isReadyToMove)
     }
 
-    @Test func leavesOutMoleStepsWithoutMole() {
-        let progress = ScanProgress.scan(withMole: false, withSessions: false)
-        #expect(progress.steps.contains(.caches) && !progress.steps.contains(.builds) && !progress.steps.contains(.sessions))
+    @Test func leavesOutWhatRunsOnlyWhenAsked() {
+        let progress = ScanProgress.scan(withSessions: false)
+        #expect(progress.steps.contains(.caches) && progress.steps.contains(.builds) && !progress.steps.contains(.moreCaches) && !progress.steps.contains(.sessions))
     }
 
     @Test func movesForwardWithEachSectionAndEndsAtOne() {

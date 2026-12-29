@@ -10,7 +10,7 @@ struct CleanScopeTests {
     }
 
     @Test func aScopeIsDoneOnlyWhenAllItsSearchesAre() {
-        var progress = ScanProgress.scan(withMole: true, withSessions: true)
+        var progress = ScanProgress.scan(withSessions: true)
         #expect(progress.isFullScan)
         #expect(progress.currentScope == .files)
         progress.finish(.duplicates)
@@ -27,7 +27,7 @@ struct CleanScopeTests {
     }
 
     @Test func aSearchThatIsNotPartOfTheScanDoesNotHoldItUp() {
-        var progress = ScanProgress.scan(withMole: false, withSessions: false)
+        var progress = ScanProgress.scan(withSessions: false)
         #expect(CleanScope.allCases.allSatisfy { progress.covers($0) })
         #expect(!ScanProgress(steps: [.sessions]).covers(.caches))
         progress.finish(.installers)

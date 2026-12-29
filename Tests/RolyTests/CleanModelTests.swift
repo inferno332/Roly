@@ -34,6 +34,54 @@ struct CleanModelTests {
         }
     }
 
+    private func builds(_ home: TestHome, use: @escaping @Sendable () throws -> FolderUse) -> BuildFolderFinder {
+        let folder = home.home.path + "/Projects"
+        return BuildFolderFinder(
+            home: home.home.path, folders: { [folder] },
+            pathGuard: PathGuard(home: home.home.path, applicationFolders: [], temporaryFolders: [])) { _ in try use() }
+    }
+
+    /// Two projects that were built a month ago.
+    private func buildRows(_ home: TestHome) throws -> [CleanItem] {
+        try ["busy", "idle"].map { name in
+            try home.file("Projects/\(name)/Makefile")
+            let file = try home.file("Projects/\(name)/dist/a"), folder = file.deletingLastPathComponent()
+            for url in [file, folder] {
+                try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(-30 * 86_400)], ofItemAtPath: url.path)
+            }
+            return row(folder, .project, .userFile)
+        }
+    }
+
+    @Test func aBuildFolderThatCameIntoUseAfterTheScanStays() async throws {
+        try await TestHome.run { home in
+            let rows = try buildRows(home), busy = rows[0].location
+            let model = CleanModel(skipList: home.skipList, buildFolders: builds(home) { FolderUse(opened: [busy + "/a"]) }) { OpenApps() }
+            await model.add(rows)
+            model.selection = Set(rows.map(\.id))
+
+            await model.moveSelected(using: home.history)
+
+            #expect(home.exists(URL(filePath: busy)) && !home.exists(URL(filePath: rows[1].location)))
+            #expect(model.items[.project] == nil && model.warnings.count == 1)
+        }
+    }
+
+    @Test func noBuildFolderMovesWhenItCannotBeToldWhatIsInUse() async throws {
+        try await TestHome.run { home in
+            let rows = try buildRows(home), cache = row(try home.file("Library/Caches/com.acme.one/a"), .appCache)
+            let finder = builds(home) { throw FolderUse.Failure.unreadable("a program") }
+            let model = CleanModel(skipList: home.skipList, buildFolders: finder) { OpenApps() }
+            await model.add(rows + [cache])
+            model.selection = Set((rows + [cache]).map(\.id))
+
+            await model.moveSelected(using: home.history)
+
+            #expect(rows.allSatisfy { home.exists(URL(filePath: $0.location)) } && !home.exists(URL(filePath: cache.location)))
+            #expect(model.items[.project]?.count == 2 && model.warnings.count == 1)
+        }
+    }
+
     @Test func movesNothingWithoutASelection() async throws {
         try await TestHome.run { home in
             let file = try home.file("Library/Caches/com.acme.one/a")

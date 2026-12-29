@@ -40,6 +40,16 @@
         }
       }
     },
+    "%@ is in use or has changed since the scan, so it was not moved.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đang được dùng hoặc đã thay đổi sau lần quét, nên không được chuyển đi."
+          }
+        }
+      }
+    },
     "%@ V": {
       "localizations": {
         "vi": {
@@ -2067,6 +2077,16 @@
         }
       }
     },
+    "Build folders are left out, because Roly cannot tell which ones are in use. It could not read %@.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua các thư mục build vì Roly không biết thư mục nào đang được dùng. Không đọc được %@."
+          }
+        }
+      }
+    },
     "Built into apps": {
       "localizations": {
         "vi": {
@@ -3935,12 +3955,12 @@
         }
       }
     },
-    "Found. Caches and project build folders are included in Clean Up.": {
+    "Found. Clean Up can use it to search deeper for caches.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã tìm thấy. Bộ nhớ đệm và thư mục build của dự án được đưa vào Dọn dẹp."
+            "value": "Đã tìm thấy. Dọn dẹp có thể dùng nó để tìm bộ nhớ đệm kỹ hơn."
           }
         }
       }
@@ -5458,12 +5478,12 @@
         }
       }
     },
-    "Mole CLI not found. Project build folders and the deeper cache search need it. Install it with Homebrew: brew install mole": {
+    "Mole CLI not found. The deeper cache search needs it. Install it with Homebrew: brew install mole": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy Mole CLI. Thư mục build của dự án và phần tìm bộ nhớ đệm sâu hơn cần công cụ này. Cài bằng Homebrew: brew install mole"
+            "value": "Không tìm thấy Mole CLI. Phần tìm bộ nhớ đệm sâu hơn cần công cụ này. Cài bằng Homebrew: brew install mole"
           }
         }
       }
@@ -5688,6 +5708,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ứng dụng đã tắt báo"
+          }
+        }
+      }
+    },
+    "None chosen. Roly looks for project folders by itself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn thư mục nào. Roly tự tìm thư mục dự án."
           }
         }
       }
@@ -5922,16 +5952,6 @@
         }
       }
     },
-    "None chosen. The command-line tool looks for project folders by itself.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa chọn thư mục nào. Công cụ dòng lệnh sẽ tự tìm thư mục dự án."
-          }
-        }
-      }
-    },
     "None of these tasks delete your files. Optional Terminal commands may ask for your administrator password.": {
       "localizations": {
         "vi": {
@@ -6018,16 +6038,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không tìm thấy. Có thể mục này đã được chuyển đi, hoặc ổ đĩa chứa nó chưa kết nối."
-          }
-        }
-      }
-    },
-    "Not found. Without it, project build folders and some caches are left out. To add it, run this in Terminal: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không tìm thấy. Thiếu nó, thư mục build của dự án và một phần bộ nhớ đệm sẽ bị bỏ qua. Để thêm, chạy lệnh này trong Terminal: %@"
           }
         }
       }
@@ -6228,6 +6238,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thông báo chỉ hoạt động khi Roly đang mở. Chỉ cần biểu tượng trên thanh menu là đủ."
+          }
+        }
+      }
+    },
+    "Optional. It lets Clean Up search deeper for caches. To add it, run this in Terminal: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không bắt buộc. Nó giúp Dọn dẹp tìm bộ nhớ đệm kỹ hơn. Để thêm, chạy lệnh này trong Terminal: %@"
           }
         }
       }
@@ -6846,6 +6866,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tổng quan"
+          }
+        }
+      }
+    },
+    "process %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tiến trình %@"
           }
         }
       }
@@ -9185,6 +9215,16 @@
         }
       }
     },
+    "The Mole command-line tool is not installed, so the deeper cache search is not available. Everything else is searched. To add it, run this in Terminal: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa cài công cụ dòng lệnh Mole nên không có phần tìm bộ nhớ đệm sâu hơn. Các phần khác vẫn được tìm. Để có thêm phần này, chạy lệnh sau trong Terminal: %@"
+          }
+        }
+      }
+    },
     "TIGHT": {
       "localizations": {
         "vi": {
@@ -9301,16 +9341,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac vẫn hoạt động trong khi màn hình có thể tắt. Gập máy vẫn sẽ khiến Mac ngủ."
-          }
-        }
-      }
-    },
-    "The Mole command-line tool is not installed, so project build folders and some caches are left out. Everything else is still searched. To add them, run this in Terminal and scan again: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa cài công cụ dòng lệnh Mole nên bỏ qua thư mục build của dự án và một số bộ nhớ đệm. Các phần khác vẫn được tìm. Để có thêm hai phần này, chạy lệnh sau trong Terminal rồi quét lại: %@"
           }
         }
       }
