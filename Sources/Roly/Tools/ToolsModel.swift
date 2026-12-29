@@ -17,11 +17,35 @@ final class ToolsModel {
     private(set) var hidesDesktopWithFinder = false
     private static let desktopBeforeKey = "desktopSwitchesBefore"
     private(set) var error: String?
+    @ObservationIgnored private let volumes: @Sendable () -> [MountedVolume]
+    @ObservationIgnored private var driveRead: Task<Void, Never>?
 
-    init() { speed = speedStore.load() }
+    init(volumes: @escaping @Sendable () -> [MountedVolume] = { MountedVolume.others() }) {
+        self.volumes = volumes
+        speed = speedStore.load()
+        // The menu shows the drives known when it opens, so they are followed all the time.
+        readDrives()
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { _ = self?.readDrives() }
+            }
+        }
+    }
+
+    /// A network drive that does not answer can hold this up for a minute, so it stays off the main thread.
+    /// One read follows the other: the last one wins, and only one can be stuck.
+    @discardableResult private func readDrives() -> Task<Void, Never> {
+        let task = Task { [previous = driveRead, volumes] in
+            await previous?.value
+            let found = await Task.detached { MountedDrive.group(volumes().filter(\.isRemovable)) }.value
+            if found != drives { drives = found }
+        }
+        driveRead = task
+        return task
+    }
 
     func refresh() {
-        drives = MountedDrive.group(MountedVolume.others().filter(\.isRemovable))
+        readDrives()
         addresses = NetworkAddress.current()
         let finder = "com.apple.finder" as CFString
         CFPreferencesAppSynchronize(finder)
@@ -38,7 +62,7 @@ final class ToolsModel {
             try await Self.unmount(drive)
             error = nil
         } catch { self.error = Self.ejectFailure(drive, error) }
-        refresh()
+        await readDrives().value
     }
 
     func ejectAll() async {

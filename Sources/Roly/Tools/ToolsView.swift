@@ -33,8 +33,6 @@ struct ToolsView: View {
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in model.refresh() }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.refresh() }
     }
 
     private var columns: some View {

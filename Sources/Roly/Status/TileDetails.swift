@@ -94,6 +94,7 @@ struct StorageDetails: View {
     let disk: LiveMetrics.Usage
     @State private var snapshots: Int?
     @State private var hasChecked = false
+    @State private var drives: [MountedDrive] = []
 
     var body: some View {
         FillBar(value: disk.percent / 100, color: .softTeal)
@@ -107,13 +108,13 @@ struct StorageDetails: View {
                 snapshots = await LocalSnapshots.count()
                 hasChecked = true
             }
-        ConnectedDrives()
+            .task { drives = await ConnectedDrives.connected() }
+        ConnectedDrives(drives: $drives)
     }
 }
 
-/// A view of its own, so the drives are read when the popover opens and not with every redraw of the tile.
 private struct ConnectedDrives: View {
-    @State private var drives = Self.connected()
+    @Binding var drives: [MountedDrive]
     @State private var error: String?
 
     var body: some View {
@@ -139,7 +140,10 @@ private struct ConnectedDrives: View {
         }
     }
 
-    private static func connected() -> [MountedDrive] { MountedDrive.group(MountedVolume.others().filter { $0.total > 0 }) }
+    /// A network drive that does not answer can hold this up for a minute, so it stays off the main thread.
+    static func connected() async -> [MountedDrive] {
+        await Task.detached { MountedDrive.group(MountedVolume.others().filter { $0.total > 0 }) }.value
+    }
 
     private func eject(_ drive: MountedDrive) {
         Task {
@@ -148,7 +152,7 @@ private struct ConnectedDrives: View {
                 try await ToolsModel.unmount(drive)
                 error = nil
             } catch { self.error = ToolsModel.ejectFailure(drive, error) }
-            drives = Self.connected()
+            drives = await Self.connected()
         }
     }
 }
