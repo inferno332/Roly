@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let tools: ToolsModel
     let capture = CaptureModel()
     private let accessories = AccessoryWatch()
+    private let cleanReminder = CleanReminderWatch()
     private(set) lazy var removedApps = RemovedAppsModel(history: history)
     private var menuBar: MenuBarItem?
 
@@ -24,11 +25,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         menuBar = MenuBarItem(live: live, tools: tools, history: history, capture: capture)
         accessories.applySetting()
+        cleanReminder.applySetting()
         Notifier.shared.onClick(.diskFull) { _, _ in PageRequest.shared.show(.clean) }
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [capture, removedApps, accessories] _ in
+        Notifier.shared.onClick(.cleanReminder) { _, _ in PageRequest.shared.show(.clean) }
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [capture, removedApps, accessories, cleanReminder] _ in
             MainActor.assumeIsolated {
                 capture.applySetting()
                 accessories.applySetting()
+                cleanReminder.applySetting()
                 removedApps.applySetting()
             }
         }

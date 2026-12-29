@@ -8,12 +8,12 @@ final class Notifier: NSObject {
     static let shared = Notifier()
 
     enum Kind: String, CaseIterable {
-        case diskFull = "disk-almost-full", leftovers, microphone, camera, accessory, finished, keepAwake = "keep-awake"
+        case diskFull = "disk-almost-full", cleanReminder = "clean-reminder", leftovers, microphone, camera, accessory, finished, keepAwake = "keep-awake"
 
         /// The button under the notification, when there is one.
         var action: String? {
             switch self {
-            case .diskFull: String(localized: "Clean Up")
+            case .diskFull, .cleanReminder: String(localized: "Clean Up")
             case .leftovers: String(localized: "Review…")
             case .microphone: String(localized: "Mute This App")
             case .camera, .accessory, .finished, .keepAwake: nil

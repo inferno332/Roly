@@ -12096,6 +12096,46 @@
           }
         }
       }
+    },
+    "%@ is safe to clean": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn được %@"
+          }
+        }
+      }
+    },
+    "Caches and logs that apps make again. Nothing moves until you choose it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm và log mà ứng dụng tự tạo lại. Không có gì bị chuyển đi cho đến khi bạn chọn."
+          }
+        }
+      }
+    },
+    "Remind me when there is something to clean": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhắc khi có thứ cần dọn"
+          }
+        }
+      }
+    },
+    "Looks once a week, and tells you when more than 1 GB is safe to clean.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi tuần xem một lần, và báo khi có hơn 1 GB dọn được an toàn."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
