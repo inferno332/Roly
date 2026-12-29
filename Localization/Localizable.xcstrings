@@ -2127,6 +2127,16 @@
         }
       }
     },
+    "Clear the cache in Spotify, under Settings > Storage.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bộ nhớ đệm trong Spotify, ở Settings > Storage."
+          }
+        }
+      }
+    },
     "CLI": {
       "localizations": {
         "vi": {
@@ -3083,6 +3093,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xóa trò chuyện và tệp trong phần cài đặt lưu trữ của ứng dụng."
+          }
+        }
+      }
+    },
+    "Delete it in Premiere Pro, under Settings > Media Cache.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trong Premiere Pro, ở Settings > Media Cache."
           }
         }
       }
@@ -7426,12 +7446,32 @@
         }
       }
     },
+    "Remove downloads you have finished in the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa các mục tải về đã xem hoặc nghe xong trong ứng dụng."
+          }
+        }
+      }
+    },
     "Review large attachments in System Settings, under General > Storage > Messages.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Xem các tệp đính kèm lớn trong Cài đặt hệ thống, ở Cài đặt chung > Dung lượng > Tin nhắn."
+          }
+        }
+      }
+    },
+    "Review them in System Settings, under General > Storage > Music Creation.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem trong Cài đặt hệ thống, ở Cài đặt chung > Dung lượng > Tạo Nhạc."
           }
         }
       }
@@ -10087,6 +10127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gỡ các trò chơi bạn không chơi nữa trong Steam."
+          }
+        }
+      }
+    },
+    "Uninstall versions you do not use with the tool that installed them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các phiên bản không dùng bằng chính công cụ đã cài chúng."
           }
         }
       }
