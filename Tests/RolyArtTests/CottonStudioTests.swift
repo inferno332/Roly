@@ -45,7 +45,17 @@ struct CottonStudioTests {
         #expect(CottonStudioArt.appIcon() != nil)
     }
 
-    @Test func allCottonGalleryStagesRenderInLightAndDark() {
+    /// GitHub's Intel Macs are virtual and have no graphics chip that Metal knows. macOS then ends the whole test run.
+    private nonisolated static let canDraw: Bool = {
+        #if arch(x86_64)
+        var isVirtual: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("kern.hv_vmm_present", &isVirtual, &size, nil, 0) != 0 || isVirtual == 0
+        #else
+        return true
+        #endif
+    }()
+
+    @Test(.enabled(if: canDraw)) func allCottonGalleryStagesRenderInLightAndDark() {
         let stages: [AnyView] = [
             AnyView(CottonOverviewStage(cpuPercent: 36, memoryPercent: 82, diskPercent: 60)),
             AnyView(CottonCenoteStage(usedFraction: 0.62, focusWeight: 0.75)),
