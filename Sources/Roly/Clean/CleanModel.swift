@@ -164,6 +164,7 @@ final class CleanModel {
     private func searchWithoutMole(_ scanner: CleanScanner, olderThan days: Int?) async {
         async let found = DuplicateFinder().scan()
         async let large = scanner.largeFiles()
+        async let bun = scanner.bunCache()
         // The first look into Downloads and Desktop waits until the user answers macOS.
         async let apps = AppCatalog().installedApps()
 
@@ -176,6 +177,7 @@ final class CleanModel {
         progress.finish(.duplicates)
         await add(await large)
         progress.finish(.largeFiles)
+        if let bun = await bun { await add([bun]) }
         let installed = await apps
         async let installers = scanner.installers(installed: installed)
         async let sessions = Self.sessions(scanner, olderThan: days)
