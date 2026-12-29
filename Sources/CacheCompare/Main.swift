@@ -2,10 +2,33 @@
 import Foundation
 import RolyCore
 
-/// Runs Roly's cache search and Mole's on this Mac and prints what only one of them found. Moves nothing.
+/// Runs Roly's searches and Mole's on this Mac and prints what only one of them found. Moves nothing.
+/// With `builds` as argument, only the search for build folders.
 @main
 struct CacheCompare {
     static func main() async throws {
+        try await compareBuilds()
+        if !CommandLine.arguments.contains("builds") { try await compareCaches() }
+    }
+
+    private static func compareBuilds() async throws {
+        let (roly, rolyTime) = try await timed { try await BuildFolderFinder().search() }
+        print("Build folders\nRoly: \(summary(roly)) in \(rolyTime)")
+        let mole = try MoleCLI.locate()
+        let (found, moleTime) = try await timed { try await mole.purgePreview() }
+        print("Mole: \(summary(found)) in \(moleTime)")
+        let paths = (Set(roly.map(\.path)), Set(found.map(\.path)))
+        list("Only Mole", found.filter { !paths.0.contains($0.path) })
+        list("Only Roly", roly.filter { !paths.1.contains($0.path) })
+        print("")
+    }
+
+    private static func list(_ title: String, _ entries: [PreviewEntry]) {
+        print("\(title): \(summary(entries))")
+        for entry in entries { print("  \(size(entry.size))\t\((entry.path as NSString).abbreviatingWithTildeInPath)") }
+    }
+
+    private static func compareCaches() async throws {
         let home = URL.homeDirectory.path
         let (roly, rolyTime) = await timed { await CacheFinder().search() }
         print("Roly: \(summary(roly.entries)) in \(rolyTime)")

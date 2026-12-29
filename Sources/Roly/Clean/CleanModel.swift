@@ -27,13 +27,15 @@ final class CleanModel {
     private var task: Task<Void, Never>?
     private let skipList: ProtectedPaths
     private let orphanScanner: OrphanScanner
+    private let buildFolders: BuildFolderFinder
     private let runningApps: @Sendable () -> OpenApps
 
     init(
         skipList: ProtectedPaths = ProtectedPaths(), orphanScanner: OrphanScanner = OrphanScanner(),
-        runningApps: @escaping @Sendable () -> OpenApps = { OpenApps.running() }
+        buildFolders: BuildFolderFinder = BuildFolderFinder(), runningApps: @escaping @Sendable () -> OpenApps = { OpenApps.running() }
     ) {
-        (self.skipList, self.orphanScanner, self.runningApps) = (skipList, orphanScanner, runningApps)
+        (self.skipList, self.orphanScanner) = (skipList, orphanScanner)
+        (self.buildFolders, self.runningApps) = (buildFolders, runningApps)
     }
 
     /// The last copy of each duplicate. Never offered under another heading.
@@ -101,7 +103,7 @@ final class CleanModel {
         result = nil
         skipped = nil
         // Otherwise the page shows the last scan as done until the new one has started.
-        begin(.scan(withMole: !isMoleMissing, withSessions: sessionDays != nil))
+        begin(.scan(withSessions: sessionDays != nil))
         isStopped = false
         checkMole()
         checkOpenApps()
@@ -169,18 +171,14 @@ final class CleanModel {
 
     private func collect() async {
         let scanner = CleanScanner()
-        let mole = try? MoleCLI.locate()
-        let days = sessionDays
-        progress = .scan(withMole: mole != nil, withSessions: days != nil)
+        let days = sessionDays, buildFolders = buildFolders
         // Every search starts at once.
         await withTaskGroup(of: LongSearch.self) { group in
             group.addTask { .managed(await ManagedData().search()) }
-            if let mole {
-                group.addTask {
-                    do { return .builds(try await mole.purgePreview()) } catch { return .failed(.builds, error) }
-                }
+            group.addTask {
+                do { return .builds(try await buildFolders.search()) } catch { return .failed(.builds, error) }
             }
-            await searchWithoutMole(scanner, olderThan: days)
+            await searchFiles(scanner, olderThan: days)
             // These take the longest. Each is shown as soon as it ends.
             for await search in group where !Task.isCancelled {
                 switch search {
@@ -205,7 +203,7 @@ final class CleanModel {
         progress.finish(step)
     }
 
-    private func searchWithoutMole(_ scanner: CleanScanner, olderThan days: Int?) async {
+    private func searchFiles(_ scanner: CleanScanner, olderThan days: Int?) async {
         async let found = DuplicateFinder().scan()
         async let large = scanner.largeFiles()
         async let caches = CacheFinder().search()
@@ -411,15 +409,34 @@ final class CleanModel {
     func dismissResult() { result = nil }
 
 
+    /// A build or a server can have started in a project since the scan.
+    private func withoutBusyBuilds(_ chosen: [CleanItem]) async -> [CleanItem] {
+        let builds = chosen.filter { $0.category == .project }
+        guard !builds.isEmpty else { return chosen }
+        do {
+            let idle = try await buildFolders.stillListed(builds.flatMap(\.requests).map(\.path))
+            let busy = builds.filter { !$0.requests.allSatisfy { idle.contains($0.path) } }
+            drop(busy)
+            warnings += busy.map { String(localized: "\($0.title) is in use or has changed since the scan, so it was not moved.") }
+            let gone = Set(busy.map(\.id))
+            return chosen.filter { !gone.contains($0.id) }
+        } catch {
+            warnings.append(error.localizedDescription)
+            return chosen.filter { $0.category != .project }
+        }
+    }
+
     func moveSelected(using history: HistoryStore) async {
         skipped = nil
         let back = orphanScanner.backAgain(moving)
         drop(back)
         if !back.isEmpty { warnings = back.map { String(localized: "\($0.title) is installed again, so its data was not moved.") } }
-        let chosen = moving, ids = selection
-        guard !chosen.isEmpty else { return }
+        let ids = selection
+        guard !moving.isEmpty else { return }
         isMoving = true
         defer { isMoving = false }
+        let chosen = await withoutBusyBuilds(moving)
+        guard !chosen.isEmpty else { return }
         let title = chosen.count == 1
             ? String(localized: "Clean up \(chosen[0].title)")
             : String(localized: "Clean up \(chosen.count) groups")

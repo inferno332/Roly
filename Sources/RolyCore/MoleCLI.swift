@@ -7,7 +7,7 @@ public enum MoleError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notInstalled: String(localized: "Mole CLI not found. Project build folders and the deeper cache search need it. Install it with Homebrew: brew install mole")
+        case .notInstalled: String(localized: "Mole CLI not found. The deeper cache search needs it. Install it with Homebrew: brew install mole")
         case .previewMissing: String(localized: "Mole could not create the preview list. Try scanning again.")
         }
     }
@@ -69,6 +69,7 @@ public struct MoleCLI: Sendable {
             managed: MolePreview.parseManaged(String(decoding: output, as: UTF8.self), home: URL.homeDirectory.path))
     }
 
+    /// Mole's search for build folders, to compare `BuildFolderFinder` with. The app does not run it.
     public func purgePreview() async throws -> [PreviewEntry] {
         let output = try await run(["purge", "--dry-run"])
         return MolePreview.parsePurge(

@@ -132,13 +132,13 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 ### Requirements
 
 - macOS 14 Sonoma or later. Downloads up to 0.6.0 are for Apple silicon only; on an Intel Mac, [build from source](#build-from-source).
-- [Mole](https://github.com/tw93/Mole), an optional command line tool that finds more to clean:
+- [Mole](https://github.com/tw93/Mole), an optional command line tool that finds more caches:
 
   ```bash
   brew install mole
   ```
 
-  Without Mole, Roly still runs and finds caches itself, but the build folder search and the deeper cache search are unavailable.
+  Without Mole, Roly finds caches and build folders itself, but the deeper cache search is unavailable.
 
 ### Download
 

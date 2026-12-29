@@ -1,6 +1,6 @@
-# Plan: find project build folders in Roly itself
+# Finding project build folders in Roly itself
 
-Written 2026-12-29. Nothing here is built yet. It follows step 5 of [native-cache-scan.md](native-cache-scan.md).
+Written 2026-12-29, built 2026-12-30. It follows step 5 of [native-cache-scan.md](native-cache-scan.md).
 
 ## Goal
 
@@ -10,14 +10,14 @@ Nothing becomes less safe: every check that Mole makes before it lists a folder 
 
 ## What was measured
 
-One Mac, Mole 1.78.0, warm file cache, with a read-only prototype outside the project:
+One Mac, Mole 1.78.0, warm file cache, `scripts/compare-caches.sh builds`:
 
-| | Mole | Prototype |
+| | Mole | Roly |
 |---|---|---|
-| Time | 13.1 s | 2.6 s |
+| Time | 11.8 s | 2.5 s |
 | Found | 26 folders, 5.96 GB | the same 26 folders, 5.96 GB |
 
-Where the prototype's time goes:
+Where the time went in a prototype written before:
 
 | Part | Time |
 |---|---|
@@ -30,7 +30,7 @@ Mole walks each candidate up to four times: for the user's own files, for edits 
 
 The prototype left out what Mole left out: 5 folders edited after the install (2.6 GB), 1 in a running project (1.4 GB), 9 `node_modules` without a lock file or install record (1.3 GB), 1 that holds a Git repository (0.9 GB), 1 in use, and 17 that were empty.
 
-Not covered by this one Mac: folders changed in the last 7 days, launch agents that point into a project, Swift packages with resolved dependencies, and Lean projects. Tests have to cover these.
+Not covered by this one Mac: folders changed in the last 7 days, launch agents that point into a project, Swift packages with resolved dependencies, and Lean projects. Tests cover these, except Lean.
 
 ## Rules
 
@@ -44,38 +44,41 @@ A candidate is left out when any of these is true:
 | Git tracks a file in it | The same |
 | `node_modules` without a lock file and an install record | Cannot be installed again exactly |
 | `node_modules` with a file newer than the install record, not counting tool caches | It was edited by hand |
-| Any file changed in the last 7 days | The project is in use |
+| Any file changed in the last 7 days, or the folder itself did | The project is in use |
 | A process has a file open in it, runs from it, or names it on its command line | It is in use |
 | For `node_modules`, `target`, `.build`, `venv` and `DerivedData`: a process works in the project folder | A server or build runs |
 | A launch agent points into it | It would break at the next login |
-| `bin` that is not .NET output, `vendor` that is not Composer's | Often source code |
+| `bin` or `obj` that is not .NET output, `vendor` that is not Composer's, a virtual environment without `pyvenv.cfg` | Often source code |
+| `build`, `dist`, `target`, `coverage` and other common names with no project in a folder above | People name their own folders like this. Mole lists these |
+| Mole's whitelist or Roly's "Always Skip" names it | The user said so |
 | A check fails or cannot finish | Unknown is not safe |
 
 A Swift package that has resolved its dependencies is not listed whole. Only its build output is.
 
 ## Differences from Mole
 
-- **Bun.** Mole knows no install record for Bun, so it never lists those `node_modules`. Keep that at first.
-- **No Mole settings file at first start.** Mole looks for project folders by itself and writes them to `purge_paths`. Roly needs the same: the usual names (`Projects`, `Code`, `Developer` and similar), and folders in the home folder that hold a project.
-- **Cloud folders.** Mole can put `~/Library/CloudStorage` into its list, as it did on this Mac. Roly should leave cloud folders out: files removed there are removed on every device.
+- **No settings file at first start.** Mole looks for project folders by itself and writes them to `purge_paths`. Roly looks in the same places but writes nothing: the usual names (`Projects`, `Code`, `Developer` and similar), and folders in the home folder that hold a project.
+- **Cloud folders.** Mole can put `~/Library/CloudStorage` into its list, as it did on this Mac. Roly leaves cloud folders out: files removed there are removed on every device.
+- **Folders outside the home folder.** Roly cannot move anything there, so it does not look there.
+- **Cache tags and Lean.** Mole also lists folders with a `CACHEDIR.TAG`, and packages that Lean's Lake keeps deeper than 6 levels. Roly does not.
 
-## Steps
+The same as Mole: `node_modules` made by Bun are never listed, because Bun leaves no install record.
 
-Each step is one pull request, as with the cache search.
+## Parts
 
-1. **Rules and tests.** `BuildFolderFinder` in `RolyCore`, not used by the app yet. One test per row in the table above, each with a folder that must stay.
-2. **Comparison.** `scripts/compare-caches.sh` also compares build folders.
-3. **Use it in Clean Up.** Replace `purgePreview()`. Check a second time right before a move that nothing has started to use the folder.
-4. **Without Mole.** Change the texts that tell the user to install Mole for a scan. Mole stays for the deeper search until it has a plan.
+- `BuildFolderRules`: the names and marks. `BuildFolderFinder`: the search. `FolderUse`: what programs and startup items need. `TrackedFiles`: the question to Git.
+- `BuildFolderFinderTests`: a test for each row in the table above, with a folder that must stay.
+- `scripts/compare-caches.sh builds`: compares with Mole on this Mac.
+- Clean Up asks `stillListed` right before a move. A folder that would no longer be listed stays, with a message.
 
-Step 3 is ready when the comparison shows nothing that Mole leaves out, or each difference has a reason written down here.
+Mole is now needed only for the deeper cache search.
 
 ## Risks
 
 - **A folder with someone's own work is listed.** This is the main risk, and worse than with caches, since the work may exist nowhere else. The checks above decide against listing when in doubt, nothing is selected by default, and moved folders can be put back from the Trash.
 - **A cold file cache.** The first scan after a restart is slower. This was not measured.
-- **Git is missing.** Without the developer tools, `/usr/bin/git` asks to install them. Roly must check for a real `git` first, and leave out every candidate inside a repository when there is none.
+- **Git is missing.** Without the developer tools, `/usr/bin/git` asks to install them. Roly looks for a real `git` first, and leaves out every candidate inside a repository when there is none.
 
 ## License
 
-The list of names and the checks follow Mole's `lib/clean/project.sh` and `purge_shared.sh` (GPL-3.0-or-later, the same license as Roly). That is fine while Roly stays under the GPL. If Roly should ever have another license, decide that before step 1, and write the rules without Mole's source at hand. `ManagedData.swift` already takes its names and folders from Mole.
+The list of names and the checks follow Mole's `lib/clean/project.sh` and `purge_shared.sh` (GPL-3.0-or-later, the same license as Roly). Roly stays under the GPL, and `NOTICE.md` gives the credit.
