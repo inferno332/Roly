@@ -173,7 +173,14 @@ public struct UpdateChecker: Sendable {
     }
 
     private func electronUpdate(_ app: InstalledApp, feed: ElectronFeed) async throws -> AppUpdate? {
-        guard let latest = feed.latest(in: try await fetch(feed.latestURL)),
+        let answer: Data
+        do {
+            answer = try await fetch(feed.latestURL)
+        } catch let error as URLError where error.code == .badServerResponse {
+            guard let other = feed.chipURL else { throw error }
+            answer = try await fetch(other)
+        }
+        guard let latest = feed.latest(in: answer),
               Version.isNewer(latest.version, than: app.version) else { return nil }
         return .init(name: app.name, current: app.version, latest: latest.version, source: .electron(app: app.url), app: app.url,
                      notes: latest.notes)

@@ -238,7 +238,7 @@ struct UpdatesView: View {
         if model.isChecking { return String(localized: "Checking for updates…") }
         if let batch = model.batch { return String(localized: "Updating \(min(batch.done + 1, batch.total)) of \(batch.total)") }
         guard model.hasChecked, let date = model.checkedAt else { return String(localized: "Not checked yet") }
-        let ago = date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
+        let ago = date.relativeInSentence()
         return model.isEverythingCurrent
             ? String(localized: "Everything is up to date · Checked \(ago)")
             : String(localized: "Last checked \(ago)")
