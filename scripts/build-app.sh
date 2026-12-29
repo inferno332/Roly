@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds dist/Roly.app, signed for local use.
 # SIGN_IDENTITY="Developer ID Application: Name (TEAM)" signs it for other people's Macs instead.
+# UNIVERSAL=1 builds for Apple silicon and Intel. It takes twice as long, so only package.sh sets it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Raise both for each release. Sparkle compares the build number.
@@ -14,7 +15,17 @@ python3 scripts/check-strings.py "$strings"
 app="dist/Roly.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 bin="$(swift build -c release --show-bin-path)"
-cp "$bin/Roly" "$app/Contents/MacOS/Roly"
+if [[ -n "${UNIVERSAL:-}" ]]; then
+  # One build per processor, joined here. Everything else in the app is the same for both.
+  binaries=()
+  for arch in arm64 x86_64; do
+    swift build -c release --arch "$arch" --product Roly
+    binaries+=("$(swift build -c release --arch "$arch" --show-bin-path)/Roly")
+  done
+  lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Roly"
+else
+  cp "$bin/Roly" "$app/Contents/MacOS/Roly"
+fi
 rm -rf "$app/Contents/Resources/Roly_RolyArt.bundle"
 ditto "$bin/Roly_RolyArt.bundle" "$app/Contents/Resources/Roly_RolyArt.bundle"
 # Sparkle updates the app itself. The binary looks for it in Contents/Frameworks.
