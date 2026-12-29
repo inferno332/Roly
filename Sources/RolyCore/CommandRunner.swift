@@ -14,6 +14,9 @@ public enum CommandError: LocalizedError {
 
 /// Runs a program with an argument array, never through a shell.
 public enum CommandRunner {
+    /// Apps opened from Finder do not inherit the shell PATH.
+    static let path = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
     public static func run(
         _ executable: URL, _ arguments: [String], environment extra: [String: String] = [:],
         onLine: (@Sendable (String) -> Void)? = nil
@@ -21,9 +24,8 @@ public enum CommandRunner {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
-        // Apps opened from Finder do not inherit the shell PATH.
         var environment = ProcessInfo.processInfo.environment
-        environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        environment["PATH"] = path
         process.environment = environment.merging(extra) { $1 }
         process.standardInput = FileHandle.nullDevice
         let out = Pipe(), err = Pipe()

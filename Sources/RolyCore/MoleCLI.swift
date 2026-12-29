@@ -18,10 +18,12 @@ public enum MoleError: LocalizedError {
 public struct MoleCLI: Sendable {
     public let executable: URL
     private let previewFile: URL
+    private let bunPrograms: URL
 
     public init(executable: URL, home: URL = .homeDirectory) {
         self.executable = executable
         previewFile = home.appending(path: ".config/mole/clean-list.txt")
+        bunPrograms = home.appending(path: ".bun/bin")
     }
 
     public static func locate() throws -> MoleCLI {
@@ -57,9 +59,15 @@ public struct MoleCLI: Sendable {
                 if let section = MolePreview.section(in: line) { onSection(section) }
             }
         }
-        // Roly never lists what is in the Trash, and Mole takes about 40 ms to measure each item there.
+        let environment = [
+            // Roly never lists what is in the Trash, and Mole takes about 40 ms to measure each item there.
+            // Mole 1.78 no longer reads this.
+            "MOLE_SKIP_TRASH_CLEANUP": "1",
+            // When Mole finds `bun`, it does not measure each package. `CleanScanner.bunCache` lists that cache.
+            "PATH": CommandRunner.path + ":" + bunPrograms.path,
+        ]
         let output = try await CommandRunner.run(
-            executable, ["clean", "--dry-run"], environment: ["MOLE_SKIP_TRASH_CLEANUP": "1"], onLine: onLine)
+            executable, ["clean", "--dry-run"], environment: environment, onLine: onLine)
         // Mole writes the list to a fixed file. Reject one left by an earlier run.
         let modified = try? FileManager.default
             .attributesOfItem(atPath: previewFile.path)[.modificationDate] as? Date
