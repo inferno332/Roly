@@ -1,0 +1,125 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppBundlesUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To update or uninstall the apps you choose."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để cập nhật hoặc gỡ những ứng dụng bạn chọn."
+          }
+        }
+      }
+    },
+    "NSAppDataUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To measure caches and leftovers of other apps. Nothing moves unless you select it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để đo bộ nhớ đệm và dữ liệu còn sót của các ứng dụng khác. Roly chỉ chuyển những gì bạn chọn."
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To find old installers, duplicates and large files. Nothing moves unless you select it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để tìm bộ cài cũ, tệp trùng và tệp lớn. Roly chỉ chuyển những gì bạn chọn."
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To measure folders and find duplicates, large files and old build folders. Nothing moves unless you select it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để đo thư mục và tìm tệp trùng, tệp lớn, thư mục build cũ. Roly chỉ chuyển những gì bạn chọn."
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To find old installers, duplicates and downloads you no longer use. Nothing moves unless you select it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để tìm bộ cài cũ, tệp trùng và tệp tải về lâu không dùng. Roly chỉ chuyển những gì bạn chọn."
+          }
+        }
+      }
+    },
+    "NSNetworkVolumesUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To show what fills this drive. Nothing moves unless you select it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để cho thấy thứ gì đang chiếm ổ đĩa này. Roly chỉ chuyển những gì bạn chọn."
+          }
+        }
+      }
+    },
+    "NSRemovableVolumesUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To show what fills this drive. Nothing moves unless you select it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để cho thấy thứ gì đang chiếm ổ đĩa này. Roly chỉ chuyển những gì bạn chọn."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
