@@ -24,7 +24,7 @@ extension Leftover.Reason {
     var text: String {
         switch self {
         case .identifier: String(localized: "named after the app's identifier")
-        case .backgroundJob: String(localized: "starts a program inside the app")
+        case .backgroundJob: String(localized: "a background job of the app")
         case .updates: String(localized: "the app keeps its updates here")
         case .name: String(localized: "has the same name as the app")
         case .innerName: String(localized: "named after what the app calls itself")
