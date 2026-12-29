@@ -4015,6 +4015,16 @@
         }
       }
     },
+    "Found by macOS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS tìm thấy"
+          }
+        }
+      }
+    },
     "Found. Clean Up can use it to search deeper for caches.": {
       "localizations": {
         "vi": {
@@ -6298,6 +6308,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thông báo chỉ hoạt động khi Roly đang mở. Chỉ cần biểu tượng trên thanh menu là đủ."
+          }
+        }
+      }
+    },
+    "Open Software Update": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cập nhật phần mềm"
+          }
+        }
+      }
+    },
+    "Open Software Update for %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cập nhật phần mềm cho %@"
           }
         }
       }
