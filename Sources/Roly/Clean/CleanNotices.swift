@@ -2,22 +2,6 @@
 import SwiftUI
 import RolyCore
 
-/// Says what a scan leaves out without the Mole command-line tool.
-struct MissingMoleNotice: View {
-    private let command = "brew install mole"
-
-    private var message: String {
-        String(localized: "The Mole command-line tool is not installed, so the deeper cache search is not available. Everything else is searched. To add it, run this in Terminal: \(command)")
-    }
-
-    var body: some View {
-        HStack {
-            ErrorBanner(message: message)
-            CopyCommandButton(command: command)
-        }
-    }
-}
-
 /// The last move to the Trash, and how much Roly has moved in all.
 struct MovedSoFar: View {
     @Environment(HistoryStore.self) private var history
