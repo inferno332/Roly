@@ -63,6 +63,22 @@ struct AISessionTests {
         #expect(rows[0].requests.map { ($0.path as NSString).lastPathComponent } == ["a.jsonl"])
     }
 
+    @Test func findsTheProjectOfACompressedCodexSession() async throws {
+        let one = "019f7a04-e83a-7ec3-a88e-9d126c4b556b", two = "019f83b2-2420-75e3-9ecf-a658ade9695d"
+        for id in [one, two] { try session(".codex/sessions/2026/01/01/rollout-2026-01-01T17-56-09-\(id).jsonl.zst", in: nil, daysOld: 90) }
+        func index(_ number: Int, _ project: String) async throws {
+            let file = sandbox.home.appending(path: ".codex/state_\(number).sqlite").path
+            let table = "CREATE TABLE threads (id TEXT, cwd TEXT); INSERT INTO threads VALUES ('\(one)', '\(project)'), ('other', NULL);"
+            _ = try await CommandRunner.run(SystemUpkeep.sqlite, [file, table])
+        }
+        // The newest list counts, also when its number has more digits.
+        try await index(9, "/w/old")
+        try await index(10, "/w/a \"b\" | c")
+        let before = try FileManager.default.contentsOfDirectory(atPath: sandbox.home.path + "/.codex")
+        #expect(await rows().map(\.title) == ["Codex: /w/a \"b\" | c", "Codex: unknown project"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: sandbox.home.path + "/.codex").sorted() == before.sorted())
+    }
+
     @Test func listsOneRowPerProjectWithItsDates() async throws {
         try session(".claude/projects/-w-one/a.jsonl", in: "/w/one", daysOld: 100)
         try session(".claude/projects/-w-one/a/subagents/b.jsonl", in: nil, daysOld: 70)
