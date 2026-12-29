@@ -165,7 +165,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | 10 | Bundle ID, with settings carried over | Once, before the first sale | An hour | Prepared: with another ID in `scripts/build-app.sh`, Roly copies the old settings at its first start. History is kept anyway. Full Disk Access and the login item have to be turned on again. Owner picks the ID |
 | 11 | Site with one page, one video, a refund rule and a privacy page | Buyers need it, and the payment service will ask for it | 2 days | [Text](site-text.md), [page](site/index.html) and a [video](site/demo.mp4) drafted, not online. Price, address and posting: owner |
 | 12 | License keys in the app | Only if there is a limit to lift | 2 days | Owner |
-| 13 | Launch posts | Without them nobody knows the app | 1 day | Owner |
+| 13 | Launch posts | Without them nobody knows the app | 1 day | [Drafts](launch-posts.md) in English and Vietnamese. Posting: owner |
 
 ## Choices for the owner
 
