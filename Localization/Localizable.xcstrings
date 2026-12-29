@@ -11468,12 +11468,12 @@
         }
       }
     },
-    "starts a program inside the app": {
+    "a background job of the app": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chạy một chương trình nằm trong ứng dụng"
+            "value": "tác vụ chạy nền của ứng dụng"
           }
         }
       }
