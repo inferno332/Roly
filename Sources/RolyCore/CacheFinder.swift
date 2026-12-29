@@ -59,10 +59,10 @@ public struct CacheFinder: Sendable {
         /// While one of these runs, the cache is in use.
         var programs: Set<String> = []
     }
-    private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools"
+    private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools", devices = "Device backups & firmware"
 
     private func candidates() -> [Candidate] {
-        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + oldExtensions() + shell()
+        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions() + shell()
             + (canReadContainers ? containers() : [])
     }
 
@@ -142,6 +142,14 @@ public struct CacheFinder: Sendable {
             return versions.sorted { ($0.copied, $0.path) > ($1.copied, $1.path) }.dropFirst(Rule.kept)
                 .filter { $0.copied < limit }.map { Candidate(section: Self.developer, path: $0.path, programs: Rule.programs) }
         }
+    }
+
+    private func firmware() -> [Candidate] {
+        typealias Rule = CacheRules.Firmware
+        let root = home + "/" + Rule.folder, limit = Date.now.addingTimeInterval(-Rule.age)
+        return folders(in: root).filter { $0.hasSuffix(Rule.suffix) }.flatMap { contents(of: root + "/" + $0) }
+            .filter { $0.lowercased().hasSuffix(".ipsw") && (FileStamp(path: $0).modified.map { $0 < limit } ?? false) }
+            .map { Candidate(section: Self.devices, path: $0) }
     }
 
     /// Versions the editor has replaced and will delete itself some day.
