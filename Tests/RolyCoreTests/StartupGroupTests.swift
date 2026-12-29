@@ -17,6 +17,22 @@ struct StartupGroupTests {
         #expect(groups.map(\.items.count) == [2, 2, 1])
     }
 
+    @Test func groupsAHelperWithTheAppItBelongsTo() {
+        let app = "/Applications/Acme.app/Contents/MacOS/"
+        var helper = item("net.other.helper")
+        helper.owner = URL(filePath: "/Applications/Acme.app")
+        let groups = StartupGroup.group([item("com.acme.agent", program: app + "agent"), helper, item("net.other.tool")])
+        #expect(groups.map(\.name) == ["Acme", "net.other.tool"])
+        #expect(groups.map(\.items.count) == [2, 1])
+    }
+
+    @Test func locksAHelperOfSecuritySoftwareWhateverItsLabel() {
+        var helper = item("ABCDE12345.agent")
+        #expect(helper.canToggle)
+        helper.ownerIDs = ["com.example.app", "com.crowdstrike.falcon.App"]
+        #expect(helper.lock == .security && !helper.canToggle && !helper.isRemovable)
+    }
+
     @Test func readsVendorFromTheLabel() {
         #expect(item("com.google.keystone").vendor == "Google")
         #expect(item("homebrew.mxcl.postgresql").vendor == nil)

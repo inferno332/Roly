@@ -24,7 +24,7 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
     /// System daemons need administrator rights, and security software is
     /// left alone, so both are shown only.
     public var lock: Lock? {
-        if scope == .system { .needsAdministrator } else if Self.isSecuritySoftware(label) { .security } else { nil }
+        if scope == .system { .needsAdministrator } else if ([label] + ownerIDs).contains(where: Self.isSecuritySoftware) { .security } else { nil }
     }
     public var canToggle: Bool { lock == nil }
     /// The user's own launch file whose program is gone. Never security software.
@@ -52,12 +52,12 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
 
     /// Items of one app, or of one vendor when there is no app, share a group.
     var groupKey: String {
-        if let appURL { return appURL.path }
+        if let app = appURL ?? owner { return app.path }
         let parts = label.split(separator: ".")
         return parts.count >= 3 ? parts.prefix(2).joined(separator: ".") : label
     }
 
-    var groupName: String { appURL?.deletingPathExtension().lastPathComponent ?? vendor ?? label }
+    var groupName: String { (appURL ?? owner)?.deletingPathExtension().lastPathComponent ?? vendor ?? label }
 
     /// Name, label or path contains every word of the query.
     public func matches(_ query: String) -> Bool {
