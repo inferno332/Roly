@@ -38,6 +38,10 @@ final class HotKeyCenter {
         return nil
     }
 
+    /// Lets the keys of our own shortcuts through while one is recorded, instead of running what they do.
+    func suspend() { ShortcutAction.allCases.forEach(unregister) }
+    func resume() { for action in ShortcutAction.allCases where references[action] == nil { restore(action) } }
+
     private func restore(_ action: ShortcutAction) {
         if let saved = store.shortcut(for: action) { _ = register(saved, for: action) }
     }

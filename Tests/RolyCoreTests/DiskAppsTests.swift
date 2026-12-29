@@ -265,6 +265,20 @@ private func app(_ name: String, id: String = "org.example.app", used: Date? = n
     }
 }
 
+@Suite struct ShownKindTests {
+    private func file(_ name: String) throws -> DiskReport.Entry {
+        try MoleJSON.decode(DiskReport.Entry.self, from: Data(#"{"name":"\#(name)","path":"/f/\#(name)","size":1,"is_dir":false}"#.utf8))
+    }
+
+    /// After the last file of a kind has moved, the others must not stay hidden behind the filter.
+    @Test func aKindWithoutFilesShowsAll() throws {
+        let files = try [file("a.mov"), file("b.dmg")]
+        #expect(FileKind.shown(.video, in: files) == .video)
+        #expect(FileKind.shown(.video, in: [files[1]]) == nil)
+        #expect(FileKind.shown(nil, in: files) == nil)
+    }
+}
+
 @Suite struct AppBlockerTests {
     @Test func reportsLockedAndUnwritable() throws {
         let sandbox = try Sandbox()

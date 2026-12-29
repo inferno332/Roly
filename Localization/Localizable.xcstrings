@@ -4348,6 +4348,16 @@
         }
       }
     },
+    "High load": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải cao"
+          }
+        }
+      }
+    },
     "Highest %@": {
       "localizations": {
         "vi": {
@@ -4644,6 +4654,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiến trình này đã dùng hơn một nhân CPU trong ít nhất 5 phút. Nếu bạn không chủ ý chạy nó, hãy thoát nó."
+          }
+        }
+      }
+    },
+    "It is no longer mounted as it was. Search again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh đĩa này không còn được gắn như trước. Hãy tìm lại."
           }
         }
       }
@@ -7951,16 +7971,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang chạy"
-          }
-        }
-      }
-    },
-    "Running low": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sắp hết"
           }
         }
       }

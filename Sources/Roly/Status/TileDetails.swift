@@ -62,7 +62,7 @@ struct DetailRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(name).foregroundStyle(.secondary)
+            Text(name).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Text(value).monospacedDigit()
         }
@@ -114,6 +114,7 @@ struct StorageDetails: View {
 /// A view of its own, so the drives are read when the popover opens and not with every redraw of the tile.
 private struct ConnectedDrives: View {
     @State private var drives = Self.connected()
+    @State private var error: String?
 
     var body: some View {
         if !drives.isEmpty {
@@ -133,16 +134,20 @@ private struct ConnectedDrives: View {
                     }
                 }
             }
+            if let error { ErrorBanner(message: error, showsFrame: false).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
     private static func connected() -> [MountedDrive] { MountedDrive.group(MountedVolume.others().filter { $0.total > 0 }) }
 
     private func eject(_ drive: MountedDrive) {
-        // Waits for pending writes, so keep it off the main thread.
-        Task.detached {
-            try? NSWorkspace().unmountAndEjectDevice(at: drive.volumes[0].url)
-            await MainActor.run { drives = Self.connected() }
+        Task {
+            do {
+                // Waits for pending writes, so it runs off the main thread.
+                try await ToolsModel.unmount(drive)
+                error = nil
+            } catch { self.error = ToolsModel.ejectFailure(drive, error) }
+            drives = Self.connected()
         }
     }
 }

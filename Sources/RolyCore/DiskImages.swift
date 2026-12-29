@@ -11,6 +11,11 @@ public struct MountedImage: Equatable, Sendable, Identifiable {
     public var name: String { URL(filePath: imagePath).lastPathComponent }
 }
 
+public enum DiskImageError: LocalizedError, Equatable {
+    case changed
+    public var errorDescription: String? { String(localized: "It is no longer mounted as it was. Search again.") }
+}
+
 public enum DiskImages {
     public typealias Runner = @Sendable (URL, [String]) async throws -> Data
 
@@ -45,7 +50,9 @@ public enum DiskImages {
         return idle
     }
 
+    /// Only while the image still has its device number, which by now may belong to another one.
     public static func eject(_ image: MountedImage, using runner: Runner = { try await CommandRunner.run($0, $1) }) async throws {
+        guard parse(try await runner(hdiutil, listArguments)).contains(image) else { throw DiskImageError.changed }
         _ = try await runner(hdiutil, ejectArguments(image))
     }
 

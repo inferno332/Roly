@@ -62,7 +62,7 @@ final class LiveModel {
     /// Highest CPU temperature of the last five minutes.
     private(set) var cpuHeatPeak: Double?
     @ObservationIgnored private var heatPeak = RecentPeak(window: 300)
-    /// How the Mac reaches the network, such as "Wi-Fi".
+    /// How the Mac reaches the network, such as "Wi-Fi". Nil while it does not.
     private(set) var connection: String?
     @ObservationIgnored private let path = NWPathMonitor()
     /// Rounded for the menu bar, so it redraws only when the text changes.
@@ -82,8 +82,8 @@ final class LiveModel {
 
     init() {
         path.pathUpdateHandler = { [weak self] path in
-            let name = path.status != .satisfied ? String(localized: "Offline")
-                : path.usesInterfaceType(.wifi) ? "Wi-Fi" : path.usesInterfaceType(.wiredEthernet) ? String(localized: "Ethernet") : String(localized: "Other")
+            let name = Self.connectionName(
+                isOnline: path.status == .satisfied, usesWiFi: path.usesInterfaceType(.wifi), usesEthernet: path.usesInterfaceType(.wiredEthernet))
             Task { @MainActor in if self?.connection != name { self?.connection = name } }
         }
         path.start(queue: .global(qos: .utility))
@@ -95,6 +95,11 @@ final class LiveModel {
                 try? await Task.sleep(for: isFirst ? .milliseconds(500) : .seconds(2))
             }
         }
+    }
+
+    nonisolated static func connectionName(isOnline: Bool, usesWiFi: Bool, usesEthernet: Bool) -> String? {
+        !isOnline ? nil
+            : usesWiFi ? "Wi-Fi" : usesEthernet ? String(localized: "Ethernet") : String(localized: "Other")
     }
 
     private func sample() async -> Bool {

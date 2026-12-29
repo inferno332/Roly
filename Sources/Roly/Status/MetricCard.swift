@@ -7,11 +7,11 @@ struct MetricCard: View {
     let color: Color
     let percent: Double
     let detail: String
-    /// A nearly empty battery is the problem, not a full one.
-    var isLowBad = false
+    /// What is wrong, for VoiceOver. Nil when all is well.
+    var warning: String?
     @Environment(\.colorScheme) private var scheme
 
-    private var isCritical: Bool { (isLowBad ? 100 - percent : percent) >= 85 }
+    private var isCritical: Bool { warning != nil }
 
     var body: some View {
         let ink = Surface.ink(scheme)
@@ -29,11 +29,11 @@ struct MetricCard: View {
                     .tracking(0.5)
                     .foregroundStyle(muted)
                 Spacer(minLength: 4)
-                if isCritical {
+                if let warning {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 10))
                         .foregroundStyle(warn)
-                        .accessibilityLabel(isLowBad ? "Running low" : "Almost full")
+                        .accessibilityLabel(warning)
                 }
                 Text("\(Int(percent.rounded()))%")
                     .font(.system(size: 16, weight: .heavy))

@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 import RolyCore
 
-/// A field that takes the next key combination typed into it. Esc cancels.
+/// A field that takes the next key combination typed into it. A click, Space or Return starts, Esc cancels.
 struct ShortcutRecorder: NSViewRepresentable {
     /// What the shortcut does, for VoiceOver.
     let title: String
@@ -21,12 +21,20 @@ struct ShortcutRecorder: NSViewRepresentable {
         view.setAccessibilityLabel(title)
         view.shortcut = shortcut
         view.onRecord = onRecord
+        view.onRecordingChange = { $0 ? HotKeyCenter.shared.suspend() : HotKeyCenter.shared.resume() }
     }
 
     final class RecorderView: NSView {
         var shortcut: KeyShortcut? { didSet { needsDisplay = true } }
         var onRecord: (KeyShortcut) -> Void = { _ in }
-        private var isRecording = false { didSet { needsDisplay = true } }
+        /// Gets true when a recording starts and false when it ends, before `onRecord`.
+        var onRecordingChange: (Bool) -> Void = { _ in }
+        private var isRecording = false {
+            didSet {
+                needsDisplay = true
+                if isRecording != oldValue { onRecordingChange(isRecording) }
+            }
+        }
 
         override var acceptsFirstResponder: Bool { true }
         override var intrinsicContentSize: NSSize { NSSize(width: 130, height: 22) }
@@ -45,6 +53,21 @@ struct ShortcutRecorder: NSViewRepresentable {
 
         override func resignFirstResponder() -> Bool { isRecording = false; return super.resignFirstResponder() }
 
+        /// A closed or inactive window gets no keys, so the recording ends with it.
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            isRecording = false
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+            if let newWindow {
+                NotificationCenter.default.addObserver(self, selector: #selector(stopRecording), name: NSWindow.didResignKeyNotification, object: newWindow)
+            }
+        }
+
+        @objc private func stopRecording() { isRecording = false }
+
+        override var focusRingMaskBounds: NSRect { bounds }
+        override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill() }
+
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
             guard isRecording else { return false }
             keyDown(with: event)
@@ -52,7 +75,11 @@ struct ShortcutRecorder: NSViewRepresentable {
         }
 
         override func keyDown(with event: NSEvent) {
-            guard isRecording else { return super.keyDown(with: event) }
+            guard isRecording else {
+                // Space, Return and Enter, as for any button.
+                if [49, 36, 76].contains(event.keyCode) { startRecording() } else { super.keyDown(with: event) }
+                return
+            }
             if event.keyCode == 53 { isRecording = false; return }
             let flags = event.modifierFlags
             var modifiers: UInt32 = 0

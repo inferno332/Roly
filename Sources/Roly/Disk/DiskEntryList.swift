@@ -39,7 +39,7 @@ struct DiskEntryList<Row: View>: View {
         }
         .contextMenu(forSelectionType: String.self) { paths in
             if paths.count == 1, let entry = entry(in: paths) {
-                DiskEntryMenu(entry: entry, isSelected: true, open: { model.open(entry) }, trash: { pending = entry },
+                DiskEntryMenu(entry: entry, isSelected: model.selection.paths.contains(entry.path), open: { model.open(entry) }, trash: { pending = entry },
                               preview: { previewed = URL(filePath: entry.path) }, toggle: { model.toggle(entry) })
             }
         } primaryAction: { paths in

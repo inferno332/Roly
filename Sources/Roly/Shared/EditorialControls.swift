@@ -499,6 +499,15 @@ struct LedgerCheckbox: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.pageTint) private var pageTint
 
+    /// What VoiceOver says about the box.
+    static func spoken(_ state: GroupSelection) -> String {
+        switch state {
+        case .all: String(localized: "Checked")
+        case .some: String(localized: "Partly selected")
+        case .none: String(localized: "Unchecked")
+        }
+    }
+
     init(isChecked: Binding<Bool>, label: String = "") {
         self.state = isChecked.wrappedValue ? .all : .none
         self.label = label
@@ -544,7 +553,7 @@ struct LedgerCheckbox: View {
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(label.isEmpty ? Text("Select") : Text(label))
-        .accessibilityValue(state == .all ? Text("Checked") : Text("Unchecked"))
+        .accessibilityValue(Self.spoken(state))
         .accessibilityAddTraits(.isButton)
     }
 }

@@ -204,8 +204,9 @@ struct DiskView: View {
             }
         case .files:
             let all = report.largeFilesBySize
-            let files = kind.map { kind in all.filter { FileKind(path: $0.path) == kind } } ?? all
-            FileKindFilter(files: all, chosen: $kind, groupsByAge: $groupsByAge)
+            let shown = FileKind.shown(kind, in: all)
+            let files = shown.map { kind in all.filter { FileKind(path: $0.path) == kind } } ?? all
+            FileKindFilter(files: all, chosen: Binding { shown } set: { kind = $0 }, groupsByAge: $groupsByAge)
             DiskEntryList(model: model, entries: files, sections: groupsByAge ? ages(of: files) : [], scrollTarget: nil, pending: $pending, previewed: $previewed) { entry in
                 LargeFileRow(entry: entry, lastUsed: usage[entry.path])
             }

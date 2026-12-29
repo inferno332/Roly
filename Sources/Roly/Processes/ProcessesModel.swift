@@ -47,12 +47,8 @@ final class ProcessesModel {
     /// Goes up with every reading.
     private(set) var readings = 0
     private(set) var stopResult: StopResult?
-    /// A failed quit stays visible; a failed reading clears with the next good one.
-    var error: String? {
-        if case let .failed(message) = stopResult { return message }
-        return readError
-    }
-    private var readError: String?
+    /// Why the last reading failed. A failed quit is in `stopResult`, and stays until it is dismissed.
+    private(set) var error: String?
     /// Only listed while memory is tight, and only by the page.
     private(set) var idleHelpers: [IdleHelper] = []
     private let scope: Scope
@@ -82,8 +78,8 @@ final class ProcessesModel {
                 systemMemory = (try await ProcessList.systemMemory(), .now)
             }
             await show(try await ProcessList.current(systemMemory: systemMemory?.values ?? [:]))
-            readError = nil
-        } catch { if !Task.isCancelled { readError = error.localizedDescription } }
+            error = nil
+        } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
     }
 
     private func show(_ list: [RunningProcess]) async {
