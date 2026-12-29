@@ -89,6 +89,7 @@ struct MaintenanceRow: View {
             DisclosureGroup("Details") {
                 Text(details).font(.caption).textSelection(.enabled)
             }
+            .disclosureGroupStyle(.row)
         }
         .font(.system(size: 12))
         .padding(.top, 4)

@@ -177,6 +177,7 @@ struct UpdateFailureNote: View {
                         if let command = failure.command { CopyCommandButton(command: command) }
                     }
                 }
+                .disclosureGroupStyle(.row)
                 .font(.system(size: 12))
             }
         }

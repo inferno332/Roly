@@ -22,8 +22,10 @@ struct RemovalFailures: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: 180)
+            // As tall as the list, until it has to scroll.
+            .frame(maxHeight: 180).fixedSize(horizontal: false, vertical: true)
         }
+        .disclosureGroupStyle(.row)
     }
 
     private func header(_ kind: RemovalFailure.Kind, of group: [RemovalFailure]) -> some View {
