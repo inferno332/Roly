@@ -35,11 +35,9 @@ public enum Accessories {
         return found
     }
 
-    /// Devices from the IORegistry win over the last `mo status`, which may be old.
-    public static func merge(status: [SystemStatus.Device], registry: [Accessory]) -> [Accessory] {
-        let reported = status.filter(\.connected).compactMap { device in
-            device.battery?.firstMatch(of: /(\d+)%/).flatMap { Int($0.1) }.map { Accessory(name: device.name, percent: $0) }
-        }
+    /// Devices from the IORegistry win over the last hardware report, which may be old.
+    public static func merge(devices: [HardwareReport.Device], registry: [Accessory]) -> [Accessory] {
+        let reported = devices.compactMap { device in device.percent.map { Accessory(name: device.name, percent: $0) } }
         let fresh = Set(registry.map { $0.name.lowercased() })
         return (registry + reported.filter { !fresh.contains($0.name.lowercased()) }).prefix(limit).map { $0 }
     }

@@ -5458,12 +5458,12 @@
         }
       }
     },
-    "Mole CLI not found. Project build folders, the deeper cache search and battery health need it. Install it with Homebrew: brew install mole": {
+    "Mole CLI not found. Project build folders and the deeper cache search need it. Install it with Homebrew: brew install mole": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy Mole CLI. Thư mục build, tìm kiếm bộ nhớ đệm chuyên sâu và sức khỏe pin cần công cụ này. Cài bằng Homebrew: brew install mole"
+            "value": "Không tìm thấy Mole CLI. Thư mục build của dự án và phần tìm bộ nhớ đệm sâu hơn cần công cụ này. Cài bằng Homebrew: brew install mole"
           }
         }
       }

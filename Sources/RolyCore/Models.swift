@@ -1,44 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// The subset of `mo status --json` the app uses. Collectors can fail
-/// independently, so every section is optional.
-public struct SystemStatus: Decodable, Sendable {
-    public struct Process: Decodable, Sendable, Identifiable {
-        public let pid: Int
-        public let name: String
-        public let cpu: Double
-        public let memoryBytes: Int64?
-        public var id: Int { pid }
-    }
-
-    public struct Thermal: Decodable, Sendable {
-        public let cpuTemp: Double?
-        public let gpuTemp: Double?
-        public let fanSpeed: Int?
-        public let fanCount: Int?
-        public let systemPower: Double?
-    }
-    public struct Battery: Decodable, Sendable {
-        public let health: String?
-        public let cycleCount: Int?
-        public let capacity: Int?
-    }
-    public struct Device: Decodable, Sendable {
-        public let name: String
-        public let connected: Bool
-        public let battery: String?
-    }
-
-    public let uptime: String?
-    public let healthScore: Int?
-    public let healthScoreMsg: String?
-    public let topProcesses: [Process]?
-    public let thermal: Thermal?
-    public let batteries: [Battery]?
-    public let bluetooth: [Device]?
-}
-
 public enum ScanStatus: Sendable {
     case complete, partial, unavailable
 }
@@ -71,12 +33,4 @@ public struct DiskReport: Sendable {
 
     public var entriesBySize: [Entry] { entries.sorted { $0.size > $1.size } }
     public var largeFilesBySize: [Entry] { largeFiles.sorted { $0.size > $1.size } }
-}
-
-public enum MoleJSON {
-    public static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(type, from: data)
-    }
 }

@@ -4,8 +4,7 @@ import Foundation
 import IOKit
 import IOKit.ps
 
-/// Cheap in-process readings for the live meters. `mo status` costs seconds of
-/// CPU time per call, so it must not be polled.
+/// Cheap in-process readings for the live meters.
 public struct LiveMetrics: Equatable, Sendable {
     public struct Network: Equatable, Sendable {
         public let bytesIn: Double

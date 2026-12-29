@@ -7,7 +7,7 @@ public enum MoleError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notInstalled: String(localized: "Mole CLI not found. Project build folders, the deeper cache search and battery health need it. Install it with Homebrew: brew install mole")
+        case .notInstalled: String(localized: "Mole CLI not found. Project build folders and the deeper cache search need it. Install it with Homebrew: brew install mole")
         case .previewMissing: String(localized: "Mole could not create the preview list. Try scanning again.")
         }
     }
@@ -40,10 +40,6 @@ public struct MoleCLI: Sendable {
     public func version() async throws -> String {
         let text = String(decoding: try await run(["--version"]), as: UTF8.self)
         return text.firstMatch(of: /\d+(\.\d+)+/).map { String($0.0) } ?? text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    public func status() async throws -> SystemStatus {
-        try MoleJSON.decode(SystemStatus.self, from: await run(["status", "--json"]))
     }
 
     /// `onSection` gets the name of each section as Mole starts it, such as "Browsers".
