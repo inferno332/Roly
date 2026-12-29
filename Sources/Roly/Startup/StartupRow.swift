@@ -59,11 +59,13 @@ struct StartupRow: View {
                 .labelStyle(.iconOnly)
                 .ledgerGhostButton(compact: true)
                 .help("What it is and when it starts")
+                .accessibilityLabel(Text(verbatim: item.displayName), action: "Details")
                 .popover(isPresented: $showsDetails) { StartupDetails(item: item).paperPopover() }
 
             if let remove {
                 Button("Move to Trash…", action: remove)
                     .ledgerButton()
+                    .accessibilityLabel(Text(verbatim: item.displayName), action: "Move to Trash…")
             }
 
             if item.canToggle {

@@ -65,6 +65,7 @@ struct CleanRow: View {
                     .labelStyle(.iconOnly)
                     .ledgerGhostButton(compact: true)
                     .help("Look at this file (Space)")
+                    .accessibilityLabel(Text(verbatim: item.title), action: "Quick Look")
             }
             // Last, so the sizes line up whatever buttons a row has.
             Text(bytes(item.size))
