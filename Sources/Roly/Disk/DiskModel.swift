@@ -11,7 +11,6 @@ final class DiskModel {
     private(set) var growth: ScanGrowth?
     private(set) var error: String?
     private(set) var isScanning = false
-    private(set) var isMoleMissing = false
     private(set) var isMoving = false
     private(set) var result: RemovalResult?
     /// What the user picked, across folders. Nothing is picked until they do it.
@@ -26,8 +25,9 @@ final class DiskModel {
     private let analyze: @Sendable (URL) async throws -> DiskReport
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
 
-    init(folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await MoleCLI.locate().analyze($0) }) {
-        snapshots = JSONStore(name: "scans.json", folder: folder)
+    init(folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await DiskScanner().report(of: $0) }) {
+        // `scans.json` holds sizes measured by Mole, which counts less. Comparing with them would show growth that never was.
+        snapshots = JSONStore(name: "disk-sizes.json", folder: folder)
         self.analyze = analyze
     }
 
@@ -40,14 +40,6 @@ final class DiskModel {
     /// What was open inside each folder when it was left, so coming back scrolls to it.
     @ObservationIgnored private var lastOpened: [String: String] = [:]
     var scrollTarget: String? { nav.flatMap { lastOpened[$0.current.path] } }
-
-    func checkMole() {
-        Task { [weak self] in
-            let missing = await Task.detached(priority: .utility) { !MoleCLI.isInstalled }.value
-            guard let self else { return }
-            if self.isMoleMissing != missing { self.isMoleMissing = missing }
-        }
-    }
 
     func start(at folder: URL) {
         remember()
@@ -143,10 +135,10 @@ final class DiskModel {
     /// Compares with the baseline of this folder, then keeps this scan as the baseline if the old one is a day old.
     private func compare(_ found: DiskReport) -> ScanGrowth? {
         // A partial scan undercounts, so its numbers cannot be compared.
-        guard found.scanStatus != .partial, found.scanStatus != .unavailable else { return nil }
+        guard found.scanStatus == .complete else { return nil }
         // An unreadable file is set aside, not overwritten, and never stops the scan from showing.
         var all = snapshots.loadOrSetAside() ?? ScanHistory()
-        let sizes = Dictionary((found.entries ?? []).map { ($0.path, $0.size) }) { first, _ in first }
+        let sizes = Dictionary(found.entries.map { ($0.path, $0.size) }) { first, _ in first }
         let growth = all[found.path]?.growth(total: found.totalSize, sizes: sizes)
         all.record(found.path, total: found.totalSize, sizes: sizes)
         try? snapshots.save(all)

@@ -65,7 +65,7 @@ struct DiskSummary: View {
                 Text("About \(bytes(unlisted)) more is in system areas and snapshots that are not listed.")
                     .font(.callout).foregroundStyle(Surface.muted(scheme))
             }
-            if let status = report.scanStatus, status != .complete {
+            if report.scanStatus != .complete {
                 ErrorBanner(message: String(localized: "Some items could not be read, so the real total may be higher."))
                 AccessNotice(message: String(localized: "macOS hides some folders from Roly until you allow Full Disk Access."))
             }

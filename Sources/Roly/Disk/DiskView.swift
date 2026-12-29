@@ -77,7 +77,6 @@ struct DiskView: View {
         }
         .disabled(model.isMoving)
         .modifier(DiskSwipe(model: model))
-        .onAppear(perform: model.checkMole)
         // Neither tells the tile or label under the pointer that the pointer left.
         .onDisappear { hoveredPath = nil }
         .onChange(of: model.report?.path) { hoveredPath = nil }
@@ -100,7 +99,6 @@ struct DiskView: View {
 
     @ViewBuilder private var notices: some View {
         if let error = model.error { ErrorBanner(message: error).padding([.horizontal, .top], 20) }
-        if model.isMoleMissing && model.report == nil { MissingMoleNotice(forDisk: true).padding([.horizontal, .top], 20) }
         if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20).transition(.rise) }
     }
 

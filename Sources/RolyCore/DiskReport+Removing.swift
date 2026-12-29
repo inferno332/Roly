@@ -2,14 +2,9 @@
 import Foundation
 
 extension DiskReport.Entry {
-    init(name: String, path: String, size: Int64, isDir: Bool, scanStatus: ScanStatus?, stamp: FileStamp? = nil) {
-        (self.name, self.path, self.size, self.isDir, self.scanStatus) = (name, path, size, isDir, scanStatus)
-        self.stamp = stamp ?? FileStamp(path: path)
-    }
-
     fileprivate func shrunk(by amount: Int64) -> DiskReport.Entry {
         // Still what the scan found, so the stamp stays.
-        .init(name: name, path: path, size: max(size - amount, 0), isDir: isDir, scanStatus: scanStatus, stamp: stamp)
+        .init(path: path, size: max(size - amount, 0), isDir: isDir, scanStatus: scanStatus, stamp: stamp)
     }
 }
 
@@ -25,7 +20,7 @@ extension DiskReport {
             entry.shrunk(by: inside.filter { Self.contains(entry.path, $0.path) }.reduce(0) { $0 + $1.size })
         }
         return DiskReport(
-            path: path, entries: entries?.filter { !isGone($0) }.map(shrink), largeFiles: largeFiles?.filter { !isGone($0) },
+            path: path, entries: entries.filter { !isGone($0) }.map(shrink), largeFiles: largeFiles.filter { !isGone($0) },
             totalSize: max(totalSize - inside.reduce(0) { $0 + $1.size }, 0), scanStatus: scanStatus)
     }
 

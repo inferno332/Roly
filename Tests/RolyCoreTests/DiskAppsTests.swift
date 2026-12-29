@@ -4,8 +4,7 @@ import Testing
 @testable import RolyCore
 
 private func entry(_ path: String, _ size: Int64, isDir: Bool = false) -> DiskReport.Entry {
-    let json = #"{"name":"\#((path as NSString).lastPathComponent)","path":"\#(path)","size":\#(size),"is_dir":\#(isDir)}"#
-    return try! MoleJSON.decode(DiskReport.Entry.self, from: Data(json.utf8))
+    .init(path: path, size: size, isDir: isDir)
 }
 
 private func app(_ name: String, id: String = "org.example.app", used: Date? = nil, activity: Date? = nil, build: String = "1") -> InstalledApp {
@@ -43,13 +42,6 @@ private func app(_ name: String, id: String = "org.example.app", used: Date? = n
         // One small item keeps its name.
         #expect(Treemap.slots(for: Array(entries.prefix(3)), limit: 60, smallestShare: 0.005).map(\.id) == ["/a", "/b", "/c"])
         #expect(Treemap.drawnWeights(slots, smallestShare: 0.015) == [9_000, 980, 150])
-    }
-
-    @Test func decodesLargeFilesWithoutFolderFlag() throws {
-        let json = #"{"path":"/x","total_size":9,"large_files":[{"name":"a.mov","path":"/x/a.mov","size":3},{"name":"b.iso","path":"/x/b.iso","size":8}]}"#
-        let report = try MoleJSON.decode(DiskReport.self, from: Data(json.utf8))
-        #expect(report.largeFilesBySize.map(\.name) == ["b.iso", "a.mov"])
-        #expect(report.largeFilesBySize.allSatisfy { !$0.isDir })
     }
 }
 
@@ -266,13 +258,11 @@ private func app(_ name: String, id: String = "org.example.app", used: Date? = n
 }
 
 @Suite struct ShownKindTests {
-    private func file(_ name: String) throws -> DiskReport.Entry {
-        try MoleJSON.decode(DiskReport.Entry.self, from: Data(#"{"name":"\#(name)","path":"/f/\#(name)","size":1,"is_dir":false}"#.utf8))
-    }
+    private func file(_ name: String) -> DiskReport.Entry { .init(path: "/f/\(name)", size: 1) }
 
     /// After the last file of a kind has moved, the others must not stay hidden behind the filter.
-    @Test func aKindWithoutFilesShowsAll() throws {
-        let files = try [file("a.mov"), file("b.dmg")]
+    @Test func aKindWithoutFilesShowsAll() {
+        let files = [file("a.mov"), file("b.dmg")]
         #expect(FileKind.shown(.video, in: files) == .video)
         #expect(FileKind.shown(.video, in: [files[1]]) == nil)
         #expect(FileKind.shown(nil, in: files) == nil)

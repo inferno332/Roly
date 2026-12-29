@@ -7,7 +7,7 @@ extension DiskReport.Entry {
         switch scanStatus {
         case .unavailable: String(localized: "Unknown")
         case .partial: "≥ \(bytes(size))"
-        default: bytes(size)
+        case .complete: bytes(size)
         }
     }
 
@@ -16,7 +16,7 @@ extension DiskReport.Entry {
         switch scanStatus {
         case .unavailable: "macOS did not let Roly read this folder."
         case .partial: "Part of this folder could not be read, so it is at least this big."
-        default: ""
+        case .complete: ""
         }
     }
 }

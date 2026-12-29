@@ -88,7 +88,7 @@ import Testing
     // MARK: After a move
 
     private func entry(_ path: String, _ size: Int64, dir: Bool = true) -> DiskReport.Entry {
-        .init(name: (path as NSString).lastPathComponent, path: path, size: size, isDir: dir, scanStatus: .complete)
+        .init(path: path, size: size, isDir: dir)
     }
 
     private var report: DiskReport {
@@ -98,15 +98,15 @@ import Testing
 
     @Test func removingAFolderDropsItAndItsLargeFiles() throws {
         let result = try #require(report.removing([("/r/a", 70)]))
-        #expect(result.entries?.map(\.path) == ["/r/b", "/r/c.bin"])
-        #expect(result.largeFiles?.map(\.path) == ["/r/b/x.zip"])
+        #expect(result.entries.map(\.path) == ["/r/b", "/r/c.bin"])
+        #expect(result.largeFiles.map(\.path) == ["/r/b/x.zip"])
         #expect(result.totalSize == 30)
     }
 
     @Test func removingAFileInsideShrinksItsFolders() throws {
         let result = try #require(report.removing([("/r/a/big.mov", 50)]))
-        #expect(result.entries?.map(\.size) == [20, 20, 10])
-        #expect(result.largeFiles?.map(\.path) == ["/r/b/x.zip"])
+        #expect(result.entries.map(\.size) == [20, 20, 10])
+        #expect(result.largeFiles.map(\.path) == ["/r/b/x.zip"])
         #expect(result.totalSize == 50)
     }
 
