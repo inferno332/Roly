@@ -74,7 +74,7 @@ public struct BuildFolderFinder: Sendable {
     func roots() -> [String] {
         let chosen = folders()
         var seen = Set<String>()
-        return (chosen.isEmpty ? usualRoots() : chosen).compactMap(PathGuard.canonical).filter { path in
+        return (chosen.isEmpty ? FolderReader.withoutDownloads(usualRoots) : chosen).compactMap(PathGuard.canonical).filter { path in
             guard path.hasPrefix(home + "/"), Self.isFolder(path) else { return false }
             let parts = path.dropFirst(home.count + 1).split(separator: "/").map(String.init)
             return parts[0] != "Library" && !BuildFolderRules.isSyncFolder(parts[0]) && !parts.contains("node_modules")

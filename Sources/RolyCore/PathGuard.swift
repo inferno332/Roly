@@ -79,7 +79,7 @@ public struct PathGuard: Sendable {
 
     /// The outermost package around an item. The item itself may be a package and still move as a whole.
     private func package(around target: String) -> String? {
-        let parts = target.dropFirst(home.count + 1).split(separator: "/")
+        let parts = target.pathParts.dropFirst(home.pathParts.count)
         var folder = home
         for part in parts.dropLast() {
             folder += "/" + part
@@ -134,10 +134,10 @@ public struct PathGuard: Sendable {
     private func checkHome(_ target: String, _ purpose: Purpose) throws {
         guard isInside(target, home) else { throw PathRejection.outsideAllowedArea }
         // APFS is case-insensitive by default, so compare that way.
-        let relative = String(key(target).dropFirst(key(home).count + 1))
-        let parts = relative.split(separator: "/").map(String.init)
+        let parts = Array(key(target).pathParts.dropFirst(key(home).pathParts.count))
+        let relative = parts.joined(separator: "/")
         for item in Self.sealed
-        where relative == item || relative.hasPrefix(item + "/") || item.hasPrefix(relative + "/") {
+        where relative == item || relative.isBelow(item) || item.isBelow(relative) {
             throw PathRejection.protected
         }
         if parts.contains(where: { part in Self.sealedSuffixes.contains { part.hasSuffix($0) } }) {
@@ -175,7 +175,7 @@ public struct PathGuard: Sendable {
     }
 
     private func key(_ path: String) -> String { path.precomposedStringWithCanonicalMapping.lowercased() }
-    private func isInside(_ path: String, _ folder: String) -> Bool { key(path).hasPrefix(key(folder) + "/") }
+    private func isInside(_ path: String, _ folder: String) -> Bool { key(path).isBelow(key(folder)) }
 
     static func canonical(_ path: String) -> String? {
         guard let resolved = realpath(path, nil) else { return nil }

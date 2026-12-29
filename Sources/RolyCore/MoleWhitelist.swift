@@ -33,6 +33,7 @@ struct MoleWhitelist: Sendable {
 
     /// The disk can hold an accent in another form than the list.
     private static func parts(_ path: String) -> [String] {
-        path.precomposedStringWithCanonicalMapping.lowercased().split(separator: "/").map(String.init)
+        // By bytes, as in `pathAndFolders`.
+        path.precomposedStringWithCanonicalMapping.lowercased().utf8.split(separator: UInt8(ascii: "/")).map { String(Substring($0)) }
     }
 }

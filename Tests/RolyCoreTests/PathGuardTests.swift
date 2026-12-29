@@ -31,6 +31,8 @@ struct PathGuardTests {
         "Library/Application Support/CallHistoryDB/x", "Library/Application Support/com.apple.sharedfilelist/x",
         // A case-insensitive disk treats these as the same folders.
         ".SSH/id_ed25519", "library/KEYCHAINS/login.keychain-db",
+        // Swift joins a mark at the start of a name with the slash before it.
+        ".ssh/\u{FE0F}id", "Library/Keychains/\u{FE0F}login.keychain-db", "Pictures/My.photoslibrary/\u{FE0F}originals/1.jpg",
     ])
     func protectsSensitiveFiles(_ path: String) throws {
         let file = try sandbox.file(path)

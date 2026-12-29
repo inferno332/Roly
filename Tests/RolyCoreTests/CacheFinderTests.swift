@@ -187,6 +187,30 @@ struct CacheFinderTests {
         }
     }
 
+    /// A beta often keeps its downloads in the folder of the stable version, which can be the newer app of the two.
+    @Test func anUpdateThatWaitsForOneOfTwoAppsStays() async throws {
+        let files = FileManager.default
+        func install(_ name: String, _ id: String) throws {
+            let contents = sandbox.apps.appending(path: name + ".app/Contents")
+            try files.createDirectory(at: contents.appending(path: "Resources"), withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": id, "CFBundleExecutable": name], format: .xml, options: 0)
+                .write(to: contents.appending(path: "Info.plist"))
+            try Data("provider: custom\nupdaterCacheDirName: chat-updater\n".utf8).write(to: contents.appending(path: "Resources/app-update.yml"))
+        }
+        try install("Chat Beta", "com.acme.chat.beta")
+        // The dates have whole seconds.
+        try await Task.sleep(for: .seconds(1.1))
+        for name in ["App.zip", "update-info.json"] { try sandbox.file("Library/Caches/chat-updater/pending/" + name, bytes: 9000) }
+        try await Task.sleep(for: .seconds(1.1))
+        try install("Chat", "com.acme.chat")
+        #expect(await find().isEmpty)
+
+        // Once both are newer, it is of no use, unless one of them runs.
+        try install("Chat Beta", "com.acme.chat.beta")
+        #expect(await find() == ["Library/Caches/chat-updater/pending"])
+        for name in ["Chat", "Chat Beta"] { #expect(await find { ["/Applications/\(name).app/Contents/MacOS/\(name)"] }.isEmpty) }
+    }
+
     @Test func onlyOldXcodeDeviceFilesAreListed() async throws {
         let folder = "Library/Developer/Xcode/iOS DeviceSupport/", home = sandbox.home.path
         func copied(_ version: String, daysAgo: Double, in folder: String = folder) throws {

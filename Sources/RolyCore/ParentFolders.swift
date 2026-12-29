@@ -12,4 +12,10 @@ extension String {
         }
         return all
     }
+
+    /// The names in a path, cut by bytes as well.
+    var pathParts: [String] { utf8.split(separator: UInt8(ascii: "/")).map { String(Substring($0)) } }
+
+    /// By bytes as well.
+    func isBelow(_ folder: String) -> Bool { utf8.starts(with: (folder + "/").utf8) }
 }

@@ -40,7 +40,8 @@ struct TrackedFiles: Sendable {
 
     private static func untracked(_ folders: [String], in repository: String, _ git: URL) async -> [String] {
         // The names are taken as they are, not as patterns. The index can hold another case than the disk.
-        let names = folders.map { String($0.dropFirst(repository.count + 1)) }
+        // Cut by bytes, as in `pathAndFolders`.
+        let names = folders.map { String(decoding: $0.utf8.dropFirst(repository.utf8.count + 1), as: UTF8.self) }
         // Git finds accents only in the form and case of the index, so then it lists everything and `key` compares.
         let isPlain = names.allSatisfy { $0.utf8.allSatisfy { $0 < 0x80 } }
         let arguments = [
@@ -51,7 +52,7 @@ struct TrackedFiles: Sendable {
         let tracked = answer.split(separator: 0).map { key(String(decoding: $0, as: UTF8.self)) }
         return zip(folders, names).filter { _, name in
             let name = key(name)
-            return !tracked.contains { $0 == name || $0.hasPrefix(name + "/") }
+            return !tracked.contains { $0 == name || $0.utf8.starts(with: (name + "/").utf8) }
         }.map(\.0)
     }
 
