@@ -14,11 +14,33 @@ extension CleanScanner {
                 return date < limit
             }
         }
+        let codex = oldSessions(".codex/sessions"), archived = oldSessions(".codex/archived_sessions")
+        // Only asked for when a file cannot tell its project itself.
+        let known = (codex + archived).contains { $0.pathExtension == "zst" } ? await codexProjects() : [:]
         return projectRows(oldSessions(".claude/projects"), title: "Claude Code", root: "/.claude/projects/")
             // Cursor keeps other data of the project beside its transcripts.
             + projectRows(oldSessions(".cursor/projects").filter { $0.path.contains("/agent-transcripts/") }, title: "Cursor", root: "/.cursor/projects/")
-            + codexRows(oldSessions(".codex/sessions"), tool: "Codex", folder: ".codex/sessions")
-            + codexRows(oldSessions(".codex/archived_sessions"), tool: String(localized: "Codex (archived)"), folder: ".codex/archived_sessions")
+            + codexRows(codex, known, tool: "Codex", folder: ".codex/sessions")
+            + codexRows(archived, known, tool: String(localized: "Codex (archived)"), folder: ".codex/archived_sessions")
+    }
+
+    /// The project folder of each session, from Codex's own list. Codex compresses old sessions, and those cannot be read here.
+    private func codexProjects() async -> [String: String] {
+        let folder = home + "/.codex"
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
+        // A new version of Codex starts a new file with the next number.
+        let newest = names.compactMap { name in name.wholeMatch(of: /state_(\d+)\.sqlite/).flatMap { Int($0.1) } }.max()
+        guard let newest else { return [:] }
+        // Codex may have the file open. As "immutable" it is read without a lock or any file beside it.
+        let file = URL(filePath: folder + "/state_\(newest).sqlite").absoluteString + "?immutable=1"
+        guard let output = try? await CommandRunner.run(SystemUpkeep.sqlite, ["-readonly", file, "SELECT json_group_object(id, cwd) FROM threads WHERE cwd <> '';"])
+        else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: output)) ?? [:]
+    }
+
+    /// A session file is named after its start and its ID: `rollout-2026-07-19T17-56-09-<ID>.jsonl.zst`.
+    private static func codexID(of session: URL) -> String {
+        String(session.lastPathComponent.prefix { $0 != "." }.suffix(36))
     }
 
     /// Claude Code and Cursor keep one folder for each project.
@@ -34,8 +56,8 @@ extension CleanScanner {
     }
 
     /// Codex sorts by date, so the project comes from the files themselves.
-    private func codexRows(_ files: [URL], tool: String, folder: String) -> [CleanItem] {
-        Dictionary(grouping: files, by: Self.workingFolder).map { project, files in
+    private func codexRows(_ files: [URL], _ known: [String: String], tool: String, folder: String) -> [CleanItem] {
+        Dictionary(grouping: files) { Self.workingFolder(of: $0) ?? known[Self.codexID(of: $0)] }.map { project, files in
             let files = files.sorted { $0.path < $1.path }
             // The folder is shared, so a row with a known project is placed at its first file.
             return sessions(files, title: tool, project: project.map(Self.short) ?? String(localized: "unknown project"),
