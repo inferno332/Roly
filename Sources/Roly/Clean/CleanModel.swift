@@ -11,6 +11,8 @@ final class CleanModel {
     private(set) var sessionDays: Int?
     private(set) var freeSpace: Int64?
     private(set) var hasScanned = false
+    /// Mole has added to the last scan already.
+    private(set) var hasSearchedDeeper = false
     private(set) var isScanning = false
     /// The user ended the last scan. What it found stays until they scan again.
     private(set) var isStopped = false
@@ -68,7 +70,7 @@ final class CleanModel {
         if inUseSize != safe.inUse { inUseSize = safe.inUse }
     }
 
-    /// While Mole looks for more caches, what is listed can move already.
+    /// While a search runs that only adds, what is listed can move already.
     var canMove: Bool { !isMoving && (!isScanning || progress.isReadyToMove) }
 
     /// With sessions turned off the results stay, since the menu to turn them on is there.
@@ -93,6 +95,7 @@ final class CleanModel {
         sessionDays = SessionAge.saved
         items = [:]
         hasScanned = false
+        hasSearchedDeeper = false
         selection = []
         warnings = []
         result = nil
@@ -104,14 +107,47 @@ final class CleanModel {
         checkOpenApps()
         task = Task {
             await collect()
-            guard !Task.isCancelled else { return }
-            isScanning = false
-            hasScanned = true
-            saveTotals()
-            // Nothing is selected here: what moves is the user's own choice.
-            Notifier.shared.finished(
-                String(localized: "The scan is done"),
-                body: String(localized: "\(bytes(readySize)) is safe to clean, \(bytes(reviewSize)) is worth a look."), on: .clean)
+            finish()
+        }
+    }
+
+    private func finish() {
+        guard !Task.isCancelled else { return }
+        isScanning = false
+        hasScanned = true
+        saveTotals()
+        // Nothing is selected here: what moves is the user's own choice.
+        Notifier.shared.finished(
+            String(localized: "The scan is done"),
+            body: String(localized: "\(bytes(readySize)) is safe to clean, \(bytes(reviewSize)) is worth a look."), on: .clean)
+    }
+
+    var canSearchDeeper: Bool { hasScanned && !isScanning && !isMoving && !isMoleMissing && !hasSearchedDeeper }
+
+    /// Lets Mole add what Roly's own rules do not name. That takes about three times as long as the scan, so it runs only when asked.
+    func searchDeeper() {
+        guard canSearchDeeper else { return }
+        isStopped = false
+        warnings = []
+        begin(ScanProgress(steps: [.moreCaches]))
+        task = Task {
+            await askMole()
+            finish()
+        }
+    }
+
+    private func askMole() async {
+        // Mole reports each section as it starts.
+        let sections = AsyncStream.makeStream(of: String.self)
+        let watcher = Task { for await name in sections.stream { progress.startCacheSection(name) } }
+        defer {
+            sections.continuation.finish()
+            watcher.cancel()
+        }
+        do {
+            show(more: try await MoleCLI.locate().cleanPreview { sections.continuation.yield($0) })
+        } catch {
+            if !Task.isCancelled { fail(.moreCaches, error) }
         }
     }
 
@@ -136,27 +172,21 @@ final class CleanModel {
         let mole = try? MoleCLI.locate()
         let days = sessionDays
         progress = .scan(withMole: mole != nil, withSessions: days != nil)
-        // Every search starts at once. Mole takes the longest and reports each section as it starts.
-        let sections = AsyncStream.makeStream(of: String.self)
-        let watcher = Task { for await name in sections.stream { progress.startCacheSection(name) } }
-        defer {
-            sections.continuation.finish()
-            watcher.cancel()
-        }
-        await withTaskGroup(of: MoleSearch.self) { group in
+        // Every search starts at once.
+        await withTaskGroup(of: LongSearch.self) { group in
+            group.addTask { .managed(await ManagedData().search()) }
             if let mole {
-                group.addTask {
-                    do { return .moreCaches(try await mole.cleanPreview { sections.continuation.yield($0) }) } catch { return .failed(.moreCaches, error) }
-                }
                 group.addTask {
                     do { return .builds(try await mole.purgePreview()) } catch { return .failed(.builds, error) }
                 }
             }
             await searchWithoutMole(scanner, olderThan: days)
-            // Mole's two searches take the longest. Each is shown as soon as it ends.
+            // These take the longest. Each is shown as soon as it ends.
             for await search in group where !Task.isCancelled {
                 switch search {
-                case let .moreCaches(preview): show(more: preview)
+                case let .managed(found):
+                    showManaged(found)
+                    progress.finish(.managed)
                 case let .builds(entries):
                     await add(scanner.projects(from: entries))
                     if !Task.isCancelled { progress.finish(.builds) }
@@ -166,7 +196,7 @@ final class CleanModel {
         }
     }
 
-    private enum MoleSearch: Sendable { case moreCaches(CleanPreview), builds([PreviewEntry]), failed(ScanProgress.Step, any Error) }
+    private enum LongSearch: Sendable { case managed([ManagedItem]), builds([PreviewEntry]), failed(ScanProgress.Step, any Error) }
 
     /// The search has ended all the same, so nothing waits for it.
     func fail(_ step: ScanProgress.Step, _ error: any Error) {
@@ -216,9 +246,15 @@ final class CleanModel {
     func show(more found: CleanPreview) {
         guard !Task.isCancelled else { return }
         addCaches(found.entries)
-        let caches = leftOut.union(found.entries.map(\.path)).union(listed)
-        managed = found.managed.filter { !caches.contains($0.path) }
+        showManaged(managed + found.managed, except: Set(found.entries.map(\.path)))
+        hasSearchedDeeper = true
         progress.finish(.moreCaches)
+    }
+
+    /// Lists each folder once, and none that is a cache as well.
+    private func showManaged(_ found: [ManagedItem], except entries: Set<String> = []) {
+        var known = leftOut.union(entries).union(listed)
+        managed = found.filter { known.insert($0.path).inserted }.sorted { $0.size > $1.size }
     }
 
     /// Compares path by path: one row can hold files that are listed and files that are new.

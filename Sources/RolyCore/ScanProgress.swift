@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-/// How far a Clean Up scan has come. The searches run at the same time; each
-/// counts as one part, and Mole's search for more caches counts one part per section,
-/// because it takes most of the time and reports each section as it starts.
+/// How far a Clean Up scan has come. The searches run at the same time and each counts as one part.
+/// Mole's search for more caches counts one part per section, because it takes long and reports each section as it starts.
 public struct ScanProgress: Sendable, Equatable {
     public enum Step: Sendable, CaseIterable {
         case duplicates, largeFiles, installers, sessions, orphans
-        /// Roly's own search for caches, and the one of Mole that adds to it.
-        case caches, builds, moreCaches
+        /// `managed` is only shown. `moreCaches` is Mole's long search, which runs when the user asks for it.
+        case caches, builds, managed, moreCaches
     }
 
     public let steps: [Step]
@@ -19,11 +18,12 @@ public struct ScanProgress: Sendable, Equatable {
 
     public init(steps: [Step]) { self.steps = steps }
 
-    /// The steps of a full scan. Without Mole there is no search for build folders and for more caches.
+    /// The steps of a full scan. Without Mole there is no search for build folders.
     public static func scan(withMole: Bool, withSessions: Bool) -> ScanProgress {
         ScanProgress(steps: Step.allCases.filter { step in
             switch step {
-            case .builds, .moreCaches: withMole
+            case .builds: withMole
+            case .moreCaches: false
             case .sessions: withSessions
             default: true
             }
@@ -45,8 +45,8 @@ public struct ScanProgress: Sendable, Equatable {
     }
 
     public var isFinished: Bool { finished.count == steps.count }
-    /// Only Mole's long search still runs. It adds to the list and changes nothing that is on it.
-    public var isReadyToMove: Bool { finished.isSuperset(of: steps.filter { $0 != .moreCaches }) }
+    /// What still runs only adds to the list and changes nothing that is on it.
+    public var isReadyToMove: Bool { finished.isSuperset(of: steps.filter { $0 != .moreCaches && $0 != .managed }) }
 
     /// From 0 to 1.
     public var fraction: Double {
@@ -68,6 +68,7 @@ public struct ScanProgress: Sendable, Equatable {
         case .orphans: return String(localized: "Looking for data from removed apps…")
         case .caches: return String(localized: "Looking for caches…")
         case .builds: return String(localized: "Looking for project build folders…")
+        case .managed: return String(localized: "Looking for large data of other apps…")
         case .moreCaches:
             guard let cacheSection else { return String(localized: "Looking for more caches…") }
             return String(localized: "Looking for more caches: \(Self.title(cacheSection))…")

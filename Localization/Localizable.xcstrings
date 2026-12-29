@@ -1469,6 +1469,16 @@
         }
       }
     },
+    "Adds caches of rarer tools that Roly does not know. Takes about a minute.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm bộ nhớ đệm của những công cụ ít gặp mà Roly chưa biết. Mất khoảng một phút."
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "vi": {
@@ -5158,6 +5168,16 @@
         }
       }
     },
+    "Looking for large data of other apps…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tìm dữ liệu lớn của ứng dụng khác…"
+          }
+        }
+      }
+    },
     "Looking for more caches: %@…": {
       "localizations": {
         "vi": {
@@ -8241,6 +8261,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Script"
+          }
+        }
+      }
+    },
+    "Search Deeper with Mole": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm kỹ hơn bằng Mole"
           }
         }
       }
