@@ -55,8 +55,7 @@ public struct Trasher: Sendable {
     public init() { self.init(pathGuard: PathGuard(), protected: ProtectedPaths().load()) }
     init(pathGuard: PathGuard, protected: [String] = []) {
         self.pathGuard = pathGuard
-        // A protected folder may be reached through a link, so keep both spellings.
-        self.protected = protected + protected.compactMap(PathGuard.canonical)
+        self.protected = ProtectedPaths.withTargets(protected)
     }
 
     /// `onMove` runs right after each file, before the next one is touched.

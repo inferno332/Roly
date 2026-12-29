@@ -85,6 +85,21 @@ struct ProtectedPathTests {
         #expect(ProtectedPaths.blocks(path, ["/u/a"]) == expected)
     }
 
+    @Test(arguments: [("link", "real/cache"), ("real", "link/cache")])
+    func hidesProtectedItemsReachedThroughALink(protected: String, listed: String) throws {
+        let sandbox = try Sandbox()
+        try sandbox.file("real/cache/a")
+        try sandbox.file("other/a")
+        try FileManager.default.createSymbolicLink(
+            at: sandbox.home.appending(path: "link"), withDestinationURL: sandbox.home.appending(path: "real"))
+        let items = [listed, "other"].map { name in
+            let path = sandbox.home.appending(path: name).path
+            return CleanItem(category: .appCache, title: name, location: path, requests: [.init(path: path, size: 1, purpose: .cache)])
+        }
+        let usable = items.usable(listed: [], kept: [], protected: [sandbox.home.appending(path: protected).path])
+        #expect(usable.map(\.title) == ["other"])
+    }
+
     @Test func trasherLeavesProtectedFiles() async throws {
         let sandbox = try Sandbox()
         let file = try sandbox.file("work/keep.txt")

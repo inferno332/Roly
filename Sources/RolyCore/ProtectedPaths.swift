@@ -17,6 +17,9 @@ public struct ProtectedPaths: Sendable {
         }
     }
 
+    /// A folder may be reached through a link, so this keeps both spellings.
+    static func withTargets(_ paths: [String]) -> [String] { paths + paths.compactMap(PathGuard.canonical) }
+
     /// True when moving `path` would touch a protected item: the item itself,
     /// something inside it, or a folder that contains it.
     public static func blocks(_ path: String, _ protected: [String]) -> Bool {

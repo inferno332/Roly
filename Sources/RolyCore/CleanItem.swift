@@ -144,10 +144,14 @@ extension [CleanItem] {
     /// list, and rows that hold the last copy of a duplicate, also when that
     /// copy sits deep inside a folder.
     public func usable(listed: Set<String>, kept: Set<String>, protected: [String]) -> [CleanItem] {
-        let holdsKept = Set(kept.flatMap(\.pathAndFolders))
+        let holdsKept = Set(kept.flatMap(\.pathAndFolders)), protected = ProtectedPaths.withTargets(protected)
+        // The same question the move asks, so a row is not offered and then refused.
+        func isProtected(_ path: String) -> Bool {
+            !protected.isEmpty && ProtectedPaths.withTargets([path]).contains { ProtectedPaths.blocks($0, protected) }
+        }
         return filter { item in
             !item.requests.contains { request in
-                holdsKept.contains(request.path) || ProtectedPaths.blocks(request.path, protected)
+                holdsKept.contains(request.path) || isProtected(request.path)
                     || request.path.pathAndFolders.contains(where: listed.contains)
             }
         }
