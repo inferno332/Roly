@@ -99,6 +99,31 @@ struct CleanModelTests {
         }
     }
 
+    /// Mole's two searches can name the same folder and end in any order.
+    @Test(arguments: [true, false])
+    func theOrderOfMolesSearchesDoesNotMatter(buildsFirst: Bool) async throws {
+        try await TestHome.run { home in
+            let shared = try home.file("Code/app/.next/a").deletingLastPathComponent()
+            let inside = try home.file("Code/app/.next/node_modules/a").deletingLastPathComponent()
+            let own = try home.file("Code/app/dist/a").deletingLastPathComponent(), other = try home.file("Library/Caches/next/a")
+            let builds = [shared, inside, own].map { row($0, .project, .userFile) }
+            let cache = CleanItem(category: .developer, title: "Next.js", location: shared.path, requests: [shared, other].map {
+                .init(path: $0.path, size: 100, purpose: .cache)
+            })
+            let model = model(home)
+            if buildsFirst { await model.show(builds: builds) }
+            // What the user can tick before the caches are there.
+            model.selection = Set((model.items[.project] ?? []).map(\.id))
+            await model.show(caches: [cache], managed: [])
+            if !buildsFirst { await model.show(builds: builds) }
+
+            #expect(model.items[.developer]?.first?.requests.count == 2)
+            #expect(model.items[.project]?.map(\.location) == [own.path])
+            // The cache row holds more than the folder that was ticked.
+            #expect(model.selected.map(\.location) == (buildsFirst ? [own.path] : []))
+        }
+    }
+
     @Test func listsAPathUnderOneHeadingOnly() async throws {
         try await TestHome.run { home in
             let file = try home.file("Library/Caches/com.acme.one/a")

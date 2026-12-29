@@ -36,6 +36,8 @@ final class CleanModel {
 
     /// The last copy of each duplicate. Never offered under another heading.
     private var kept: Set<String> = []
+    /// Everything Mole's cache search reported in this scan.
+    private var cachePaths: Set<String> = []
 
     /// The last "Always Skip", kept until the next action so it can be undone.
     struct Skipped { let title: String, paths: Set<String>, items: [CleanItem] }
@@ -84,6 +86,7 @@ final class CleanModel {
         cancel()
         UserDefaults.standard.set(true, forKey: Self.hasScannedOnceKey)
         managed = []
+        cachePaths = []
         sessionDays = SessionAge.saved
         items = [:]
         hasScanned = false
@@ -128,17 +131,41 @@ final class CleanModel {
         progress = .scan(withMole: mole != nil, withSessions: days != nil)
         // Every search starts at once. Mole takes the longest and reports each section as it starts.
         let sections = AsyncStream.makeStream(of: String.self)
-        async let cacheSearch = mole?.cleanPreview { sections.continuation.yield($0) }
-        async let builds = mole?.purgePreview()
-        async let found = DuplicateFinder().scan()
-        async let large = scanner.largeFiles()
-        // The first look into Downloads and Desktop waits until the user answers macOS.
-        async let apps = AppCatalog().installedApps()
         let watcher = Task { for await name in sections.stream { progress.startCacheSection(name) } }
         defer {
             sections.continuation.finish()
             watcher.cancel()
         }
+        await withTaskGroup(of: MoleSearch.self) { group in
+            if let mole {
+                group.addTask {
+                    do { return .caches(try await mole.cleanPreview { sections.continuation.yield($0) }) } catch { return .failed(error) }
+                }
+                group.addTask {
+                    do { return .builds(try await mole.purgePreview()) } catch { return .failed(error) }
+                }
+            }
+            await searchWithoutMole(scanner, olderThan: days)
+            // Mole's two searches take the longest. Each is shown as soon as it ends.
+            for await search in group where !Task.isCancelled {
+                switch search {
+                case let .caches(preview): await show(caches: scanner.caches(from: preview.entries), managed: preview.managed)
+                case let .builds(entries): await show(builds: scanner.projects(from: entries))
+                case let .failed(error):
+                    let message = error.localizedDescription
+                    if !warnings.contains(message) { warnings.append(message) }
+                }
+            }
+        }
+    }
+
+    private enum MoleSearch: Sendable { case caches(CleanPreview), builds([PreviewEntry]), failed(any Error) }
+
+    private func searchWithoutMole(_ scanner: CleanScanner, olderThan days: Int?) async {
+        async let found = DuplicateFinder().scan()
+        async let large = scanner.largeFiles()
+        // The first look into Downloads and Desktop waits until the user answers macOS.
+        async let apps = AppCatalog().installedApps()
 
         let duplicates = await found
         // A stopped scan must not change what a newer one shows.
@@ -160,22 +187,28 @@ final class CleanModel {
         // Orphans go before Mole's caches, which can name the same folder.
         await add(await orphans)
         progress.finish(.orphans)
-        // The page says what is left out without Mole.
-        guard !Task.isCancelled, mole != nil else { return }
-        do {
-            guard let preview = try await cacheSearch else { return }
-            let caches = scanner.caches(from: preview.entries)
-            guard !Task.isCancelled else { return }
-            await add(caches)
-            progress.finish(.caches)
-            // Mole can list the same build folder in both previews.
-            let known = Set(caches.flatMap(\.requests).map(\.path))
-            managed = preview.managed.filter { !known.contains($0.path) }
-            await add(scanner.projects(from: try await builds ?? []).filter { !known.contains($0.location) })
-            progress.finish(.builds)
-        } catch {
-            if !Task.isCancelled { warnings.append(error.localizedDescription) }
-        }
+    }
+
+    func show(builds found: [CleanItem]) async {
+        await add(found.filter { !cachePaths.contains($0.location) })
+        guard !Task.isCancelled else { return }
+        progress.finish(.builds)
+    }
+
+    /// Mole can list the same folder as a cache and as a build folder. It stays with the caches, whichever search ends first.
+    func show(caches found: [CleanItem], managed: [ManagedItem]) async {
+        let caches = await found.checkingSync()
+        guard !Task.isCancelled else { return }
+        cachePaths = Set(found.flatMap(\.requests).map(\.path))
+        var all = items
+        let builds = all.removeValue(forKey: .project) ?? []
+        merge(caches, into: &all)
+        merge(builds.filter { !cachePaths.contains($0.location) }, into: &all)
+        items = all
+        // A cache row can hold more than the build folder that was ticked, so it does not take over the tick.
+        selection.subtract(Set(builds.map(\.id)).subtracting((all[.project] ?? []).map(\.id)))
+        self.managed = managed.filter { !cachePaths.contains($0.path) }
+        progress.finish(.caches)
     }
 
     private nonisolated static func sessions(_ scanner: CleanScanner, olderThan days: Int?) async -> [CleanItem] {
@@ -187,10 +220,13 @@ final class CleanModel {
     func add(_ found: [CleanItem]) async {
         let new = await found.checkingSync()
         guard !Task.isCancelled else { return }
-        let protected = skipList.load()
+        merge(new, into: &items)
+    }
+
+    private func merge(_ new: [CleanItem], into items: inout [CleanCategory: [CleanItem]]) {
         // Mole and the orphan search can report the same cache.
         let known = Set(items.values.joined().flatMap(\.requests).map(\.path))
-        let usable = new.usable(listed: known, kept: kept, protected: protected)
+        let usable = new.usable(listed: known, kept: kept, protected: skipList.load())
         items.merge(Dictionary(grouping: usable, by: \.category)) { $0 + $1 }
     }
 
