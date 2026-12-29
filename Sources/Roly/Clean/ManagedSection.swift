@@ -93,6 +93,8 @@ private extension ManagedItem {
             String(localized: "Uninstall games you no longer play in Steam.")
         } else if has("extensions") {
             String(localized: "Uninstall extensions you do not use in the editor.")
+        } else if has("Cursor chats") {
+            String(localized: "Delete chats you do not need in Cursor. It may keep the space for new ones.")
         } else if has("Playwright") {
             String(localized: "Remove all of them with “npx playwright uninstall --all” in Terminal.")
         } else if has("Messages") {

@@ -23,6 +23,7 @@ extension ManagedItem {
         if let app = start(before: "models") { return String(localized: "\(app) models") }
         if let app = start(before: "extensions") { return String(localized: "\(app) extensions") }
         if let app = start(before: "downloads") { return String(localized: "\(app) downloads") }
+        if let app = start(before: "chats") { return String(localized: "\(app) chats") }
         if let app = start(before: "sounds") { return String(localized: "\(app) sounds") }
         if let app = start(before: "packages") { return String(localized: "\(app) packages") }
         if let app = start(before: "versions") { return String(localized: "\(app) versions") }
