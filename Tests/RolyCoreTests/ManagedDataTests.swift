@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Testing
+@testable import RolyCore
+
+struct ManagedDataTests {
+    let sandbox: Sandbox
+    init() throws { sandbox = try Sandbox() }
+
+    private func search(canReadProtected: Bool = true) async -> [ManagedItem] {
+        await ManagedData(home: sandbox.home.path, canReadProtected: canReadProtected, minimum: 100_000).search()
+    }
+
+    @Test func listsWhatIsLargeWithTheLargestFirst() async throws {
+        try sandbox.file("Library/pnpm/store/v10/a", bytes: 200_000)
+        try sandbox.file("Library/Developer/CoreSimulator/Devices/one/a", bytes: 400_000)
+        try sandbox.file(".m2/repository/a", bytes: 50_000)
+        let found = await search()
+        #expect(found.map(\.name) == ["Simulator data", "pnpm store"])
+        #expect(found.first?.path == sandbox.home.path + "/Library/Developer/CoreSimulator/Devices")
+    }
+
+    @Test func leavesOutWhatMacOSGuardsWithoutFullDiskAccess() async throws {
+        try sandbox.file("Library/Application Support/MobileSync/Backup/a", bytes: 200_000)
+        #expect(await search().map(\.name) == ["iOS backups"])
+        #expect(await search(canReadProtected: false).isEmpty)
+    }
+
+    @Test func doesNotFollowALink() async throws {
+        let elsewhere = try sandbox.file("elsewhere/a", bytes: 200_000).deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: sandbox.home.appending(path: ".lmstudio"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: sandbox.home.appending(path: ".lmstudio/models"), withDestinationURL: elsewhere)
+        #expect(await search().isEmpty)
+    }
+}

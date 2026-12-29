@@ -131,6 +131,7 @@ struct CleanView: View {
                             }
                         }
                         .startAction()
+                        deeperButton
                     }
                     .padding(.top, 18)
                 }
@@ -230,7 +231,8 @@ struct CleanView: View {
 
     @ViewBuilder private func scopeStatus(_ scope: CleanScope) -> some View {
         let size = model.items(in: scope).reduce(0) { $0 + $1.size }
-        let isCovered = model.progress.covers(scope)
+        // A deeper search follows a full scan, so the other rows have been searched as well.
+        let isCovered = model.progress.covers(scope) || model.hasScanned
         let isDone = isCovered && model.progress.isDone(with: scope)
         HStack(spacing: 5) {
             if size > 0 {
@@ -417,6 +419,8 @@ struct CleanView: View {
                         Text(model.progress.label).font(.system(size: 11.5)).foregroundStyle(muted).lineLimit(1)
                     }
                     .padding(.top, 3)
+                } else {
+                    deeperButton.padding(.top, 3)
                 }
             }
             Spacer(minLength: 8)
@@ -435,6 +439,14 @@ struct CleanView: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
+    }
+
+    @ViewBuilder private var deeperButton: some View {
+        if model.canSearchDeeper {
+            Button("Search Deeper with Mole", action: model.searchDeeper)
+                .ledgerButton()
+                .help("Adds caches of rarer tools that Roly does not know. Takes about a minute.")
+        }
     }
 
     private var list: some View {

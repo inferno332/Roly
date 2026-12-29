@@ -1,6 +1,6 @@
 # Plan: find caches in Roly itself
 
-Updated 2026-12-29. Steps 1 to 3 are done. Clean Up shows Roly's caches first, and Mole adds to them.
+Updated 2026-12-29. Steps 1 to 4 are done. Clean Up finds caches with Roly's own rules, and Mole adds to them when asked.
 
 Run `scripts/compare-caches.sh` to compare both searches on a Mac. It only reads.
 
@@ -76,7 +76,7 @@ Each step is one pull request, and the app keeps working after each.
 1. **Rules and tests (done).** `CacheRules.swift` and `CacheFinder.swift` in `RolyCore`, not used by the app yet. Tests build a throwaway home folder with one example per rule and one per "Left out" entry.
 2. **Comparison (done).** A script runs Roly's search and Mole's on the same Mac and prints what only one of them found. It moves nothing.
 3. **Use it in Clean Up (done).** Roly's rows come first. Mole still runs and adds what is missing. Selected items can be moved once Roly's own search and the build folders are done, without waiting for Mole's caches. A row that is ticked does not grow when Mole finds more in its folder; the rest shows up in the next scan. `OpenApps` finds the owner of a folder by the app's name, by a short table (`ZaloData` belongs to Zalo), and by the `SingletonLock` that Chromium and Electron apps leave in their folder.
-4. **Mole on request.** The scan ends after Roly's search and the build folders. A "Search Deeper with Mole" button runs the long search.
+4. **Mole on request (done).** The scan ends after Roly's search and the build folders. A "Search Deeper with Mole" button runs the long search, and items can be moved while it runs. `ManagedData` finds the large data of other apps, which came from Mole before.
 5. **Build folders (separate decision).** `mo purge` still takes 15 to 17 seconds. Its checks for edited `node_modules` and running projects are worth keeping, so replacing it needs a plan of its own.
 
 ### Step 3 in Clean Up
@@ -88,6 +88,19 @@ One Mac, Mole 1.78.0, release builds with a warm file cache, five scans each, ta
 | Most caches listed | 42 to 43 s | 7.1 to 7.5 s |
 | Items can be moved | 42 to 43 s | 14.7 to 15.4 s |
 | Scan ends | 42 to 43 s | 42 to 44 s |
+
+### Step 4 in Clean Up
+
+The same Mac and Mole version, a release build, four scans in a row:
+
+| | Before | After |
+|---|---|---|
+| Items can be moved | 14.7 to 15.4 s | 14.1 to 14.7 s |
+| Scan ends | 42 to 44 s | 14.1 to 14.7 s |
+
+"Search Deeper with Mole" then took 43 s and added 164 paths with 61 MB. The three items managed by other apps were the same with and without Mole.
+
+This step was done without the week of use and the second Mac named under "When a step is good enough".
 
 ### First comparison
 
@@ -128,7 +141,7 @@ The remaining 17 seconds are the build folders. These are estimates from the pro
 - **A rule matches something that is not a cache.** This is the main risk. The rules name what may be listed, the comparison shows what is new, and moved items can be put back from the Trash.
 - **Apps change their folders.** Roly then misses a cache; it does not list a wrong one. The comparison can be run again after a Mole release.
 - **Rare tools are not covered.** Mole's search stays available for those.
-- **Data managed elsewhere** (simulators, OrbStack, the pnpm store) comes from Mole today. Step 4 needs a small replacement, or these rows appear only after the deeper search.
+- **Data managed elsewhere** (simulators, OrbStack, the pnpm store) comes from Mole today. `ManagedData` covers the common folders. JetBrains leftovers, `mise` and macOS installers still need the deeper search.
 
 ## Decisions needed
 

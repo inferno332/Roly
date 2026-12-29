@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Large data that belongs to an app or tool with its own way to clean it up. Only measured, never offered for removal.
+/// The names and folders follow `lib/clean/user.sh` in Mole (GPL-3.0-or-later), so both searches name an item the same.
+public struct ManagedData: Sendable {
+    private let home: String
+    private let canReadProtected: Bool
+    private let minimum: Int64
+
+    /// Without Full Disk Access macOS asks before an app looks into mail, backups and containers, so they are left out.
+    public init() {
+        self.init(home: URL.homeDirectory.path, canReadProtected: FullDiskAccess().status() == .granted)
+    }
+
+    init(home: String, canReadProtected: Bool, minimum: Int64 = 1 << 30) {
+        (self.home, self.canReadProtected, self.minimum) = (home, canReadProtected, minimum)
+    }
+
+    private static let open = [
+        ("Xcode archives", "Library/Developer/Xcode/Archives"),
+        ("Simulator data", "Library/Developer/CoreSimulator/Devices"),
+        ("macOS updates cache", "Library/Updates"),
+        ("OrbStack data", "OrbStack"),
+        ("Lima data", ".lima"),
+        ("Colima VM data", ".colima/_lima"),
+        ("Android emulators", ".android/avd"),
+        ("Android system images", "Library/Android/sdk/system-images"),
+        ("LM Studio models", ".lmstudio/models"),
+        ("Hugging Face cache", ".cache/huggingface"),
+        ("pnpm store", "Library/pnpm/store"),
+        ("Maven local repository", ".m2/repository"),
+        ("Ivy local repository", ".ivy2/cache"),
+        ("NuGet packages", ".nuget/packages"),
+        ("Deno module cache", "Library/Caches/deno"),
+        ("Conda packages", ".conda/pkgs"),
+        ("Anaconda packages", "anaconda3/pkgs"),
+        ("FVM Flutter SDKs", "fvm/versions"),
+    ]
+    private static let protected = [
+        ("Mail data", "Library/Mail"),
+        ("Mail downloads", "Library/Mail Downloads"),
+        ("iOS backups", "Library/Application Support/MobileSync/Backup"),
+        ("Docker Desktop data", "Library/Containers/com.docker.docker/Data"),
+        ("OrbStack data", "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"),
+    ]
+
+    /// The largest first.
+    public func search() async -> [ManagedItem] {
+        let places = Self.open + (canReadProtected ? Self.protected : [])
+        let names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) })
+        // `fts` does not follow a link, so a folder that was moved elsewhere measures as nothing.
+        let found = names.keys.filter { FileStamp(path: $0).exists }
+        var items: [ManagedItem] = []
+        await FileSize.measure(found.map { URL(filePath: $0) }) { url, size in
+            guard size >= minimum, let name = names[url.path] else { return }
+            items.append(.init(name: name, size: size, path: url.path))
+        }
+        return items.sorted { ($0.size, $1.path) > ($1.size, $0.path) }
+    }
+}

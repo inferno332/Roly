@@ -17,7 +17,7 @@ extension [PreviewEntry] {
     }
 }
 
-/// Large data that Mole only reports. It is shown, never offered for removal.
+/// Large data that another app or tool looks after. It is shown, never offered for removal.
 public struct ManagedItem: Identifiable, Equatable, Sendable {
     public let name: String
     public let size: Int64

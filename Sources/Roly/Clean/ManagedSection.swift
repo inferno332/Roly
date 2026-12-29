@@ -64,7 +64,7 @@ private struct ManagedRow: View {
 }
 
 private extension ManagedItem {
-    /// Where to free this space. The names come from Mole.
+    /// Where to free this space. The names come from `ManagedData` and Mole.
     var advice: String {
         func has(_ words: String...) -> Bool { words.contains(where: name.localizedCaseInsensitiveContains) }
         return if has("Mail") {

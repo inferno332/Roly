@@ -125,6 +125,9 @@ struct CleanModelTests {
             #expect(model.selection == ticked, "a tick stays when more is found")
             #expect(model.moving.flatMap(\.requests).count == (buildsFirst ? 2 : 0))
             #expect(model.managed.map(\.name) == ["Simulators"])
+            // Roly may have listed the same folder.
+            model.show(more: preview)
+            #expect(model.managed.count == 1 && model.hasSearchedDeeper)
         }
     }
 

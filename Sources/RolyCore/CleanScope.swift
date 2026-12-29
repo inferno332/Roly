@@ -51,7 +51,8 @@ extension ScanProgress {
         case .orphans: .leftovers
         case .caches, .moreCaches: .caches
         case .builds: .builds
-        case nil: nil
+        // Belongs to none of the five.
+        case .managed, nil: nil
         }
     }
 }

@@ -21,8 +21,6 @@ struct CleanScopeTests {
         progress.finish(.builds)
         #expect(!progress.isDone(with: .builds))
         progress.finish(.caches)
-        #expect(!progress.isDone(with: .builds) && !progress.isDone(with: .caches))
-        progress.finish(.moreCaches)
         #expect(progress.isDone(with: .builds) && progress.isDone(with: .caches))
         for step in ScanProgress.Step.allCases { progress.finish(step) }
         #expect(progress.currentScope == nil)
