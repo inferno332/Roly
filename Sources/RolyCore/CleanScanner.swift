@@ -111,7 +111,10 @@ public struct CleanScanner: Sendable {
 
     /// `~/Library/Caches/Foo/a` and `~/Library/Caches/Foo/b` share one row.
     private func groupLocation(_ path: String) -> String {
-        guard path.hasPrefix(home + "/") else { return (path as NSString).deletingLastPathComponent }
+        guard path.hasPrefix(home + "/") else {
+            // A row of its own, so its name can say what it is.
+            return Self.isCompilerCache(path) ? path : (path as NSString).deletingLastPathComponent
+        }
         let edge = home + "/" + CacheRules.EdgeUpdates.folder
         if path.hasPrefix(edge + "/") { return edge }
         let parts = path.dropFirst(home.count + 1).split(separator: "/")
@@ -120,6 +123,9 @@ public struct CleanScanner: Sendable {
         let depth = isDeviceFile ? 4 : parts.first == "Library" ? 3 : 2
         return home + "/" + parts.prefix(depth).joined(separator: "/")
     }
+
+    /// `/var/folders/…/C/clang`, which Clang and Swift share.
+    private static func isCompilerCache(_ path: String) -> Bool { path.hasSuffix("/C/clang") }
 
     /// Folder names such as `install` or `_cacache` say nothing without the tool they belong to.
     func title(_ location: String) -> String {
@@ -136,6 +142,7 @@ public struct CleanScanner: Sendable {
             return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
         }
         if location == home + "/" + CacheRules.EdgeUpdates.folder { return String(localized: "Old updates of Microsoft Edge") }
+        if !location.hasPrefix(home), Self.isCompilerCache(location) { return String(localized: "Compiler cache of Swift and Clang") }
         return location.hasPrefix(home) ? name : String(localized: "System temporary files (\(name))")
     }
 
