@@ -17,9 +17,10 @@ struct UpdatesView: View {
     @State private var isHiddenExpanded = false
     @AppStorage("updatesSheetExpanded") private var isTableExpanded = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let hasItems = !model.isChecking && (!model.updates.isEmpty || model.hasCoverage)
+        let hasItems = !model.isChecking && model.hasResults
         SlidingCottonSheet(mode: (hasItems && isTableExpanded) ? .expandedTable : .split) {
             VStack(spacing: 0) {
                 topStrip
@@ -29,7 +30,7 @@ struct UpdatesView: View {
                         message: String(localized: "Asking Homebrew, the App Store and each app's website…"),
                         isChecking: true
                     )
-                } else if model.updates.isEmpty && !model.hasCoverage {
+                } else if !model.hasResults {
                     updatesHero(title: startTitle, message: startMessage, isChecking: false)
                 } else {
                     list
@@ -42,8 +43,8 @@ struct UpdatesView: View {
                 filter = .all
             }
         }
-        .onAppear(perform: model.dropSettled)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.dropSettled() }
+        .onAppear(perform: model.refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }
         .sheet(isPresented: $isAskingAll) {
             UpdateAllSheet(count: model.automatic.count, openApps: model.openApps) { left in
                 Task { await model.applyAll(leaving: left) }
@@ -116,7 +117,7 @@ struct UpdatesView: View {
     }
 
     private var hasList: Bool {
-        !model.isChecking && (!model.updates.isEmpty || model.hasCoverage)
+        !model.isChecking && model.hasResults
     }
 
     private var topStrip: some View {
@@ -195,6 +196,9 @@ struct UpdatesView: View {
                         .padding(.horizontal, 24)
                         .padding(.top, 14)
                 }
+                if needle.isEmpty, filter == .all, !model.system.isEmpty {
+                    systemSection
+                }
                 if showApps {
                     section(String(localized: "Apps"), appUpdates)
                 }
@@ -249,6 +253,36 @@ struct UpdatesView: View {
                     if model.isOpen(update) { quitting = update } else { Task { await model.apply(update) } }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var systemSection: some View {
+        LedgerSectionHeader(title: "macOS", detail: "\(model.system.count)", horizontalPadding: 24)
+        ForEach(model.system) { update in
+            HStack(spacing: 12) {
+                RowSymbol(name: "gear", color: Page.updates.accent(scheme))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(update.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Surface.ink(scheme))
+                    Text("Found by macOS")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Surface.muted(scheme))
+                }
+                .lineLimit(1)
+                Spacer(minLength: 12)
+                Button { openURL(SystemUpdate.settingsURL) } label: {
+                    HStack(spacing: 4) {
+                        Text("Open Software Update")
+                        Text(verbatim: "↗")
+                    }
+                }
+                .ledgerGhostButton(compact: true)
+                .accessibilityLabel("Open Software Update for \(update.name)")
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 62).padding(.trailing, 24) }
         }
     }
 
