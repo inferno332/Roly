@@ -40,6 +40,15 @@ struct AppsView: View {
                             // Only as far as needed: a row clicked in the list stays under the pointer.
                             withMotion(Motion.settle) { proxy.scrollTo(id) }
                         }
+                        // The list is put in order again once every app is measured, which can carry the selected one away.
+                        .onChange(of: apps.map(\.id)) {
+                            guard model.selectedIDs.count == 1, let id = model.selectedIDs.first else { return }
+                            // The table takes the new order a moment later.
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(300))
+                                if model.selectedIDs == [id] { proxy.scrollTo(id) }
+                            }
+                        }
                     }
                     .overlay {
                         if model.isLoading && model.apps.isEmpty {
