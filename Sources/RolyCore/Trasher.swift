@@ -22,12 +22,31 @@ public struct TrashedItem: Codable, Equatable, Sendable, Identifiable {
     public let original: URL
     public let trashed: URL
     public let size: Int64
+    /// What was moved. Nil in a history from before this was kept.
+    var identity: Identity?
     public var id: URL { trashed }
-    /// False once the Trash was emptied. A location that may not be read
+
+    /// Tells a file from a later one that got its name in the Trash, for example from Finder.
+    struct Identity: Codable, Equatable, Sendable {
+        let number: UInt64, created: Int
+
+        init?(path: String) {
+            var info = stat()
+            guard lstat(path, &info) == 0 else { return nil }
+            (number, created) = (info.st_ino, info.st_birthtimespec.tv_sec)
+        }
+
+        /// One of them is enough: a copy of the disk gives new numbers, and an edited file can get one as well.
+        func isSame(as other: Identity) -> Bool { number == other.number || created == other.created }
+    }
+
+    /// False once the Trash was emptied, also when another file has the name now. A location that may not be read
     /// counts as present, because it cannot be known.
     public var isInTrash: Bool {
         var info = stat()
-        return lstat(trashed.path, &info) == 0 || errno != ENOENT
+        guard lstat(trashed.path, &info) == 0 else { return errno != ENOENT }
+        guard let identity, let now = Identity(path: trashed.path) else { return true }
+        return identity.isSame(as: now)
     }
     /// Its Trash is on a drive that is not connected, so the file may still be there.
     public var isOnDisconnectedDisk: Bool { StartupManager.isOnDisconnectedDisk(trashed.path) }
@@ -75,7 +94,7 @@ public struct Trasher: Sendable {
                 var trashed: NSURL?
                 try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
                 if let trashed = trashed as URL? {
-                    let item = TrashedItem(original: url, trashed: trashed, size: request.size)
+                    let item = TrashedItem(original: url, trashed: trashed, size: request.size, identity: .init(path: trashed.path))
                     onMove(item)
                     result.moved.append(item)
                 }
@@ -92,6 +111,7 @@ public struct Trasher: Sendable {
         for item in items {
             do {
                 guard !item.isOnDisconnectedDisk else { throw RestoreError.diskNotConnected }
+                guard item.isInTrash else { throw PathRejection.missing }
                 try FileManager.default.createDirectory(
                     at: item.original.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: item.trashed, to: item.original)

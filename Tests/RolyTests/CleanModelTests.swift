@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import os
 import Testing
 @testable import Roly
 @testable import RolyCore
@@ -64,6 +65,35 @@ struct CleanModelTests {
 
             #expect(home.exists(URL(filePath: busy)) && !home.exists(URL(filePath: rows[1].location)))
             #expect(model.items[.project] == nil && model.warnings.count == 1)
+        }
+    }
+
+    /// The move can wait a long time for another operation, such as an update with Homebrew.
+    @Test func whatCameIntoUseWhileTheMoveWaitedStays() async throws {
+        try await TestHome.run { home in
+            let build = row(URL(filePath: try buildRows(home)[1].location), .project, .userFile, title: "Waiting build")
+            let data = row(try home.file("Library/Caches/com.acme.gone/a"), .orphan, .leftover, title: "com.acme.gone")
+            let hasStarted = OSAllocatedUnfairLock(initialState: false)
+            let finder = builds(home) { FolderUse(opened: hasStarted.withLock { $0 } ? [build.location + "/a"] : []) }
+            let orphans = OrphanScanner(library: home.home.appending(path: "Library")) { _ in hasStarted.withLock { $0 } }
+            let model = CleanModel(skipList: home.skipList, orphanScanner: orphans, buildFolders: finder) { OpenApps() }
+            await model.add([build, data])
+            model.selection = [build.id, data.id]
+
+            let gate = OperationGate.shared, (hold, release) = AsyncStream.makeStream(of: Void.self)
+            var isHeld = false
+            let other = Task { _ = await gate.run("Other") { isHeld = true; for await _ in hold {} } }
+            await wait { isHeld }
+            let queued = Set(gate.waiting.map(\.id))
+            let move = Task { await model.moveSelected(using: home.history) }
+            await wait { gate.waiting.contains { !queued.contains($0.id) && $0.title.contains("2") } }
+            hasStarted.withLock { $0 = true }
+            release.finish()
+            await other.value
+            await move.value
+
+            #expect(home.exists(URL(filePath: build.location)) && home.exists(URL(filePath: data.location)))
+            #expect(home.history.batches.isEmpty && model.warnings.count == 2)
         }
     }
 

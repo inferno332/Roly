@@ -53,7 +53,9 @@ public struct OrphanScanner: Sendable {
                 groups[id, default: []].append(url)
             }
         }
-        return groups.filter { !recent.contains($0.key) && !isKnown($0.key) }.compactMap { id, urls in
+        // An app outside the usual folders is known only by its own identifier. It keeps the rest of its developer here as well.
+        let known = Set(groups.keys.filter(isInstalled).map(Self.vendor))
+        return groups.filter { !recent.contains($0.key) && !known.contains(Self.vendor($0.key)) }.compactMap { id, urls in
             var requests: [CleanItem.RequestInfo] = []
             for url in urls {
                 let (size, changed) = FileSize.allocatedAndChanged(at: url)
@@ -99,8 +101,11 @@ public struct OrphanScanner: Sendable {
 
     /// Rows whose app was installed again after the scan. Its data is no longer left over.
     public func backAgain(_ items: [CleanItem]) -> [CleanItem] {
-        items.filter { $0.category == .orphan && isKnown($0.title) }
+        items.filter { $0.category == .orphan && isInstalled($0.title) }
     }
+
+    /// The data can be that of a helper, named after its app.
+    private func isInstalled(_ id: String) -> Bool { AppLookup.possibleIDs(in: id).contains(where: isKnown) }
 
     private static func vendor(_ id: String) -> String {
         id.lowercased().split(separator: ".").prefix(2).joined(separator: ".")

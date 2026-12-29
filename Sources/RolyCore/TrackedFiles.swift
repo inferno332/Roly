@@ -41,10 +41,12 @@ struct TrackedFiles: Sendable {
     private static func untracked(_ folders: [String], in repository: String, _ git: URL) async -> [String] {
         // The names are taken as they are, not as patterns. The index can hold another case than the disk.
         let names = folders.map { String($0.dropFirst(repository.count + 1)) }
+        // Git finds accents only in the form and case of the index, so then it lists everything and `key` compares.
+        let isPlain = names.allSatisfy { $0.utf8.allSatisfy { $0 < 0x80 } }
         let arguments = [
             "-c", "core.fsmonitor=false", "--git-dir=\(repository)/.git", "--work-tree=\(repository)", "-C", repository,
             "ls-files", "-z", "--",
-        ] + names.map { ":(top,literal,icase)" + $0 }
+        ] + (isPlain ? names.map { ":(top,literal,icase)" + $0 } : [])
         guard let answer = try? await CommandRunner.run(git, arguments, environment: ["GIT_OPTIONAL_LOCKS": "0"]) else { return [] }
         let tracked = answer.split(separator: 0).map { key(String(decoding: $0, as: UTF8.self)) }
         return zip(folders, names).filter { _, name in

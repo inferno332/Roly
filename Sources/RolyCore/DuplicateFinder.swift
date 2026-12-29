@@ -11,6 +11,7 @@ public struct DuplicateFinder: Sendable {
         public var kept: Set<String> = []
     }
 
+    /// `size` is the space used on disk, which is less than the length for a file with holes.
     private struct File { let path: String; let size: Int64; let created: Double; let stamp: FileStamp }
     /// Enough to tell most files apart without reading them whole.
     private static let start = 64 << 10
@@ -33,7 +34,7 @@ public struct DuplicateFinder: Sendable {
             guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size > 0,
                   info.st_flags & UInt32(SF_DATALESS) == 0, seen.insert(info.st_ino).inserted else { continue }
             bySize[info.st_size, default: []].append(
-                .init(path: path, size: info.st_size, created: Double(info.st_birthtimespec.tv_sec), stamp: FileStamp(info)))
+                .init(path: path, size: Int64(info.st_blocks) * 512, created: Double(info.st_birthtimespec.tv_sec), stamp: FileStamp(info)))
         }
         var result = Result()
         for files in bySize.values where files.count > 1 {
