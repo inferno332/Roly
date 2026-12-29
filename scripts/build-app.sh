@@ -36,6 +36,8 @@ cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LIC
 install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/Roly"
 cp LICENSE NOTICE.md Resources/AppIcon.icns "$app/Contents/Resources/"
 xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/Localizable.xcstrings
+# What macOS shows when it asks whether Roly may read a folder. It wants the text in Info.plist too, see below.
+xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/InfoPlist.xcstrings
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -56,11 +58,13 @@ cat > "$app/Contents/Info.plist" <<P
 <key>LSItemContentTypes</key><array><string>com.apple.application-bundle</string><string>public.folder</string></array>
 </dict></array>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>SUFeedURL</key><string>https://raw.githubusercontent.com/inferno332/Roly/main/appcast.xml</string>
 <key>SUPublicEDKey</key><string>ItSWHaXi9ohSrBiRJVK/mC6ADYRNI9lykON5tY9xoSg=</string>
 </dict></plist>
 P
+/usr/libexec/PlistBuddy -c "Merge $app/Contents/Resources/en.lproj/InfoPlist.strings" "$app/Contents/Info.plist"
 # macOS ties folder permissions to the signature. An ad-hoc signature changes with every build,
 # so macOS asks again each time. A fixed local certificate keeps the permissions.
 identity="${SIGN_IDENTITY:-Roly Dev}"
