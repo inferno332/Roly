@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Where caches are kept, and what looks like a cache but is not. `CacheFinder` lists only what a rule here names.
+/// The reasons are in docs/native-cache-scan.md.
+enum CacheRules {
+    /// A cache in a fixed place that one tool owns.
+    struct Tool {
+        /// Below the home folder.
+        let folder: String
+        /// While one of these runs, the cache is left out.
+        let programs: Set<String>
+        /// Lists what is inside, so the folder itself stays.
+        var keepsFolder = false
+    }
+
+    static let tools: [Tool] = [
+        // Not `_npx`: servers started with npx run from there.
+        .init(folder: ".npm/_cacache", programs: []),
+        .init(folder: ".npm/_logs", programs: []),
+        .init(folder: ".bun/install/cache", programs: ["bun"]),
+        .init(folder: "Library/Caches/pnpm", programs: ["pnpm"]),
+        .init(folder: "Library/Caches/Yarn", programs: ["yarn"]),
+        .init(folder: "Library/Caches/pip", programs: ["pip", "pip3"]),
+        .init(folder: ".cache/uv", programs: ["uv", "uvx"]),
+        // Poetry keeps its virtual environments beside these two.
+        .init(folder: "Library/Caches/pypoetry/artifacts", programs: ["poetry"]),
+        .init(folder: "Library/Caches/pypoetry/cache", programs: ["poetry"]),
+        .init(folder: "Library/Caches/go-build", programs: ["go"]),
+        .init(folder: "Library/Caches/CocoaPods", programs: ["pod", "ruby"]),
+        // Shell completion reads the lists beside the downloads.
+        .init(folder: "Library/Caches/Homebrew/downloads", programs: ["brew", "ruby"], keepsFolder: true),
+        .init(folder: ".gradle/caches", programs: ["java"]),
+        .init(folder: ".cargo/registry/cache", programs: ["cargo", "rustc"]),
+        .init(folder: ".oh-my-zsh/cache", programs: [], keepsFolder: true),
+        .init(folder: "Library/Developer/Xcode/DerivedData", programs: ["Xcode", "xcodebuild", "swift-build"], keepsFolder: true),
+    ]
+
+    /// Programs that write the Clang module cache in the temporary folder.
+    static let compilers: Set<String> = ["clang", "swift-frontend", "Xcode", "xcodebuild", "swift-build"]
+
+    /// Apple services in `~/Library/Caches` whose files are known to be made again. All others stay.
+    static let appleCaches = ["com.apple.helpd", "com.apple.parsecd", "com.apple.AppleMediaServices", "com.apple.python", "GeoServices"]
+    /// Maps, the one Apple container that is cleaned.
+    static let mapsContainer = "com.apple.geod"
+
+    /// What Chromium and Electron name the caches inside a profile.
+    static let profileCaches: Set<String> = [
+        "Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GraphiteDawnCache",
+        "GrShaderCache", "ShaderCache", "CachedData", "CachedExtensionVSIXs", "component_crx_cache", "logs",
+    ]
+    /// A folder is a profile when one of these is in it. Without that, a folder named `Cache` can hold anything.
+    static let profileMarks: Set<String> = ["Local State", "Local Storage", "Preferences", "Network Persistent State", "Cookies"]
+    /// Data of web apps and extensions, some of it kept for use without a connection. Never entered.
+    static let profileData: Set<String> = [
+        "Service Worker", "WebStorage", "IndexedDB", "Local Storage", "File System", "Extensions", "Local Extension Settings",
+    ]
+
+    static let browsers: Set<String> = [
+        "Google", "Chromium", "Microsoft Edge", "BraveSoftware", "Arc", "Dia", "Vivaldi", "Firefox", "com.operasoftware.Opera",
+        "com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", "org.mozilla.firefox", "company.thebrowser.Browser",
+    ]
+    /// In `~/Library/Caches` these hold whole profiles, or several apps. Only the caches inside are listed.
+    static let sharedCaches: Set<String> = ["Google", "Chromium", "Microsoft Edge", "BraveSoftware", "Arc", "Dia", "Vivaldi", "Codex"]
+    static let developerApps: Set<String> = [
+        "Code", "Code - Insiders", "Cursor", "Windsurf", "Antigravity", "Codex", "Postman", "MongoDB Compass",
+    ]
+
+    /// In `~/Library/Caches`, but not caches: installed programs, records that sync, or data with its own upkeep.
+    private static let keptNames: Set<String> = [
+        "cloudkit", "familycircle", "geoservices", "ms-playwright", "ms-playwright-go", "ms-playwright-mcp", "mise", "mbx", "deno",
+        "jetbrains", "typescript", "homebrew", "pypoetry", "com.spotify.client", "com.docker.docker",
+    ]
+    /// Apps that guard passwords, connections or typing, and updates that wait to be installed.
+    private static let keptWords = [
+        "1password", "agilebits", "bitwarden", "lastpass", "dashlane", "keepass", "authy", "yubi", "keychain",
+        "vpn", "wireguard", "tailscale", "zerotier", "cloudflare", "clash", "surge", "shadowsocks", "v2ray", "sing-box", "mullvad",
+        "inputmethod", "openkey", "gotiengviet", "evkey", "orbstack", "kdrag0n", "shipit", "updater", "sparkle-project",
+    ]
+
+    /// True for a file or folder of this name, wherever it is found.
+    static func keeps(_ name: String) -> Bool {
+        let name = name.lowercased()
+        return keptNames.contains(name) || keptWords.contains { name.contains($0) } || isApple(name)
+            || name.hasPrefix("dev.local.roly")
+    }
+
+    static func isApple(_ name: String) -> Bool {
+        let name = name.lowercased()
+        // A shared container can start with a team ID, such as `74J34U3R6X.com.apple.iWork`.
+        return name.hasPrefix("com.apple.") || name.contains(".com.apple.") || name.hasPrefix("systemgroup.")
+    }
+
+    /// In the cache folder of an app that updates itself: a new version that waits to be installed.
+    static let updateMarks: Set<String> = ["pending", "update.zip", "update-info.json"]
+
+    /// Compiled machine learning models. macOS takes long to make them again.
+    static let compiledModels = "com.apple.e5rt.e5bundlecache"
+}
