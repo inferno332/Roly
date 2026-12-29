@@ -14,6 +14,8 @@ let package = Package(
         .executableTarget(name: "Roly", dependencies: ["RolyCore", "RolyArt", .product(name: "Sparkle", package: "Sparkle")]),
         // Renders the whole illustration library to PNG for review; not part of the app bundle.
         .executableTarget(name: "ArtSheet", dependencies: ["RolyArt"]),
+        // Compares Roly's cache search with Mole's; not part of the app bundle.
+        .executableTarget(name: "CacheCompare", dependencies: ["RolyCore"]),
         .testTarget(name: "RolyCoreTests", dependencies: ["RolyCore"]),
         // The models of the pages: what they select and move.
         .testTarget(name: "RolyTests", dependencies: ["Roly", "RolyCore"]),

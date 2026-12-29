@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Finds caches by the rules in `CacheRules`. Reports them the way Mole does, so
+/// `CleanScanner.caches(from:)` turns both into the same rows. Only reads.
+public struct CacheFinder: Sendable {
+    private let home: String
+    private let temporaryCaches: URL
+    private let canReadContainers: Bool
+    private let runningPrograms: @Sendable () async throws -> [String]
+
+    /// Without Full Disk Access macOS asks before an app looks into containers, so they are left out.
+    public init() {
+        self.init(
+            home: URL.homeDirectory.path,
+            temporaryCaches: URL.temporaryDirectory.deletingLastPathComponent().appending(path: "C"),
+            canReadContainers: FullDiskAccess().status() == .granted,
+            runningPrograms: { try await ProcessList.current().map(\.path) })
+    }
+
+    init(
+        home: String, temporaryCaches: URL, canReadContainers: Bool,
+        runningPrograms: @escaping @Sendable () async throws -> [String]
+    ) {
+        (self.home, self.temporaryCaches) = (home, temporaryCaches)
+        (self.canReadContainers, self.runningPrograms) = (canReadContainers, runningPrograms)
+    }
+
+    public struct Result: Sendable {
+        /// The largest first. Empty folders are left out.
+        public var entries: [PreviewEntry] = []
+        /// Caches that a running program needs, or may need.
+        public var inUse: [String] = []
+    }
+
+    public func search() async -> Result {
+        let programs = try? await runningPrograms()
+        let whitelist = MoleWhitelist(home: home)
+        var sections: [String: String] = [:], result = Result()
+        for found in candidates() where sections[found.path] == nil {
+            guard !Task.isCancelled else { return Result() }
+            guard !whitelist.covers(found.path), !holdsLiveData(found.path) else { continue }
+            if isIdle(found, programs) { sections[found.path] = found.section } else { result.inUse.append(found.path) }
+        }
+        await FileSize.measure(sections.keys.map { URL(filePath: $0) }) { url, size in
+            guard size > 0, let section = sections[url.path] else { return }
+            result.entries.append(.init(section: section, path: url.path, size: size))
+        }
+        result.entries = MolePreview.removingNested(result.entries.sorted { ($0.size, $1.path) > ($1.size, $0.path) })
+        return result
+    }
+
+    private struct Candidate {
+        let section: String, path: String
+        /// While one of these runs, the cache is in use.
+        var programs: Set<String> = []
+    }
+    private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools"
+
+    private func candidates() -> [Candidate] {
+        appCaches() + profiles() + logs() + tools() + oldExtensions() + shell()
+            + (canReadContainers ? containers() : [])
+    }
+
+    private func appCaches() -> [Candidate] {
+        let root = home + "/Library/Caches"
+        // A folder with a rule of its own is not listed twice.
+        let tools = Set(CacheRules.tools.map { home + "/" + $0.folder })
+        let known = CacheRules.appleCaches.flatMap { contents(of: root + "/" + $0) }.map { Candidate(section: Self.apps, path: $0) }
+        return known + folders(in: root).flatMap { name -> [Candidate] in
+            let path = root + "/" + name
+            guard !CacheRules.keeps(name), !tools.contains(path),
+                  !Self.names(in: path).contains(where: CacheRules.updateMarks.contains) else { return [] }
+            let paths = CacheRules.sharedCaches.contains(name) ? profileCaches(in: path, depth: 4, needsMarks: false) : [path]
+            return paths.map { Candidate(section: section(of: name), path: $0) }
+        }
+    }
+
+    /// Caches inside the profiles of Chromium browsers and Electron apps.
+    private func profiles() -> [Candidate] {
+        let root = home + "/Library/Application Support"
+        return folders(in: root).filter { !CacheRules.keeps($0) }.flatMap { name in
+            profileCaches(in: root + "/" + name, depth: 4, needsMarks: true).map { Candidate(section: section(of: name), path: $0) }
+        }
+    }
+
+    private func profileCaches(in folder: String, depth: Int, needsMarks: Bool) -> [String] {
+        let names = Self.names(in: folder)
+        let isProfile = !needsMarks || names.contains(where: CacheRules.profileMarks.contains)
+        return names.flatMap { name -> [String] in
+            let path = folder + "/" + name
+            if CacheRules.profileCaches.contains(name) { return isProfile && isRealFolder(path) ? [path] : [] }
+            guard depth > 0, !CacheRules.profileData.contains(name), !CacheRules.keeps(name), isRealFolder(path) else { return [] }
+            return profileCaches(in: path, depth: depth - 1, needsMarks: needsMarks)
+        }
+    }
+
+    private func section(of app: String) -> String {
+        CacheRules.browsers.contains(app) ? Self.browsers : CacheRules.developerApps.contains(app) ? Self.developer : Self.apps
+    }
+
+    private func containers() -> [Candidate] {
+        let library = home + "/Library"
+        let own = folders(in: library + "/Containers").filter { !CacheRules.keeps($0) }
+            .map { library + "/Containers/\($0)/Data/Library/Caches" }
+        let shared = folders(in: library + "/Group Containers").filter { !CacheRules.keeps($0) }
+            .map { library + "/Group Containers/\($0)/Library/Caches" }
+        let maps = ["Library/Caches", "tmp"].map { library + "/Containers/\(CacheRules.mapsContainer)/Data/" + $0 }
+        // macOS makes the folder itself, so only what is in it goes.
+        return (own + shared + maps).flatMap(contents).map { Candidate(section: Self.apps, path: $0) }
+    }
+
+    private func logs() -> [Candidate] {
+        let root = home + "/Library/Logs"
+        // `mo history` reads Mole's log.
+        return folders(in: root).filter { !CacheRules.keeps($0) && $0 != "mole" }
+            .flatMap { contents(of: root + "/" + $0) }.map { Candidate(section: Self.apps, path: $0) }
+    }
+
+    private func tools() -> [Candidate] {
+        let clang = Candidate(
+            section: Self.developer, path: temporaryCaches.appending(path: "clang").path, programs: CacheRules.compilers)
+        return (isRealFolder(clang.path) ? [clang] : []) + CacheRules.tools.flatMap { tool in
+            let path = home + "/" + tool.folder
+            return (tool.keepsFolder ? contents(of: path) : isRealFolder(path) ? [path] : [])
+                .map { Candidate(section: Self.developer, path: $0, programs: tool.programs) }
+        }
+    }
+
+    /// Versions the editor has replaced and will delete itself some day.
+    private func oldExtensions() -> [Candidate] {
+        struct Installed: Decodable {
+            struct Location: Decodable { let path: String }
+            let location: Location?
+            let relativeLocation: String?
+        }
+        return [".vscode", ".vscode-insiders", ".cursor"].flatMap { editor -> [Candidate] in
+            let root = URL(filePath: home).appending(path: editor + "/extensions")
+            // Without the list of what is installed, nothing is known to be old.
+            guard let old = try? JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: root.appending(path: ".obsolete"))),
+                  let list = try? JSONDecoder().decode([Installed].self, from: Data(contentsOf: root.appending(path: "extensions.json")))
+            else { return [] }
+            let installed = Set(list.flatMap { [$0.relativeLocation, $0.location.map { ($0.path as NSString).lastPathComponent }] }.compactMap(\.self))
+            return folders(in: root.path).filter { old[$0] == true && !installed.contains($0) }
+                .map { Candidate(section: Self.developer, path: root.path + "/" + $0) }
+        }
+    }
+
+    private func shell() -> [Candidate] {
+        Self.names(in: home).filter { $0.hasPrefix(".zcompdump") }.map { Candidate(section: Self.apps, path: home + "/" + $0) }
+    }
+
+    // MARK: Checks on the disk
+
+    private static func names(in folder: String) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0 != ".DS_Store" }
+    }
+
+    private func folders(in root: String) -> [String] {
+        guard isRealFolder(root) else { return [] }
+        return Self.names(in: root).filter { isRealFolder(root + "/" + $0) }
+    }
+
+    private func contents(of folder: String) -> [String] {
+        isRealFolder(folder) ? Self.names(in: folder).map { folder + "/" + $0 } : []
+    }
+
+    /// Not a link, and not the root of another disk.
+    private func isRealFolder(_ path: String) -> Bool {
+        guard let info = Self.info(path), info.st_mode & S_IFMT == S_IFDIR else { return false }
+        return Self.info((path as NSString).deletingLastPathComponent)?.st_dev == info.st_dev
+    }
+
+    private static func info(_ path: String) -> stat? {
+        var info = stat()
+        return lstat(path, &info) == 0 ? info : nil
+    }
+
+    /// False while the owner runs, or any program that sits inside the cache: uv starts tools from there,
+    /// and an editor runs helpers of an extension it has replaced. False as well when it cannot be told what runs.
+    private func isIdle(_ found: Candidate, _ programs: [String]?) -> Bool {
+        programs?.contains { found.programs.contains(($0 as NSString).lastPathComponent) || $0.hasPrefix(found.path + "/") } == false
+    }
+
+    /// Two levels are enough: a socket belongs to a running program, and both sit near the top.
+    private func holdsLiveData(_ path: String, depth: Int = 1) -> Bool {
+        guard (path as NSString).lastPathComponent != CacheRules.compiledModels, let info = Self.info(path) else { return true }
+        switch info.st_mode & S_IFMT {
+        case S_IFSOCK, S_IFIFO, S_IFLNK: return depth == 1 || info.st_mode & S_IFMT != S_IFLNK
+        case S_IFDIR: return depth >= 0 && Self.names(in: path).contains { holdsLiveData(path + "/" + $0, depth: depth - 1) }
+        default: return false
+        }
+    }
+}

@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Testing
+@testable import RolyCore
+
+struct CacheFinderTests {
+    private let sandbox: Sandbox
+    private var temporaryCaches: URL { sandbox.root.appending(path: "C") }
+
+    init() throws { sandbox = try Sandbox() }
+
+    /// Paths below the home folder.
+    private func find(
+        canReadContainers: Bool = true, running: @escaping @Sendable () async throws -> [String] = { [] }
+    ) async -> [String] {
+        let home = sandbox.home.path
+        return await finder(canReadContainers: canReadContainers, running: running).search().entries
+            .map { $0.path.replacing(home + "/", with: "") }.sorted()
+    }
+
+    private func finder(
+        canReadContainers: Bool = true, running: @escaping @Sendable () async throws -> [String] = { [] }
+    ) -> CacheFinder {
+        CacheFinder(
+            home: sandbox.home.path, temporaryCaches: temporaryCaches, canReadContainers: canReadContainers, runningPrograms: running)
+    }
+
+    /// The file inside the cache, then what should be listed for it.
+    @Test(arguments: [
+        ("Library/Caches/com.example.app/data", "Library/Caches/com.example.app"),
+        ("Library/Caches/com.apple.helpd/Generated/a", "Library/Caches/com.apple.helpd/Generated"),
+        ("Library/Caches/GeoServices/Resources/a", "Library/Caches/GeoServices/Resources"),
+        ("Library/Caches/Google/Chrome/Default/Cache/Cache_Data/a", "Library/Caches/Google/Chrome/Default/Cache"),
+        ("Library/Caches/Codex/Default/Partitions/app/Code Cache/a", "Library/Caches/Codex/Default/Partitions/app/Code Cache"),
+        ("Library/Caches/Homebrew/downloads/a.tar.gz", "Library/Caches/Homebrew/downloads/a.tar.gz"),
+        ("Library/Caches/pypoetry/artifacts/a", "Library/Caches/pypoetry/artifacts"),
+        ("Library/Containers/com.example.app/Data/Library/Caches/a/b", "Library/Containers/com.example.app/Data/Library/Caches/a"),
+        ("Library/Containers/com.apple.geod/Data/tmp/a", "Library/Containers/com.apple.geod/Data/tmp/a"),
+        ("Library/Group Containers/group.example/Library/Caches/a", "Library/Group Containers/group.example/Library/Caches/a"),
+        ("Library/Logs/Example/main.log", "Library/Logs/Example/main.log"),
+        ("Library/Developer/Xcode/DerivedData/App-abc/a", "Library/Developer/Xcode/DerivedData/App-abc"),
+        (".npm/_cacache/index/a", ".npm/_cacache"), (".bun/install/cache/a.npm", ".bun/install/cache"),
+        (".zcompdump-Mac-5.9", ".zcompdump-Mac-5.9"),
+    ])
+    func eachRuleFindsItsCache(file: String, expected: String) async throws {
+        try sandbox.file(file)
+        #expect(await find() == [expected])
+    }
+
+    @Test(arguments: [
+        // Apple's, apart from the known ones.
+        "Library/Caches/com.apple.Safari/a", "Library/Containers/com.apple.mail/Data/Library/Caches/a",
+        "Library/Group Containers/group.com.apple.notes/Library/Caches/a", "Library/Logs/com.apple.CloudTelemetry/a",
+        // Installed programs, waiting updates and data that syncs.
+        "Library/Caches/ms-playwright/chromium-1/chrome", ".cache/codex-runtimes/node", ".npm/_npx/1/server.js",
+        "Library/Caches/com.example.app.ShipIt/update.1/App", "Library/Caches/com.example.Updater/a", "Library/Caches/CloudKit/a",
+        "Library/Caches/com.example.app/pending/App.zip", "Library/Group Containers/74J34U3R6X.com.apple.iWork/Library/Caches/a",
+        "Library/Caches/pypoetry/virtualenvs/app/bin/python", "Library/Caches/Homebrew/api/formula_names.txt",
+        "Library/Caches/Google/AndroidStudio2026.1/index/a", "Library/Caches/JetBrains/IntelliJIdea2026.1/LocalHistory/a",
+        // Passwords, connections and typing.
+        "Library/Caches/com.1password.1password/a", "Library/Caches/com.bitwarden.desktop/a", "Library/Caches/io.tailscale.ipn.macos/a",
+        // Records of Mole and of Roly.
+        "Library/Logs/mole/operations.log", "Library/Caches/dev.local.roly/a",
+        // Not caches at all.
+        "Library/Application Support/Example/Database/a", "Documents/Cache/a", "Library/Preferences/com.example.plist",
+    ])
+    func whatIsNotACacheStays(file: String) async throws {
+        try sandbox.file(file)
+        #expect(await find() == [])
+    }
+
+    @Test func aFolderNamedCacheCountsOnlyInsideAProfile() async throws {
+        let support = "Library/Application Support/"
+        for file in ["Example/Cache/a", "Example/Partitions/one/GPUCache/a", "Example/logs/a", "Google/Chrome/Default/Code Cache/a"] {
+            try sandbox.file(support + file)
+        }
+        #expect(await find() == [])
+        for mark in ["Example/Local State", "Example/Partitions/one/Preferences", "Google/Chrome/Default/Cookies"] {
+            try sandbox.file(support + mark)
+        }
+        #expect(await find() == [
+            "Example/Cache", "Example/Partitions/one/GPUCache", "Example/logs", "Google/Chrome/Default/Code Cache",
+        ].map { support + $0 }.sorted())
+    }
+
+    /// Web apps keep files there to work without a connection.
+    @Test(arguments: ["Service Worker/CacheStorage/a/Cache", "WebStorage/1/CacheStorage/Cache", "IndexedDB/a/logs", "Extensions/a/Cache"])
+    func dataOfWebAppsIsNotEntered(folder: String) async throws {
+        let profile = "Library/Application Support/Example/"
+        try sandbox.file(profile + "Local State")
+        try sandbox.file(profile + (folder as NSString).deletingLastPathComponent + "/Preferences")
+        try sandbox.file(profile + folder + "/a")
+        #expect(await find() == [])
+    }
+
+    @Test func onlyReplacedExtensionsAreOld() async throws {
+        let folder = ".vscode/extensions/"
+        for name in ["a.one-1.0", "a.one-2.0", "a.two-1.0"] { try sandbox.file(folder + name + "/package.json") }
+        try Data(#"{"a.one-1.0": true, "a.one-2.0": true, "a.two-1.0": false, "a.gone-1.0": true}"#.utf8)
+            .write(to: sandbox.file(folder + ".obsolete"))
+        #expect(await find() == [], "nothing is old while the list of installed ones is missing")
+
+        // Installed again after it was marked.
+        try Data(#"[{"location": {"path": "/u/.vscode/extensions/a.one-2.0"}}, {"relativeLocation": "a.two-1.0"}]"#.utf8)
+            .write(to: sandbox.file(folder + "extensions.json"))
+        #expect(await find() == [folder + "a.one-1.0"])
+    }
+
+    @Test func aRunningToolKeepsItsCache() async throws {
+        try sandbox.file(".bun/install/cache/a")
+        try sandbox.file(".cache/uv/archive/tool/bin/server")
+        let server = sandbox.home.path + "/.cache/uv/archive/tool/bin/server"
+
+        #expect(await find() == [".bun/install/cache", ".cache/uv"])
+        #expect(await find { ["/opt/bun/bin/bun"] } == [".cache/uv"])
+        #expect(await find { [server] } == [".bun/install/cache"], "a program runs from inside the cache")
+        #expect(await find { throw CancellationError() } == [], "it cannot be told what runs")
+        #expect(await finder { [server] }.search().inUse == [sandbox.home.path + "/.cache/uv"])
+    }
+
+    @Test func clangsModulesAreInTheTemporaryFolder() async throws {
+        let modules = temporaryCaches.appending(path: "clang/ModuleCache")
+        try FileManager.default.createDirectory(at: modules, withIntermediateDirectories: true)
+        try Data(count: 10).write(to: modules.appending(path: "a.pcm"))
+        #expect(await find() == [temporaryCaches.appending(path: "clang").path])
+        #expect(await find { ["/usr/bin/clang"] } == [])
+    }
+
+    @Test func containersNeedFullDiskAccess() async throws {
+        try sandbox.file("Library/Containers/com.example.app/Data/Library/Caches/a")
+        try sandbox.file("Library/Group Containers/group.example/Library/Caches/a")
+        #expect(await find(canReadContainers: false) == [])
+    }
+
+    @Test func molesWhitelistCounts() async throws {
+        try sandbox.file("Library/Caches/com.example.one/a")
+        try sandbox.file("Library/Caches/com.example.two/a")
+        try Data("~/Library/Caches/com.example.one/*\n".utf8).write(to: sandbox.file(".config/mole/whitelist"))
+        #expect(await find() == ["Library/Caches/com.example.two"])
+    }
+
+    @Test func linksSocketsModelsAndEmptyFoldersAreLeftOut() async throws {
+        let caches = sandbox.home.appending(path: "Library/Caches"), files = FileManager.default
+        try sandbox.file("Documents/shared/a")
+        try files.createDirectory(at: caches.appending(path: "com.example.empty"), withIntermediateDirectories: true)
+        try files.createSymbolicLink(at: caches.appending(path: "com.example.link"), withDestinationURL: sandbox.home.appending(path: "Documents/shared"))
+        try sandbox.file("Library/Caches/com.example.model/com.apple.e5rt.e5bundlecache/a")
+        try sandbox.file("Library/Caches/com.example.live/run/a")
+        #expect(mkfifo(caches.appending(path: "com.example.live/run/pipe").path, 0o600) == 0)
+        #expect(await find() == [])
+    }
+
+    /// The same rows as for Mole's list, and all of it may be moved.
+    @Test func entriesBecomeRows() async throws {
+        try sandbox.file("Library/Caches/com.example.app/a", bytes: 9000)
+        try sandbox.file("Library/Caches/Microsoft Edge/Default/Cache/a", bytes: 9000)
+        try sandbox.file(".bun/install/cache/a", bytes: 9000)
+        let entries = await finder().search().entries
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: entries)
+        #expect(Set(rows.map(\.category)) == [.appCache, .browser, .developer])
+        #expect(rows.contains { $0.title == "bun · install" })
+        #expect(entries.allSatisfy { $0.size > 0 })
+        for entry in entries { #expect(throws: Never.self) { try sandbox.pathGuard.validate(entry.path, for: .cache) } }
+    }
+}
+
+struct MoleWhitelistTests {
+    @Test(arguments: [
+        ("~/Library/Caches/a", "/u/Library/Caches/a", true), ("~/Library/Caches/a", "/u/Library/Caches/ab", false),
+        ("~/Library/Caches/a*", "/u/Library/Caches/ab", true), ("$HOME/.npm/*", "/u/.npm/_cacache", true),
+        ("/u/library/caches/A", "/u/Library/Caches/a/b", true), ("~/Library/Caches/a/keep", "/u/Library/Caches/a", true),
+        ("# ~/.npm", "/u/.npm", false), ("npm", "/u/.npm", false), ("", "/u/.npm", false),
+    ])
+    func covers(line: String, path: String, expected: Bool) {
+        #expect(MoleWhitelist(text: line, home: "/u").covers(path) == expected)
+    }
+}
+
+struct CacheComparisonTests {
+    private func entry(_ path: String, _ size: Int64) -> PreviewEntry { .init(section: "App caches", path: path, size: size) }
+
+    @Test func countsFoldersAndTheirPartsAsTheSameCache() {
+        let comparison = CacheComparison(
+            [entry("/a", 100), entry("/b/1", 30), entry("/mine", 5)],
+            [entry("/a/1", 60), entry("/a/2", 20), entry("/b", 100), entry("/theirs", 20)])
+        #expect(comparison.onlyFirst == [entry("/a", 20), entry("/mine", 5)])
+        #expect(comparison.onlySecond == [entry("/b", 70), entry("/theirs", 20)])
+        #expect(abs(comparison.coverage - 0.55) < 0.001)
+    }
+
+    @Test func nothingToFindIsCovered() { #expect(CacheComparison([], []).coverage == 1) }
+}
