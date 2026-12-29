@@ -74,7 +74,10 @@ public struct ProcessDetails: Equatable, Sendable {
         guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0 else { return nil }
         let count = buffer.prefix(4).enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
         // Empty arguments count too: skipping one would pull in the environment, which can hold secrets.
-        let rest = buffer[4..<size].drop { $0 != 0 }.drop { $0 == 0 }
+        let path = buffer[4..<size].prefix { $0 != 0 }
+        // Zeros fill the path up to a multiple of 8. Any more of them are empty arguments.
+        let padding = buffer[path.endIndex..<size].prefix(8 - path.count % 8).prefix { $0 == 0 }
+        let rest = buffer[padding.endIndex..<size]
         return rest.split(separator: 0, maxSplits: count, omittingEmptySubsequences: false).prefix(count).map { String(decoding: $0, as: UTF8.self) }
     }
 

@@ -6,6 +6,11 @@ import Foundation
 public enum SystemUpkeep {
     static let sqlite = URL(filePath: "/usr/bin/sqlite3")
 
+    /// Without the user's own `~/.sqliterc`, which can change how the answer is written.
+    static func runSQL(_ arguments: [String], environment: [String: String] = [:]) async throws -> Data {
+        try await CommandRunner.run(sqlite, ["-init", "/dev/null"] + arguments, environment: environment)
+    }
+
     // MARK: Spotlight
 
     /// Nil when macOS did not answer.
@@ -49,7 +54,7 @@ public enum SystemUpkeep {
     /// How many downloads macOS remembers. Nil when there is no history file or it cannot be read.
     public static func downloadCount(file: URL = downloadHistory) async -> Int? {
         guard FileManager.default.fileExists(atPath: file.path),
-              let output = try? await CommandRunner.run(sqlite, ["-readonly", file.path, "SELECT COUNT(*) FROM LSQuarantineEvent;"])
+              let output = try? await runSQL(["-readonly", file.path, "SELECT COUNT(*) FROM LSQuarantineEvent;"])
         else { return nil }
         return Int(String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
@@ -63,7 +68,7 @@ public enum SystemUpkeep {
         try? FileManager.default.removeItem(at: copy)
         try FileManager.default.copyItem(at: file, to: copy)
         try trash(copy)
-        _ = try await CommandRunner.run(sqlite, [file.path, "DELETE FROM LSQuarantineEvent; VACUUM;"])
+        _ = try await runSQL([file.path, "DELETE FROM LSQuarantineEvent; VACUUM;"])
     }
 
     public static func trashCopy(_ url: URL) throws {
@@ -115,7 +120,7 @@ public enum SystemUpkeep {
             guard pages.count == 2 else { return .failed }
             if !needsCompaction(pages: pages[0], freePages: pages[1]) { return .alreadyCompact }
             guard try await query(database.path, "PRAGMA integrity_check;") == ["ok"] else { return .failed }
-            _ = try await CommandRunner.run(sqlite, [database.path, "VACUUM;"])
+            _ = try await runSQL([database.path, "VACUUM;"])
             return .compacted
         } catch {
             return .failed
@@ -123,7 +128,7 @@ public enum SystemUpkeep {
     }
 
     private static func query(_ path: String, _ sql: String) async throws -> [String] {
-        let output = try await CommandRunner.run(sqlite, ["-readonly", path, sql])
+        let output = try await runSQL(["-readonly", path, sql])
         return String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)
     }
 }

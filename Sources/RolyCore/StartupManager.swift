@@ -154,7 +154,7 @@ public struct StartupManager: Sendable {
               let label = plist["Label"] as? String else { return nil }
         let program = plist["Program"] as? String
             ?? (plist["ProgramArguments"] as? [String])?.first ?? plist["BundleProgram"] as? String ?? ""
-        let isProgramAbsent = program.hasPrefix("/") && !FileManager.default.fileExists(atPath: program)
+        let isProgramAbsent = program.hasPrefix("/") && isAbsent(program)
         let script = isProgramAbsent ? nil : absentScript(program: program, arguments: plist["ProgramArguments"] as? [String] ?? [])
         let isAbsent = isProgramAbsent || script != nil
         let isOffline = isAbsent && isOnDisconnectedDisk(script ?? program)
@@ -179,9 +179,13 @@ public struct StartupManager: Sendable {
         } else if name.wholeMatch(of: /(python|ruby|perl|bash|zsh|sh|osascript)[0-9.]*/) == nil {
             return nil
         }
-        // A file that macOS does not let Roly see is not missing.
+        return isAbsent(script) ? script : nil
+    }
+
+    /// A file that macOS does not let Roly see is not missing.
+    private static func isAbsent(_ path: String) -> Bool {
         var info = stat()
-        return stat(script, &info) != 0 && errno == ENOENT ? script : nil
+        return stat(path, &info) != 0 && (errno == ENOENT || errno == ENOTDIR)
     }
 
     /// A path under /Volumes whose drive is not mounted.

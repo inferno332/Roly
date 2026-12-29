@@ -27,6 +27,16 @@ struct SettingsMoveTests {
         }
     }
 
+    /// The language of one app, chosen in System Settings. The whole Mac has a value under the same name.
+    @Test func copiesTheLanguageChosenForTheApp() throws {
+        try with { old, new in
+            new.setPersistentDomain(["AppleLanguages": ["tlh"]], forName: old)
+            try #require(new.object(forKey: "AppleLanguages") != nil)
+            SettingsMove.runIfNeeded(id: "com.example.roly", from: old, to: new)
+            #expect(new.stringArray(forKey: "AppleLanguages") == ["tlh"])
+        }
+    }
+
     @Test(arguments: [nil, "dev.local.roly", "dev.local.rolycheck"])
     func doesNothingUnderAPlaceholder(id: String?) throws {
         try with { old, new in

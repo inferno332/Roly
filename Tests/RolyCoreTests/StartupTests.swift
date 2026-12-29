@@ -62,6 +62,17 @@ struct StartupTests {
         #expect(lost.isProgramMissing && !lost.isOnDisconnectedDisk)
     }
 
+    @Test func aProgramThatCannotBeSeenIsNotMissing() throws {
+        let sandbox = try Sandbox()
+        let program = try sandbox.file("closed/tool")
+        let folder = program.deletingLastPathComponent().path
+        let file = try plist(sandbox, label: "com.acme.closed", program: program.path)
+        chmod(folder, 0)
+        defer { chmod(folder, 0o700) }
+        let item = try #require(StartupManager.read(file, scope: .user, overrides: [:]))
+        #expect(!item.isProgramMissing && !item.isRemovable)
+    }
+
     @Test func aJobIsBrokenWithoutItsScript() throws {
         let sandbox = try Sandbox()
         let script = try sandbox.file("backup.sh").path, gone = script + ".gone"
