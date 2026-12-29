@@ -1,13 +1,16 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # For CI: after scripts/check.sh has failed, prints what went wrong instead of the whole log.
+# With `crashes` as argument, only the crash reports.
 cd "$(dirname "$0")/.." || exit 1
+if [[ "${1:-}" != crashes ]]; then
 log=.build/check.log
 echo "== Log without the tests that passed"
 grep -vE 'passed after|started\.$|^\[[0-9]+/[0-9]+\]' "$log" | tail -150
 echo "== Tests that started and did not end"
 names() { sed -nE "s/^. Test (.+)\(.*\) $1.*/\1/p" "$log" | sort -u; }
 comm -23 <(names 'started') <(names '(with [0-9]+ test cases )?(passed|failed|skipped)')
+fi
 echo "== Crash reports"
 # macOS writes them a moment after the crash.
 sleep 10

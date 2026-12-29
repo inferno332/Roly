@@ -34,7 +34,4 @@ jobs:
         run: scripts/explain-failure.sh
       - run: scripts/build-app.sh
       - name: Start the app
-        run: |
-          dist/Roly.app/Contents/MacOS/Roly & pid=$!
-          sleep 15
-          kill $pid
+        run: scripts/check-start.sh
