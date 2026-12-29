@@ -26,9 +26,9 @@ jobs:
           sudo xcode-select -s "$xcode"
           sw_vers; uname -m; swift --version
       - run: scripts/check.sh
-      - name: Show the log
+      - name: Explain the failure
         if: failure()
-        run: tail -200 .build/check.log
+        run: scripts/explain-failure.sh
       - run: scripts/build-app.sh
       - name: Start the app
         run: |
