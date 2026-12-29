@@ -33,7 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         // One turn later, when the window is open.
-        Task { Updater.shared.start() }
+        let isFirstStart = !UserDefaults.standard.bool(forKey: "welcomeShown")
+        Task {
+            if await !InstallOffer.ask(isFirstStart: isFirstStart) { Updater.shared.start() }
+        }
         WindowWatcher.shared.start(keepsClosed: MenuBarItem.isShown && Self.isLoginStart)
         HotKeyCenter.shared.start(handlers: [
             .openWindow: { PageRequest.shared.show() },
