@@ -169,7 +169,9 @@ public struct CleanScanner: Sendable {
             if name == "extensions", let editor = editors[String(parts[0])] {
                 return String(localized: "Old extension versions of \(editor)")
             }
-            return "\(parts[0].dropFirst()) · \(name)"
+            let tool = String(parts[0].dropFirst())
+            // Where these tools keep what they download, under a name only they use.
+            return ["npm/_cacache", "bun/install"].contains(tool + "/" + name) ? tool : "\(tool) · \(name)"
         }
         if location.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/"), name.hasSuffix(CacheRules.DeviceFiles.suffix) {
             return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
@@ -182,15 +184,24 @@ public struct CleanScanner: Sendable {
         }
         if !location.hasPrefix(home), Self.isCompilerCache(location) { return String(localized: "Compiler cache of Swift and Clang") }
         guard location.hasPrefix(home) else { return String(localized: "System temporary files (\(name))") }
-        // `com.tinyspeck.slackmacgap` says little. The path below the title still shows it.
-        guard parts.first == "Library", name.contains(".") else { return name }
-        return Self.serviceName(name) ?? appName(name) ?? name
+        if parts.count == 1, name.hasPrefix(".zcompdump") { return String(localized: "Zsh completions") }
+        guard parts.first == "Library" else { return name }
+        if let service = Self.serviceName(name) { return service }
+        // `com.tinyspeck.slackmacgap` says little, and so does `ZaloData`. The path below the title still shows it.
+        if let app = Self.folderApps[name] { return appName(app) ?? name }
+        return name.contains(".") ? AppLookup.possibleIDs(in: name).lazy.compactMap(appName).first ?? name : name
     }
+
+    /// Folders that carry another name than their app.
+    private static let folderApps = OpenApps.appFolders.merging(
+        ["Code": "com.microsoft.VSCode", "Code - Insiders": "com.microsoft.VSCodeInsiders"]) { known, _ in known }
 
     /// Parts of macOS and Xcode that have no app of that ID.
     private static func serviceName(_ id: String) -> String? {
         switch id {
-        case "com.apple.geod": String(localized: "Maps")
+        case "com.apple.geod", "GeoServices": String(localized: "Maps")
+        case "com.apple.AppleMediaServices": String(localized: "App Store, Music and TV")
+        case "DiagnosticReports", "CrashReporter": String(localized: "Crash reports")
         case "com.apple.helpd": String(localized: "Help pages")
         case "com.apple.parsecd": String(localized: "Siri and Spotlight suggestions")
         case "org.swift.swiftpm": String(localized: "Swift Package Manager")

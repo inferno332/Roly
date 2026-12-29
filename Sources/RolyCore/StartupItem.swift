@@ -35,13 +35,8 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
     }
     public var displayName: String { (appURL ?? owner)?.deletingPathExtension().lastPathComponent ?? label }
 
-    /// Bundle IDs its app may have: those in the launch file, then the label and its beginnings,
-    /// as the helper of `com.acme.app` is often `com.acme.app.helper`.
-    var possibleOwnerIDs: [String] {
-        let parts = label.split(separator: ".")
-        guard parts.count >= 3 else { return ownerIDs }
-        return ownerIDs + (3...parts.count).reversed().map { parts.prefix($0).joined(separator: ".") }
-    }
+    /// Bundle IDs its app may have: those in the launch file, then those its label suggests.
+    var possibleOwnerIDs: [String] { ownerIDs + AppLookup.possibleIDs(in: label) }
 
     /// The company in a reverse-DNS label: `com.google.keystone` gives "Google".
     public var vendor: String? {

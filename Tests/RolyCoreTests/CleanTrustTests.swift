@@ -36,7 +36,7 @@ struct PackageGuardTests {
 
 struct CleanRowTextTests {
     @Test(arguments: [
-        ("/u/.npm/_cacache", "npm · _cacache"), ("/u/.bun/install", "bun · install"),
+        ("/u/.npm/_cacache", "npm"), ("/u/.npm/_logs", "npm · _logs"), ("/u/.bun/install", "bun"),
         ("/u/.cache/huggingface", "huggingface"), ("/u/Library/Caches/pnpm", "pnpm"),
     ])
     func namesTheToolOfAHiddenFolder(location: String, title: String) {
@@ -54,6 +54,14 @@ struct CleanRowTextTests {
         #expect(scanner.title("/u/Library/Containers/com.acme.editor") == "Acme Editor")
         #expect(scanner.title("/u/Library/Caches/com.acme.other") == "com.acme.other")
         #expect(scanner.title("/u/Library/Containers/com.apple.geod") == "Maps")
+        // What an extension or several apps of one maker keep.
+        #expect(scanner.title("/u/Library/Containers/com.acme.editor.Share") == "Acme Editor")
+        #expect(scanner.title("/u/Library/Group Containers/group.com.acme.editor.shared") == "Acme Editor")
+        #expect(scanner.title("/u/Library/Group Containers/AB12CD34EF.com.acme.editor") == "Acme Editor")
+        #expect(scanner.title("/u/Library/Caches/com.acme.editorial") == "com.acme.editorial")
+        // A folder that is not named after its app, and the same without that app.
+        #expect(CleanScanner(home: "/u") { $0 == "com.vng.zalo" ? "Zalo" : nil }.title("/u/Library/Application Support/ZaloData") == "Zalo")
+        #expect(scanner.title("/u/Library/Application Support/Code") == "Code")
         // Not a bundle ID, but the name of a tool or folder.
         #expect(CleanScanner(home: "/u") { _ in "Wrong" }.title("/u/Library/Caches/pnpm") == "pnpm")
     }
