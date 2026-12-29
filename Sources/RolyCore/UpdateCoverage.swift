@@ -12,13 +12,13 @@ public enum UpdateCoverage {
     public static func upToDate(apps: [InstalledApp], check: UpdateCheck, homebrewAnswered: Bool) -> [InstalledApp] {
         let reported = Set(check.updates.compactMap(\.app?.path))
         return apps.filter { app in
-            (hasOwnSource(app) || (app.isHomebrew && homebrewAnswered))
+            (hasOwnSource(app) || (app.isHomebrew && app.hasCaskVersion && homebrewAnswered))
                 && !check.failed.contains(app.name) && !reported.contains(app.url.path)
         }
     }
 
-    /// No App Store receipt, no update feed and no Homebrew record: only the app itself can tell.
+    /// No App Store receipt, no update feed and no Homebrew record with a version: only the app itself can tell.
     public static func withoutSource(apps: [InstalledApp]) -> [InstalledApp] {
-        apps.filter { !hasOwnSource($0) && !$0.isHomebrew }
+        apps.filter { !hasOwnSource($0) && !($0.isHomebrew && $0.hasCaskVersion) }
     }
 }

@@ -24,6 +24,22 @@ struct UpdateInstalledTests {
         #expect(!UpdateChecker.isSettled(update("2.0", "2.0", app: sandbox.home.appending(path: "Tool.app")), homebrew: []))
     }
 
+    /// The app leaves out the revision or the beta that Homebrew counts, as Emacs and KeePassXC do.
+    @Test(arguments: [("31.1-1", "31.1-2", "31.1"), ("2.8.0-beta1", "2.8.0-beta2", "2.8.0")])
+    func keepsAnUpdateThatOnlyHomebrewCanTell(current: String, latest: String, installed: String) throws {
+        let sandbox = try Sandbox()
+        let plist = try sandbox.file("Tool.app/Contents/Info.plist")
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": installed], format: .xml, options: 0).write(to: plist)
+        #expect(!UpdateChecker.isSettled(update(current, latest, app: sandbox.home.appending(path: "Tool.app")), homebrew: []))
+    }
+
+    @Test func findsAToolFromAnotherSource() throws {
+        let sandbox = try Sandbox()
+        _ = try sandbox.file("Cellar/tool/2.0/bin/tool")
+        let tool = AppUpdate(name: "acme/tap/tool", current: "1.0", latest: "2.0", source: .homebrew(name: "acme/tap/tool", isCask: false))
+        #expect(UpdateChecker.isSettled(tool, homebrew: [sandbox.home]))
+    }
+
     @Test func dropsARemovedApp() throws {
         let sandbox = try Sandbox()
         #expect(UpdateChecker.isSettled(update("1.0", "2.0", app: sandbox.home.appending(path: "Gone.app")), homebrew: []))

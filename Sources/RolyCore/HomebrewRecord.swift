@@ -28,6 +28,11 @@ public struct HomebrewRecord: Sendable {
         return casks
     }
 
+    /// False for a cask that always installs whatever is newest. Homebrew never lists one of those as outdated.
+    func hasVersion(_ cask: String) -> Bool {
+        !caskrooms.contains { FileManager.default.fileExists(atPath: $0.path + "/" + cask + "/latest") }
+    }
+
     /// Those that Homebrew still lists although every app they installed is gone.
     /// A cask with an app still in place is left out: uninstalling it would delete that app.
     public func stale(_ casks: [String]) -> [String] {
