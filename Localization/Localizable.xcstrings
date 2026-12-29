@@ -2759,6 +2759,24 @@
     },
     "Compacted %lld databases.": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Compacted %lld database."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Compacted %lld databases."
+                }
+              }
+            }
+          }
+        },
         "vi": {
           "stringUnit": {
             "state": "translated",
@@ -11390,6 +11408,24 @@
     },
     "macOS remembers where %lld downloaded files came from.": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "macOS remembers where %lld downloaded file came from."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "macOS remembers where %lld downloaded files came from."
+                }
+              }
+            }
+          }
+        },
         "vi": {
           "stringUnit": {
             "state": "translated",
@@ -11977,6 +12013,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "mới vừa rồi"
+          }
+        }
+      }
+    },
+    "Another app is already at %@.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã có ứng dụng khác ở %@."
+          }
+        }
+      }
+    },
+    "Copy Roly to the Applications folder?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chép Roly vào thư mục Ứng dụng?"
+          }
+        }
+      }
+    },
+    "Roly was opened right from a download, and macOS does not let it update itself there. The download stays where it is.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang mở Roly ngay từ tệp tải về. Ở đó macOS không cho Roly tự cập nhật. Tệp tải về vẫn nằm nguyên chỗ cũ."
+          }
+        }
+      }
+    },
+    "Copy and Reopen": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chép và mở lại"
+          }
+        }
+      }
+    },
+    "Roly could not be copied": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không chép được Roly"
+          }
+        }
+      }
+    },
+    "You can drag Roly to the Applications folder yourself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn có thể tự kéo Roly vào thư mục Ứng dụng."
+          }
+        }
+      }
+    },
+    "Not Now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để sau"
           }
         }
       }
