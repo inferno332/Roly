@@ -141,7 +141,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 |---|---|---|---|
 | macOS blocks the app | Signed with a local certificate, not notarized | Apple Developer Program ($99 a year), Developer ID, hardened runtime, notarization | Owner for the account. The scripts are ready |
 | Needs Mole | Only the optional deeper cache search. Scans, build folders, Disk Usage and battery health no longer need it | Nothing for a first sale | Done |
-| Bundle ID `dev.local.roly` | A placeholder | A final ID on an own domain, before the first paid copy. A change loses permissions and settings, so it is done once | Owner picks. The move of settings can be prepared |
+| Bundle ID `dev.local.roly` | A placeholder | A final ID on an own domain, before the first paid copy. A change loses permissions, so it is done once | Owner picks. The move of settings is ready |
 | No shop | No site, payment or license keys | One page, one payment service | Owner |
 | Tested on one Mac | Apple silicon, one macOS version | A second Mac, macOS 14, a Mac without developer tools | Partly: a clean system, macOS 15 and Intel can be tested on GitHub's Macs. They no longer have macOS 14 |
 | Name | "Roly" in the app, "MacTidy" in the brand notes | One name. TidyMac and Tidy My Mac already exist, so MacTidy is easy to confuse. No trademark register was searched | Owner |
@@ -162,7 +162,7 @@ A "merchant of record" is the seller on paper and pays sales tax in each country
 | 7 | Tests on a clean system, macOS 15 and Intel in CI | Buyers have other Macs than ours | Half a day | Done for macOS 15 and 26 and for Intel, on every change. The virtual Intel Mac cannot draw, so there the app is built and tested but not started. macOS 14 needs a Mac or a virtual one |
 | 8 | Universal build for Intel Macs | More buyers, though fewer each year. No Intel Mac to test on | Half a day | Done. It starts as Intel code on an Apple chip and passes the tests on an Intel Mac; its window was not seen on one |
 | 9 | Rewrite `ManagedData` and `SystemUpkeep` | Only for another license | 1 day | Owner |
-| 10 | Bundle ID, with settings carried over | Once, before the first sale | 1 day | Owner picks the ID |
+| 10 | Bundle ID, with settings carried over | Once, before the first sale | An hour | Prepared: with another ID in `scripts/build-app.sh`, Roly copies the old settings at its first start. History is kept anyway. Full Disk Access and the login item have to be turned on again. Owner picks the ID |
 | 11 | Site with one page, one video, a refund rule and a privacy page | Buyers need it, and the payment service will ask for it | 2 days | [Text drafted](site-text.md). Video, page and posting: owner |
 | 12 | License keys in the app | Only if there is a limit to lift | 2 days | Owner |
 | 13 | Launch posts | Without them nobody knows the app | 1 day | Owner |

@@ -122,8 +122,11 @@ enum CacheRules {
     static func keeps(_ name: String) -> Bool {
         let name = name.lowercased()
         return keptNames.contains(name) || keptWords.contains { name.contains($0) } || isApple(name)
-            || name.hasPrefix("dev.local.roly")
+            || ownIDs.contains(where: name.hasPrefix)
     }
+
+    /// Roly's own files, also once it has another bundle ID.
+    private static let ownIDs = [SettingsMove.placeholder] + [Bundle.main.bundleIdentifier?.lowercased()].compactMap(\.self)
 
     static func isApple(_ name: String) -> Bool {
         let name = name.lowercased()

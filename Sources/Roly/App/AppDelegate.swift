@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarItem?
 
     override init() {
+        SettingsMove.runIfNeeded()
         AppSupport.migrateLegacyIfNeeded()
         history = HistoryStore()
         tools = ToolsModel()
