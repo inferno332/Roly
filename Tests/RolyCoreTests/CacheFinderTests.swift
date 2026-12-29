@@ -131,6 +131,16 @@ struct CacheFinderTests {
         #expect(await find() == [folder + "99.0.1.2"])
     }
 
+    @Test func aCacheBehindALinkKeepsItsFolder() async throws {
+        let profile = "Library/Application Support/Example/"
+        for file in ["Local State", "Cache.noindex/Cache_Data/a", "Code Cache.noindex/js/a", "Notes.noindex/a"] {
+            try sandbox.file(profile + file, bytes: 9000)
+        }
+        try FileManager.default.createSymbolicLink(atPath: sandbox.home.path + "/" + profile + "Cache", withDestinationPath: "Cache.noindex")
+        try sandbox.file("Library/Application Support/Not a profile/Cache.noindex/a", bytes: 9000)
+        #expect(await find() == [profile + "Cache.noindex/Cache_Data", profile + "Code Cache.noindex/js"])
+    }
+
     @Test func onlyUpdatesThatAreInstalledAreListed() async throws {
         let files = FileManager.default
         func install(_ name: String, _ id: String, downloads: String) throws {

@@ -41,7 +41,7 @@ Porting all of Mole is not planned. That is 27,000 lines of shell script, and it
 |---|---|---|
 | App caches | `~/Library/Caches/<app>` | Not Apple's, not in "Left out" |
 | Apple caches | `~/Library/Caches/com.apple.*` | Only a short list of known ones: Help, Media Services, Parsec, Python |
-| Browser-engine caches | `~/Library/Application Support/**`, up to 5 levels | Folder is named `Cache`, `Code Cache`, `GPUCache`, `ShaderCache`, `CachedData` and similar, and the folder around it is a Chromium or Electron profile |
+| Browser-engine caches | `~/Library/Application Support/**`, up to 5 levels | Folder is named `Cache`, `Code Cache`, `GPUCache`, `ShaderCache`, `CachedData` and similar, or one of these with `.noindex` at the end (then only what is in it), and the folder around it is a Chromium or Electron profile |
 | Sandboxed apps | `~/Library/Containers/*/Data/Library/Caches`, `~/Library/Group Containers/*/Library/Caches` | Not Apple's, except Maps (`geod`) |
 | Logs | `~/Library/Logs/*`, `logs` in an app profile | |
 | Developer tools | npm, pnpm, Bun, pip, uv, Gradle, Cargo, Homebrew, DerivedData | One fixed path per tool |

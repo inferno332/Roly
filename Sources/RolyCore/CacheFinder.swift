@@ -96,6 +96,10 @@ public struct CacheFinder: Sendable {
         return names.flatMap { name -> [String] in
             let path = folder + "/" + name
             if CacheRules.profileCaches.contains(name) { return isProfile && isRealFolder(path) ? [path] : [] }
+            if name.hasSuffix(CacheRules.unindexed), CacheRules.profileCaches.contains(String(name.dropLast(CacheRules.unindexed.count))) {
+                // The folder stays. Without it the link would lead nowhere, and the app could not write its cache.
+                return isProfile ? contents(of: path) : []
+            }
             guard depth > 0, !CacheRules.profileData.contains(name), !CacheRules.keeps(name), isRealFolder(path) else { return [] }
             return profileCaches(in: path, depth: depth - 1, needsMarks: needsMarks)
         }

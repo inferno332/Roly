@@ -87,6 +87,8 @@ enum CacheRules {
         "Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GraphiteDawnCache",
         "GrShaderCache", "ShaderCache", "CachedData", "CachedExtensionVSIXs", "component_crx_cache", "logs",
     ]
+    /// Some apps keep a cache in `Cache.noindex`, which Spotlight leaves out, with a link named `Cache` to it.
+    static let unindexed = ".noindex"
     /// A folder is a profile when one of these is in it. Without that, a folder named `Cache` can hold anything.
     static let profileMarks: Set<String> = ["Local State", "Local Storage", "Preferences", "Network Persistent State", "Cookies"]
     /// Data of web apps and extensions, some of it kept for use without a connection. Never entered.
