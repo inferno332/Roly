@@ -5,21 +5,21 @@ A draft for the page that sells Roly, the refund rule and the privacy page. Noth
 A first version of the page is in [site/index.html](site/index.html). It is one file with its pictures beside it, so any web host can serve the folder, GitHub Pages too. It leaves out the price, the refund rule and the contact address, because those are not decided, and it describes the version after 0.6.0. Its pictures show made-up files. To see it, open the file in a browser.
  Words in [brackets] wait for the owner: see "Choices for the owner" in [commercial-plan.md](commercial-plan.md).
 
-Everything the page says about the app was checked in the code on 2026-12-29. Check it again before it goes online, and whenever the app starts to use the network for something new.
+What the page says about the app was checked in the code on 2026-12-30. Check it again before it goes online, and whenever the app starts to use the network for something new.
 
 ## Main page
 
 **Title:** Clean up your Mac without the worry
 
-**Under it:** Roly shows every file before it moves one, and can put everything back.
+**Under it:** Roly shows every file and folder before it moves one, and can put it back from the Trash.
 
 **Buttons:** Buy for [$15, once] · Download and scan for free
 
 **Three points**
 
-1. **See it first.** Every cache, build folder and leftover is in a list you can open and search. Nothing is selected for you.
-2. **Change your mind.** Files go to the Trash, never straight to nothing. History puts back one file or a whole group, as long as the Trash still has them.
-3. **It stays on your Mac.** No account, no tracking. What Roly finds is never sent anywhere.
+1. **See it first.** What a scan finds is in a list you can open and search. Nothing in it is selected for you.
+2. **Change your mind.** What you remove goes to the Trash, never straight to nothing. History puts back one file or a whole group, as long as the Trash still has them.
+3. **It stays on your Mac.** No account, no tracking. The names, sizes and contents of your files are never sent anywhere.
 
 **What it finds**
 
@@ -42,13 +42,13 @@ No. You pay once and get every update of version [1]. If there is a version [2] 
 [Three] of your own.
 
 **What does the free download do?**
-It scans, shows every file, and puts back what you moved. [What costs money: to be decided.]
+It scans, shows every file and folder it found, and puts back what you moved. [What costs money: to be decided.]
 
 **Which Macs?**
 macOS 14 Sonoma or later, on Apple silicon. [Intel: say so only after it was tried on one.]
 
 **Does it need Full Disk Access?**
-No. Without it Roly skips the folders that macOS protects, and says so.
+No. Without it some caches and leftovers are missing from the results, and Roly says so. macOS may also ask before Roly reads a folder such as Downloads.
 
 **Will my Mac be faster?**
 Do not expect that. A cleaner gives you space back. Roly also shows which apps use the most memory and power, and that is more often why a Mac is slow.
@@ -73,18 +73,19 @@ Last changed: [date]
 
 **What stays on your Mac**
 
-Roly keeps its settings, the History of what you moved, the folders you chose to skip, and the last sizes and results it showed. They are in `~/Library/Application Support/Roly` and in its settings file. Delete them, and they are gone. We cannot see them.
+Roly keeps its settings, the History of what you moved, the folders you chose to skip, and the last sizes and results it showed. They are in `~/Library/Application Support/Roly` and in its settings file. The project folders you add in Settings are in `~/.config/mole/purge_paths`, a file that the Mole tool reads too. Delete them, and they are gone. We cannot see them.
 
 **When Roly uses the internet**
 
 | When | Whom it asks | What is sent |
 |---|---|---|
-| Once a day, if you leave automatic updates on, or when you click Check Now | GitHub, for a new version of Roly | A normal web request |
-| When you click Check on the Updates page | Apple's App Store, for apps you got there | The app's ID and your country setting |
+| Once a day if you allow it, or when you click Check Now | GitHub, for a new version of Roly. The update comes from there too | A normal web request |
+| When you click Check on the Updates page | Apple's App Store, for apps you got there | The ID of each of these apps and the region set on your Mac |
 | The same click | The address that each other app uses for its own updates, sometimes GitHub | A normal web request to that address |
-| The same click, or when you update a tool | Homebrew, if you have it | What Homebrew itself sends |
+| The same click, or when you update an app or tool with Homebrew | Homebrew, if you have it, and the sites it downloads from | What Homebrew itself sends. It has usage statistics of its own, which you can turn off there |
 | When you choose Report a Problem in the Help menu | GitHub, in your browser | The page address holds the version of Roly and of macOS, the kind of Mac and the language. Nothing is posted until you send it there |
 | When you start the speed test | Apple's network test, which is part of macOS | Test data |
+| When you click a link, such as What's New or Open App Store | That page, in your browser or the App Store | What your browser or the App Store sends |
 
 Like any website, the other side sees your IP address and which program asks. We get none of this.
 
