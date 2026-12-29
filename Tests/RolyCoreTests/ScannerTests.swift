@@ -54,6 +54,16 @@ struct ScannerTests {
         #expect(items.flatMap(\.requests).map { ($0.path as NSString).lastPathComponent } == ["old.jsonl"])
     }
 
+    @Test(arguments: [
+        (#"{"type":"x","cwd":"/Users/a/b"}"#, "/Users/a/b"),
+        (#"{"cwd": null}\#n{"cwd" : 1, "cwd":  "/a \"b\" \\ é"}"#, #"/a "b" \ é"#),
+        (#"{"cwd":"","cwd":"/second"}"#, "/second"),
+        (#"{"cwd":"/cut of"#, nil), (#"{"cwd":"/cut of\"#, nil), (#"{"cwd":"#, nil), ("", nil), (#"{"dir":"/a"}"#, nil),
+    ])
+    func readsTheFolderOfASession(start: String, folder: String?) {
+        #expect(CleanScanner.workingFolder(in: Data(start.utf8)) == folder)
+    }
+
     @Test func leftoversSeparateCertainFromPossible() async throws {
         let sandbox = try Sandbox()
         for path in ["Caches/com.acme.demo/x", "Containers/com.acme.demo.helper/x", "Application Support/Demo/x",

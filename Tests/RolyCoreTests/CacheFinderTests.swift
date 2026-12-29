@@ -210,6 +210,8 @@ struct CacheFinderTests {
         try FileManager.default.createDirectory(at: modules, withIntermediateDirectories: true)
         try Data(count: 10).write(to: modules.appending(path: "a.pcm"))
         #expect(await find() == [temporaryCaches.appending(path: "clang").path])
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["Compiler cache of Swift and Clang"])
         #expect(await find { ["/usr/bin/clang"] } == [])
     }
 

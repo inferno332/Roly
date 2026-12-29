@@ -2137,6 +2137,16 @@
         }
       }
     },
+    "Compiler cache of Swift and Clang": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm trình biên dịch Swift và Clang"
+          }
+        }
+      }
+    },
     "COOL": {
       "localizations": {
         "vi": {

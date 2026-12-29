@@ -200,12 +200,38 @@ public struct CacheFinder: Sendable {
     // MARK: Checks on the disk
 
     private static func names(in folder: String) -> [String] {
-        ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0 != ".DS_Store" }
+        var names: [String] = []
+        entries(in: folder) { name, _ in
+            names.append(String(cString: name))
+            return true
+        }
+        return names.filter { $0 != ".DS_Store" }
+    }
+
+    /// Reports each name with its kind, until `report` returns false. A browser keeps a hundred thousand files in one
+    /// folder, and `readdir` tells the kind of each without a look at the file itself.
+    private static func entries(in folder: String, _ report: (UnsafePointer<CChar>, _ kind: Int32) -> Bool) {
+        guard let stream = opendir(folder) else { return }
+        defer { closedir(stream) }
+        let nameOffset = MemoryLayout<dirent>.offset(of: \.d_name)!
+        while let entry = readdir(stream) {
+            let name = UnsafeRawPointer(entry).advanced(by: nameOffset).assumingMemoryBound(to: CChar.self)
+            if strcmp(name, ".") == 0 || strcmp(name, "..") == 0 { continue }
+            var kind = Int32(entry.pointee.d_type)
+            // Some disks do not tell.
+            if kind == DT_UNKNOWN, let info = info(folder + "/" + String(cString: name)) { kind = Int32(info.st_mode & S_IFMT) >> 12 }
+            if !report(name, kind) { return }
+        }
     }
 
     private func folders(in root: String) -> [String] {
         guard isRealFolder(root) else { return [] }
-        return Self.names(in: root).filter { isRealFolder(root + "/" + $0) }
+        var folders: [String] = []
+        Self.entries(in: root) { name, kind in
+            if kind == DT_DIR { folders.append(String(cString: name)) }
+            return true
+        }
+        return folders.filter { isRealFolder(root + "/" + $0) }
     }
 
     private func contents(of folder: String) -> [String] {
@@ -230,12 +256,23 @@ public struct CacheFinder: Sendable {
     }
 
     /// Two levels are enough: a socket belongs to a running program, and both sit near the top.
-    private func holdsLiveData(_ path: String, depth: Int = 1) -> Bool {
+    private func holdsLiveData(_ path: String) -> Bool {
         guard (path as NSString).lastPathComponent != CacheRules.compiledModels, let info = Self.info(path) else { return true }
         switch info.st_mode & S_IFMT {
-        case S_IFSOCK, S_IFIFO, S_IFLNK: return depth == 1 || info.st_mode & S_IFMT != S_IFLNK
-        case S_IFDIR: return depth >= 0 && Self.names(in: path).contains { holdsLiveData(path + "/" + $0, depth: depth - 1) }
+        case S_IFSOCK, S_IFIFO, S_IFLNK: return true
+        case S_IFDIR: return Self.holdsLiveEntry(path, levels: 2)
         default: return false
         }
+    }
+
+    private static func holdsLiveEntry(_ folder: String, levels: Int) -> Bool {
+        guard levels > 0 else { return false }
+        var isLive = false
+        entries(in: folder) { name, kind in
+            isLive = kind == DT_SOCK || kind == DT_FIFO || strcmp(name, CacheRules.compiledModels) == 0
+                || kind == DT_DIR && holdsLiveEntry(folder + "/" + String(cString: name), levels: levels - 1)
+            return !isLive
+        }
+        return isLive
     }
 }
