@@ -108,6 +108,18 @@ struct AISessionTests {
         #expect(rows[2].skipPaths(home: sandbox.home.path) == rows[2].requests.map(\.path))
     }
 
+    /// The files of its helpers are part of a chat, and they stop changing long before the chat does.
+    @Test func leavesTheOldPartsOfAChatInUse() async throws {
+        try session(".claude/projects/p/a.jsonl", in: "/w", daysOld: 1)
+        try session(".claude/projects/p/a/subagents/one.jsonl", in: "/w", daysOld: 100)
+        try session(".cursor/projects/p/agent-transcripts/a/a.jsonl", in: nil, daysOld: 1)
+        try session(".cursor/projects/p/agent-transcripts/a/subagents/one.jsonl", in: nil, daysOld: 100)
+        #expect(await rows().flatMap(\.requests).map(\.path) == [])
+        // Another chat of the same project is still listed.
+        try session(".claude/projects/p/b/subagents/two.jsonl", in: "/w", daysOld: 100)
+        #expect(await rows().flatMap(\.requests).map { ($0.path as NSString).lastPathComponent } == ["two.jsonl"])
+    }
+
     @Test func aSessionUsedSinceTheScanStays() async throws {
         try session(".claude/projects/p/a.jsonl", in: "/w", daysOld: 100)
         try session(".claude/projects/p/b.jsonl", in: "/w", daysOld: 100)
