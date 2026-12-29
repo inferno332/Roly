@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
 import SwiftUI
+import RolyCore
 
 struct AppCommands: Commands {
     let tools: ToolsModel
@@ -20,6 +21,7 @@ struct AppCommands: Commands {
         }
         CommandGroup(replacing: .help) {
             Button("System Report") { openWindow(id: SystemReportView.windowID) }
+            Link("Report a Problem…", destination: Self.problemPage)
             if let page = URL(string: "https://github.com/inferno332/Roly") { Link("Roly on GitHub", destination: page) }
         }
         CommandGroup(after: .textEditing) {
@@ -53,6 +55,11 @@ struct AppCommands: Commands {
             Toggle("Hide Desktop Icons", isOn: Binding(get: { tools.hidesDesktop }, set: { _ in DesktopIcons.toggle(tools) }))
         }
     }
+
+    private static let problemPage: URL = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return ProblemReport.page(version: info["CFBundleShortVersionString"] as? String ?? "?", build: info["CFBundleVersion"] as? String ?? "?")
+    }()
 
     /// With the window closed, a page item opens it on that page.
     private func show(_ item: Page) {
