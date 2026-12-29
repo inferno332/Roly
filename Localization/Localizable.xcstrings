@@ -11587,6 +11587,286 @@
           }
         }
       }
+    },
+    "Trash": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thùng rác"
+          }
+        }
+      }
+    },
+    "macOS updates cache": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật macOS đã tải"
+          }
+        }
+      }
+    },
+    "Messages attachments": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đính kèm trong Tin nhắn"
+          }
+        }
+      }
+    },
+    "Claude virtual machine": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy ảo của Claude"
+          }
+        }
+      }
+    },
+    "%@ virtual machines": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy ảo %@"
+          }
+        }
+      }
+    },
+    "%@ render files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp render của %@"
+          }
+        }
+      }
+    },
+    "%@ media cache": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm media của %@"
+          }
+        }
+      }
+    },
+    "%@ local repository": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho cục bộ %@"
+          }
+        }
+      }
+    },
+    "%@ system images": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh hệ thống %@"
+          }
+        }
+      }
+    },
+    "%@ data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu %@"
+          }
+        }
+      }
+    },
+    "%@ cache": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm %@"
+          }
+        }
+      }
+    },
+    "%@ files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp %@"
+          }
+        }
+      }
+    },
+    "%@ models": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô hình %@"
+          }
+        }
+      }
+    },
+    "%@ extensions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiện ích của %@"
+          }
+        }
+      }
+    },
+    "%@ downloads": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải về của %@"
+          }
+        }
+      }
+    },
+    "%@ sounds": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âm thanh của %@"
+          }
+        }
+      }
+    },
+    "%@ packages": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói %@"
+          }
+        }
+      }
+    },
+    "%@ versions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các phiên bản %@"
+          }
+        }
+      }
+    },
+    "%@ games": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chơi %@"
+          }
+        }
+      }
+    },
+    "%@ backups": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu %@"
+          }
+        }
+      }
+    },
+    "%@ archives": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản lưu trữ %@"
+          }
+        }
+      }
+    },
+    "Delete them in iMovie, under Settings > Render Files. iMovie makes them again when needed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trong iMovie, ở Settings > Render Files. iMovie tự dựng lại khi cần."
+          }
+        }
+      }
+    },
+    "Select the library in Final Cut Pro, then choose File > Delete Generated Library Files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn thư viện trong Final Cut Pro, rồi chọn File > Delete Generated Library Files."
+          }
+        }
+      }
+    },
+    "Delete it in DaVinci Resolve, under Playback > Delete Render Cache.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa trong DaVinci Resolve, ở Playback > Delete Render Cache."
+          }
+        }
+      }
+    },
+    "Clear the cache in the settings of the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bộ nhớ đệm trong phần cài đặt của ứng dụng."
+          }
+        }
+      }
+    },
+    "%@ browsers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình duyệt của %@"
+          }
+        }
+      }
+    },
+    "%@ emulators": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy giả lập %@"
+          }
+        }
+      }
+    },
+    "%@ toolchains": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ công cụ %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

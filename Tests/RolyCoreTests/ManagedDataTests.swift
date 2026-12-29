@@ -51,6 +51,25 @@ struct ManagedDataTests {
         #expect(await search(canReadProtected: false).map(\.name) == ["Logic sounds", "Spotify data"])
     }
 
+    @Test func countsOnlyTheRenderedPartsOfAVideoLibrary() async throws {
+        try sandbox.file("Movies/My Library.imovielibrary/Trip/Render Files/a", bytes: 150_000)
+        try sandbox.file("Movies/My Library.imovielibrary/Party/Render Files/High Quality Media/a", bytes: 150_000)
+        try sandbox.file("Movies/My Library.imovielibrary/Trip/Original Media/clip.mov", bytes: 900_000)
+        try sandbox.file("Movies/Work.fcpbundle/Event/Render Files/a", bytes: 200_000)
+        try sandbox.file("Movies/Small.fcpbundle/Event/Original Media/clip.mov", bytes: 900_000)
+        try sandbox.file("Movies/Render Files/a", bytes: 900_000)
+        let found = await search()
+        #expect(found.map(\.name) == ["iMovie render files", "Final Cut render files"])
+        #expect(found.first?.path == sandbox.home.path + "/Movies/My Library.imovielibrary")
+        #expect(try #require(found.first).size < 400_000)
+    }
+
+    @Test func keepsTheNameInEnglish() {
+        for name in ["Trash", "Steam games", "UTM virtual machines", "macOS updates cache", "Adobe media cache", "Go modules", "iMovie render files"] {
+            #expect(ManagedItem(name: name, size: 0, path: "/a").title == name)
+        }
+    }
+
     @Test func tellsWhatTheTrashHolds() async throws {
         try sandbox.file(".Trash/Old movie.mov", bytes: 300_000)
         #expect(await search().map(\.name) == ["Trash"])

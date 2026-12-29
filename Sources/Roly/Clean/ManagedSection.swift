@@ -35,7 +35,7 @@ private struct ManagedRow: View {
 
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name)
+                Text(item.title)
                     .foregroundStyle(ink)
                     .lineLimit(1)
                 Text((item.path as NSString).abbreviatingWithTildeInPath)
@@ -103,6 +103,14 @@ private extension ManagedItem {
             String(localized: "Clear the cache in Spotify, under Settings > Storage.")
         } else if has("Adobe") {
             String(localized: "Delete it in Premiere Pro, under Settings > Media Cache.")
+        } else if has("iMovie") {
+            String(localized: "Delete them in iMovie, under Settings > Render Files. iMovie makes them again when needed.")
+        } else if has("Final Cut") {
+            String(localized: "Select the library in Final Cut Pro, then choose File > Delete Generated Library Files.")
+        } else if has("DaVinci") {
+            String(localized: "Delete it in DaVinci Resolve, under Playback > Delete Render Cache.")
+        } else if has("CapCut") {
+            String(localized: "Clear the cache in the settings of the app.")
         } else if has("GarageBand", "Logic", "Apple Loops") {
             String(localized: "Review them in System Settings, under General > Storage > Music Creation.")
         } else if has("downloads") {
