@@ -28,6 +28,13 @@ struct SmallRowButton: View {
         }
         .buttonStyle(.borderless)
         .help(Text(title))
-        .accessibilityLabel(row + Text(verbatim: ", ") + Text(title))
+        .accessibilityLabel(row, action: title)
+    }
+}
+
+extension View {
+    /// Names a button of a row together with its row, since VoiceOver can reach it on its own.
+    func accessibilityLabel(_ row: Text, action: LocalizedStringKey) -> some View {
+        accessibilityLabel(row + Text(verbatim: ", ") + Text(action))
     }
 }

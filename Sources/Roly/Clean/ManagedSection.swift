@@ -55,6 +55,7 @@ private struct ManagedRow: View {
                 .labelStyle(.iconOnly)
                 .ledgerGhostButton(compact: true)
                 .help("Show in Finder")
+                .accessibilityLabel(Text(verbatim: item.title), action: "Show in Finder")
         }
         .help(item.path)
         .contextMenu { Button("Show in Finder", action: showInFinder) }

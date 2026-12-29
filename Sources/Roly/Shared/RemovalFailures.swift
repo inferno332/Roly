@@ -57,11 +57,13 @@ private struct FailureRow: View {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: failure.path)])
                     }
                     .help("Show in Finder")
+                    .accessibilityLabel(Text(verbatim: (failure.path as NSString).lastPathComponent), action: "Show in Finder")
                 }
                 Button("Copy Path", systemImage: "doc.on.doc") {
                     Clipboard.copy(failure.path)
                 }
                 .help("Copy Path")
+                .accessibilityLabel(Text(verbatim: (failure.path as NSString).lastPathComponent), action: "Copy Path")
             }
             .labelStyle(.iconOnly).ledgerGhostButton(compact: true)
         }

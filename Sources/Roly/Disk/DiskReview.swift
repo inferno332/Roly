@@ -29,6 +29,7 @@ struct DiskReview: View {
                         .labelStyle(.iconOnly)
                         .ledgerGhostButton(compact: true)
                         .help("Take this item out of the selection")
+                        .accessibilityLabel(Text(verbatim: entry.name), action: "Remove")
                 }
                 .listRowBackground(Color.clear)
             }

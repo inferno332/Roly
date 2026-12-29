@@ -69,6 +69,7 @@ struct AppUsageRow: View, Equatable {
                     .frame(width: Self.infoWidth, height: 22)
                     .opacity(isHovered || showsReason ? 1.0 : 0.45)
                     .help("Why Is This Running?")
+                    .accessibilityLabel(Text(verbatim: group.name), action: "Why Is This Running?")
                     .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup).paperPopover() }
             }
             Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 22).contentShape(.rect) }
@@ -102,7 +103,7 @@ struct AppUsageRow: View, Equatable {
                     .rotationEffect(.degrees(isExpanded.wrappedValue ? 90 : 0)).frame(width: 14).contentShape(.rect)
             }
             .buttonStyle(.plain).foregroundStyle(.secondary)
-            .accessibilityLabel(isExpanded.wrappedValue ? "Hide processes" : "Show processes")
+            .accessibilityLabel(Text(verbatim: group.name), action: isExpanded.wrappedValue ? "Hide processes" : "Show processes")
         } else {
             Color.clear.frame(width: 14, height: 1)
         }

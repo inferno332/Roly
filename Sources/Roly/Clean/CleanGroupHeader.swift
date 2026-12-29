@@ -36,6 +36,10 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
                     Text(title)
                         .font(.headline)
                         .foregroundStyle(ink)
+                        // VoiceOver can jump between groups by heading, and open one with a press.
+                        .accessibilityAddTraits([.isHeader, .isButton])
+                        .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
+                        .accessibilityAction { toggle() }
                     accessory
                 }
                 Text(note)

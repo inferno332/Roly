@@ -45,6 +45,7 @@ struct HistoryRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
 
                 if isRestoring { ProgressView().controlSize(.small) }
                 if isEmptied {
@@ -58,6 +59,7 @@ struct HistoryRow: View {
                 } else {
                     Button("Restore", systemImage: "arrow.uturn.backward") { restore(nil) }
                         .ledgerButton()
+                        .accessibilityLabel(Text(verbatim: batch.title), action: "Restore")
                 }
             }
             .padding(.horizontal, 24)
@@ -86,10 +88,12 @@ struct HistoryRow: View {
                             }
                             .disabled(!item.isInTrash)
                             .help("Show in Trash")
+                            .accessibilityLabel(Text(verbatim: item.original.lastPathComponent), action: "Show in Trash")
                             Button("Copy Path", systemImage: "doc.on.doc") {
                                 Clipboard.copy(item.original.path)
                             }
                             .help("Copy Path")
+                            .accessibilityLabel(Text(verbatim: item.original.lastPathComponent), action: "Copy Path")
                         }
                         .labelStyle(.iconOnly)
                         .ledgerGhostButton(compact: true)

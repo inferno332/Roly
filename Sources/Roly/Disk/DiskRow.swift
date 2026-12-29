@@ -48,7 +48,8 @@ struct DiskRow: View {
             .labelStyle(.iconOnly)
             .ledgerGhostButton(compact: true)
             .help("Open this folder")
-            .opacity(entry.isDir ? 1 : 0).disabled(!entry.isDir)
+            .accessibilityLabel(Text(verbatim: entry.name), action: "Open")
+            .opacity(entry.isDir ? 1 : 0).disabled(!entry.isDir).accessibilityHidden(!entry.isDir)
         }
         .padding(.vertical, 4)
     }
