@@ -5,7 +5,7 @@
 <h1 align="center">Roly</h1>
 
 <p align="center">
-  A native macOS app that cleans up and monitors your Mac, built with SwiftUI. If you have the Mole CLI, Roly can use it to look for more.
+  A native macOS app that cleans up and monitors your Mac. It shows every file before it moves one, and can put everything back.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clean-up-dark.jpg">
-        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page during a scan, with the sizes found so far on Roly's cutting mat">
+        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page after a scan: a list of caches with the recommended ones ticked, and what an open app uses locked">
       </picture>
     </td>
     <td>
@@ -45,7 +45,7 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/disk-usage-dark.jpg">
-        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page with quick-scan locations beside the 7-layer sculpted torn-paper cenote well">
+        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page: a list of folders beside a map with a torn-paper piece for each">
       </picture>
     </td>
     <td>
