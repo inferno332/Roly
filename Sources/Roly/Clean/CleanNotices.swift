@@ -9,7 +9,7 @@ struct MissingMoleNotice: View {
 
     private var message: String {
         forDisk ? String(localized: "Disk Usage needs the Mole command-line tool, which is not installed. Run this in Terminal, then scan again: \(command)")
-            : String(localized: "The Mole command-line tool is not installed, so caches and project build folders are left out. Everything else is still searched. To add them, run this in Terminal and scan again: \(command)")
+            : String(localized: "The Mole command-line tool is not installed, so project build folders and some caches are left out. Everything else is still searched. To add them, run this in Terminal and scan again: \(command)")
     }
 
     var body: some View {

@@ -2,11 +2,13 @@
 import Foundation
 
 /// How far a Clean Up scan has come. The searches run at the same time; each
-/// counts as one part, and Mole's cache search counts one part per section,
+/// counts as one part, and Mole's search for more caches counts one part per section,
 /// because it takes most of the time and reports each section as it starts.
 public struct ScanProgress: Sendable, Equatable {
     public enum Step: Sendable, CaseIterable {
-        case duplicates, largeFiles, installers, sessions, orphans, caches, builds
+        case duplicates, largeFiles, installers, sessions, orphans
+        /// Roly's own search for caches, and the one of Mole that adds to it.
+        case caches, builds, moreCaches
     }
 
     public let steps: [Step]
@@ -17,11 +19,11 @@ public struct ScanProgress: Sendable, Equatable {
 
     public init(steps: [Step]) { self.steps = steps }
 
-    /// The steps of a full scan. Without Mole there is no cache or build folder search.
+    /// The steps of a full scan. Without Mole there is no search for build folders and for more caches.
     public static func scan(withMole: Bool, withSessions: Bool) -> ScanProgress {
         ScanProgress(steps: Step.allCases.filter { step in
             switch step {
-            case .caches, .builds: withMole
+            case .builds, .moreCaches: withMole
             case .sessions: withSessions
             default: true
             }
@@ -31,25 +33,27 @@ public struct ScanProgress: Sendable, Equatable {
     public mutating func finish(_ step: Step) {
         guard steps.contains(step) else { return }
         finished.insert(step)
-        if step == .caches { cacheSection = nil }
+        if step == .moreCaches { cacheSection = nil }
     }
 
     /// Mole started `name`. A section never moves the count back, so a late report changes nothing.
     public mutating func startCacheSection(_ name: String) {
-        guard steps.contains(.caches), !finished.contains(.caches),
+        guard steps.contains(.moreCaches), !finished.contains(.moreCaches),
               let index = Self.sections.firstIndex(of: name), index >= cacheSectionsDone else { return }
         cacheSectionsDone = index
         cacheSection = name
     }
 
     public var isFinished: Bool { finished.count == steps.count }
+    /// Only Mole's long search still runs. It adds to the list and changes nothing that is on it.
+    public var isReadyToMove: Bool { finished.isSuperset(of: steps.filter { $0 != .moreCaches }) }
 
     /// From 0 to 1.
     public var fraction: Double {
         let total = steps.reduce(0) { $0 + weight($1) }
         guard total > 0 else { return 1 }
         let done = steps.reduce(0) { sum, step in
-            sum + (finished.contains(step) ? weight(step) : step == .caches ? cacheSectionsDone : 0)
+            sum + (finished.contains(step) ? weight(step) : step == .moreCaches ? cacheSectionsDone : 0)
         }
         return min(Double(done) / Double(total), 1)
     }
@@ -62,16 +66,17 @@ public struct ScanProgress: Sendable, Equatable {
         case .installers: return String(localized: "Looking for installer files. If macOS asks, allow access to Downloads and Desktop…")
         case .sessions: return String(localized: "Looking for AI sessions…")
         case .orphans: return String(localized: "Looking for data from removed apps…")
-        case .caches:
-            guard let cacheSection else { return String(localized: "Looking for caches. This can take about a minute…") }
-            return String(localized: "Looking for caches: \(Self.title(cacheSection))…")
+        case .caches: return String(localized: "Looking for caches…")
         case .builds: return String(localized: "Looking for project build folders…")
+        case .moreCaches:
+            guard let cacheSection else { return String(localized: "Looking for more caches…") }
+            return String(localized: "Looking for more caches: \(Self.title(cacheSection))…")
         }
     }
 
     private static let sections = MolePreview.cleanSections
 
-    private func weight(_ step: Step) -> Int { step == .caches ? Self.sections.count : 1 }
+    private func weight(_ step: Step) -> Int { step == .moreCaches ? Self.sections.count : 1 }
 
     /// Mole names its sections in English only.
     private static func title(_ section: String) -> String {

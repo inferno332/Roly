@@ -19,12 +19,23 @@ public struct OpenApp: Equatable, Sendable {
 public struct OpenApps: Sendable {
     private let byID: [String: OpenApp]
     private let byName: [String: OpenApp]
+    /// Below a Library folder, for apps that name their folder after something else.
+    private let byFolder: [String: OpenApp]
 
-    public init(_ apps: [OpenApp] = []) {
+    /// `folders` holds the bundle ID of an open app for each folder it is known to use, such as `ZaloData`.
+    public init(_ apps: [OpenApp] = [], folders: [String: String] = [:]) {
         // A bundle ID without a dot could be any folder name.
         byID = Dictionary(apps.filter { $0.bundleID.contains(".") }.map { ($0.bundleID, $0) }) { first, _ in first }
         byName = Dictionary(apps.map { ($0.name.lowercased(), $0) }) { first, _ in first }
+        let ids = byID
+        byFolder = Self.appFolders.merging(folders) { _, found in found }.compactMapValues { ids[$0] }
     }
+
+    private static let appFolders = [
+        "Google/Chrome": "com.google.Chrome", "Google/Chrome Beta": "com.google.Chrome.beta",
+        "Google/Chrome Canary": "com.google.Chrome.canary", "BraveSoftware/Brave-Browser": "com.brave.Browser",
+        "Codex": "com.openai.codex", "ZaloData": "com.vng.zalo", "obs-studio": "com.obsproject.obs-studio",
+    ]
 
     /// Folders where many apps keep their data under their own name, such as `Caches/Microsoft Edge`.
     private static let namedFolders: Set<String> = ["Caches", "Application Support", "Logs", "HTTPStorages", "WebKit"]
@@ -54,10 +65,19 @@ public struct OpenApps: Sendable {
         // Settings and saved windows carry the ID with an extension.
         if purpose == .leftover, let name = parts.last as NSString?, ["plist", "savedState"].contains(name.pathExtension),
            let app = byID[name.deletingPathExtension] { return app }
-        // By name only right below `~/Library/<folder>`, where the name is the app's own.
-        return zip(parts, parts.dropFirst()).lazy.compactMap { folder, name in
-            Self.namedFolders.contains(folder) ? byName[name.lowercased()] : nil
+        // Only right below `~/Library/<folder>`, where the name is the app's own.
+        return parts.indices.dropLast().lazy.compactMap { index in
+            let name = parts[index + 1]
+            if parts[index] == "Group Containers" { return owner(ofGroup: name) }
+            guard Self.namedFolders.contains(parts[index]) else { return nil }
+            return byName[name.lowercased()] ?? byFolder[name] ?? byFolder[parts[(index + 1)...].prefix(2).joined(separator: "/")]
         }.first
+    }
+
+    /// A shared container carries the ID with more around it, such as `group.net.whatsapp.WhatsApp.shared`.
+    private func owner(ofGroup name: String) -> OpenApp? {
+        // The longest, as one ID can be the start of another.
+        byID.filter { ".\(name).".contains(".\($0.key).") }.max { $0.key.count < $1.key.count }?.value
     }
 
     private func owner(of parts: [String], in folders: [String: String]) -> OpenApp? {

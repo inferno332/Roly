@@ -15,7 +15,7 @@ public struct CacheFinder: Sendable {
             home: URL.homeDirectory.path,
             temporaryCaches: URL.temporaryDirectory.deletingLastPathComponent().appending(path: "C"),
             canReadContainers: FullDiskAccess().status() == .granted,
-            runningPrograms: { try await ProcessList.current().map(\.path) })
+            runningPrograms: { try await ProcessList.current().flatMap(\.programs) })
     }
 
     init(
@@ -29,7 +29,7 @@ public struct CacheFinder: Sendable {
     public struct Result: Sendable {
         /// The largest first. Empty folders are left out.
         public var entries: [PreviewEntry] = []
-        /// Caches that a running program needs, or may need.
+        /// Caches that a running program needs. Empty when it cannot be told what runs.
         public var inUse: [String] = []
     }
 
@@ -40,7 +40,11 @@ public struct CacheFinder: Sendable {
         for found in candidates() where sections[found.path] == nil {
             guard !Task.isCancelled else { return Result() }
             guard !whitelist.covers(found.path), !holdsLiveData(found.path) else { continue }
-            if isIdle(found, programs) { sections[found.path] = found.section } else { result.inUse.append(found.path) }
+            if isIdle(found, programs) {
+                sections[found.path] = found.section
+            } else if programs != nil {
+                result.inUse.append(found.path)
+            }
         }
         await FileSize.measure(sections.keys.map { URL(filePath: $0) }) { url, size in
             guard size > 0, let section = sections[url.path] else { return }

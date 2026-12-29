@@ -63,7 +63,7 @@ public struct MoleCLI: Sendable {
             // Roly never lists what is in the Trash, and Mole takes about 40 ms to measure each item there.
             // Mole 1.78 no longer reads this.
             "MOLE_SKIP_TRASH_CLEANUP": "1",
-            // When Mole finds `bun`, it does not measure each package. `CleanScanner.bunCache` lists that cache.
+            // When Mole finds `bun`, it does not measure each package. `CacheFinder` lists that cache.
             "PATH": CommandRunner.path + ":" + bunPrograms.path,
         ]
         let output = try await CommandRunner.run(

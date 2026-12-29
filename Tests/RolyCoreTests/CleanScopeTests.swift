@@ -21,6 +21,8 @@ struct CleanScopeTests {
         progress.finish(.builds)
         #expect(!progress.isDone(with: .builds))
         progress.finish(.caches)
+        #expect(!progress.isDone(with: .builds) && !progress.isDone(with: .caches))
+        progress.finish(.moreCaches)
         #expect(progress.isDone(with: .builds) && progress.isDone(with: .caches))
         for step in ScanProgress.Step.allCases { progress.finish(step) }
         #expect(progress.currentScope == nil)
@@ -28,8 +30,8 @@ struct CleanScopeTests {
 
     @Test func aSearchThatIsNotPartOfTheScanDoesNotHoldItUp() {
         var progress = ScanProgress.scan(withMole: false, withSessions: false)
-        #expect(!progress.covers(.caches) && !progress.covers(.builds))
-        #expect(progress.covers(.files) && progress.covers(.installers))
+        #expect(CleanScope.allCases.allSatisfy { progress.covers($0) })
+        #expect(!ScanProgress(steps: [.sessions]).covers(.caches))
         progress.finish(.installers)
         #expect(progress.isDone(with: .installers))
         #expect(!ScanProgress(steps: [.sessions]).isFullScan)

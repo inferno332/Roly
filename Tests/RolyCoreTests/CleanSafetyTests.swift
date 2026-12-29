@@ -153,6 +153,47 @@ struct OpenAppsTests {
     }
 }
 
+/// Folders that are not named after their app.
+struct OpenAppFolderTests {
+    private func owner(_ path: String, of app: OpenApp, folders: [String: String] = [:]) -> String? {
+        OpenApps([app], folders: folders).owner(of: RemovalRequest(path: "/u/Library/" + path, size: 1, purpose: .cache))?.bundleID
+    }
+
+    @Test(arguments: [
+        ("Application Support/ZaloData/Cache", "com.vng.zalo", true), ("Application Support/Codex/Cache", "com.openai.codex", true),
+        ("Caches/Codex/Default/Cache", "com.openai.codex", true), ("Caches/Google/Chrome/Default/Cache", "com.google.Chrome", true),
+        ("Caches/Google/Chrome Beta/Default/Cache", "com.google.Chrome", false), ("Caches/Google/Drive/Cache", "com.google.Chrome", false),
+        ("Group Containers/group.net.whatsapp.WhatsApp.shared/Library/Caches/a", "net.whatsapp.WhatsApp", true),
+        ("Group Containers/group.net.whatsapp.WhatsAppBusiness/Library/Caches/a", "net.whatsapp.WhatsApp", false),
+    ])
+    func knowsTheOwner(path: String, id: String, isOwned: Bool) {
+        #expect((owner(path, of: .init(bundleID: id, name: "Other", canQuit: true)) == id) == isOwned)
+    }
+
+    @Test func theLongestIDOwnsASharedContainer() {
+        let apps = OpenApps(["com.acme.app", "com.acme.app.mini", "com.acme"].map { .init(bundleID: $0, name: $0, canQuit: true) })
+        let request = RemovalRequest(path: "/u/Library/Group Containers/group.com.acme.app.mini/Library/Caches/a", size: 1, purpose: .cache)
+        #expect(apps.owner(of: request)?.bundleID == "com.acme.app.mini")
+    }
+
+    @Test func aLockNamesTheOwnerOfAnyFolder() throws {
+        let sandbox = try Sandbox(), files = FileManager.default
+        try sandbox.file("odd-name/Cookies")
+        for (folder, target) in [("odd-name", "Some-Mac.local-4711"), ("Google/Chrome", "mac-12"), ("broken", "mac")] {
+            let link = sandbox.home.appending(path: folder + "/SingletonLock")
+            try files.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try files.createSymbolicLink(atPath: link.path, withDestinationPath: target)
+        }
+        #expect(ProfileLocks.holders(in: sandbox.home).mapValues(\.process) == ["odd-name": 4711, "Google/Chrome": 12])
+        let lock = try #require(ProfileLocks.holders(in: sandbox.home)["odd-name"])
+        #expect(lock.isHeld(byLaunchOf: .now.addingTimeInterval(-60)) && lock.isHeld(byLaunchOf: nil))
+        #expect(!lock.isHeld(byLaunchOf: .now.addingTimeInterval(60)), "left by a crash, and the number was given out again")
+        let app = OpenApp(bundleID: "com.acme.app", name: "Acme", canQuit: true)
+        #expect(owner("Application Support/odd-name/Cache", of: app) == nil)
+        #expect(owner("Application Support/odd-name/Cache", of: app, folders: ["odd-name": "com.acme.app"]) == "com.acme.app")
+    }
+}
+
 struct SkipPathTests {
     private func row(_ location: String, _ paths: [String]) -> CleanItem {
         CleanItem(category: .appCache, title: "x", location: location, requests: paths.map { .init(path: $0, size: 1, purpose: .cache) })

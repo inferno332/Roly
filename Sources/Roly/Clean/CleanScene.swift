@@ -12,7 +12,6 @@ struct CleanScene: View {
     let reveal: (CleanScope) -> Bool
 
     var body: some View {
-        let isWaiting = model.isScanning || model.isMoving
         CottonPackingStage(
             box: box,
             boxLabel: label,
@@ -20,9 +19,9 @@ struct CleanScene: View {
             searching: model.isScanning ? model.progress.currentScope?.spot : nil,
             isPacking: model.isMoving,
             highlighted: highlightedSpot,
-            onToggle: isWaiting ? nil : { spot in
+            onToggle: model.canMove ? { spot in
                 if let scope = CleanScope(spot) { toggle(scope) }
-            },
+            } : nil,
             boxHelp: movedSize == nil ? String(localized: "Scan Mac") : String(localized: "Open History"),
             onBox: boxAction
         )

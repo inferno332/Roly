@@ -21,9 +21,9 @@ public enum CleanScope: String, CaseIterable, Identifiable, Sendable {
 
     fileprivate var steps: Set<ScanProgress.Step> {
         switch self {
-        case .caches: [.caches]
-        // Mole reports developer caches with the other caches.
-        case .builds: [.caches, .builds]
+        case .caches: [.caches, .moreCaches]
+        // Developer caches are found with the other caches.
+        case .builds: [.caches, .builds, .moreCaches]
         case .leftovers: [.orphans]
         case .files: [.duplicates, .largeFiles]
         case .installers: [.installers, .sessions]
@@ -35,7 +35,7 @@ extension ScanProgress {
     /// True for a scan of the whole Mac, false when only one group is searched again.
     public var isFullScan: Bool { steps.count > 1 }
 
-    /// False when this scan leaves `scope` out, as caches are without Mole.
+    /// False when this scan leaves `scope` out, as AI sessions are when they are turned off.
     public func covers(_ scope: CleanScope) -> Bool { !scope.steps.isDisjoint(with: steps) }
 
     /// Whether every search that can add to `scope` has ended. A search that is not part of this scan adds nothing.
@@ -49,7 +49,7 @@ extension ScanProgress {
         case .duplicates, .largeFiles: .files
         case .installers, .sessions: .installers
         case .orphans: .leftovers
-        case .caches: .caches
+        case .caches, .moreCaches: .caches
         case .builds: .builds
         case nil: nil
         }

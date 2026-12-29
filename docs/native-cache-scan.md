@@ -1,6 +1,6 @@
 # Plan: find caches in Roly itself
 
-Updated 2026-12-29. Steps 1 and 2 are done. The app does not use the new search yet.
+Updated 2026-12-29. Steps 1 to 3 are done. Clean Up shows Roly's caches first, and Mole adds to them.
 
 Run `scripts/compare-caches.sh` to compare both searches on a Mac. It only reads.
 
@@ -75,9 +75,19 @@ Each step is one pull request, and the app keeps working after each.
 
 1. **Rules and tests (done).** `CacheRules.swift` and `CacheFinder.swift` in `RolyCore`, not used by the app yet. Tests build a throwaway home folder with one example per rule and one per "Left out" entry.
 2. **Comparison (done).** A script runs Roly's search and Mole's on the same Mac and prints what only one of them found. It moves nothing.
-3. **Use it in Clean Up.** Roly's rows come first. Mole still runs and adds what is missing. Selected items can be moved once Roly's own search and the build folders are done, without waiting for Mole's caches. Before this, check that `OpenApps` knows the owner of each profile folder: it matches the folder name with the app's name, and `ZaloData` belongs to Zalo.
+3. **Use it in Clean Up (done).** Roly's rows come first. Mole still runs and adds what is missing. Selected items can be moved once Roly's own search and the build folders are done, without waiting for Mole's caches. A row that is ticked does not grow when Mole finds more in its folder; the rest shows up in the next scan. `OpenApps` finds the owner of a folder by the app's name, by a short table (`ZaloData` belongs to Zalo), and by the `SingletonLock` that Chromium and Electron apps leave in their folder.
 4. **Mole on request.** The scan ends after Roly's search and the build folders. A "Search Deeper with Mole" button runs the long search.
 5. **Build folders (separate decision).** `mo purge` still takes 15 to 17 seconds. Its checks for edited `node_modules` and running projects are worth keeping, so replacing it needs a plan of its own.
+
+### Step 3 in Clean Up
+
+One Mac, Mole 1.78.0, release builds with a warm file cache, five scans each, taking turns:
+
+| | Before | After |
+|---|---|---|
+| Most caches listed | 42 to 43 s | 7.1 to 7.5 s |
+| Items can be moved | 42 to 43 s | 14.7 to 15.4 s |
+| Scan ends | 42 to 43 s | 42 to 44 s |
 
 ### First comparison
 
@@ -111,7 +121,7 @@ Before step 4:
 | Items can be moved | 47 s | about 17 s | about 17 s |
 | Scan ends | 47 s | 47 s | about 17 s |
 
-The remaining 17 seconds are the build folders. These are estimates from the prototype.
+The remaining 17 seconds are the build folders. These are estimates from the prototype; "Step 3 in Clean Up" has the measured times.
 
 ## Risks
 

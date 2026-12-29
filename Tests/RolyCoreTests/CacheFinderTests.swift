@@ -115,7 +115,27 @@ struct CacheFinderTests {
         #expect(await find { ["/opt/bun/bin/bun"] } == [".cache/uv"])
         #expect(await find { [server] } == [".bun/install/cache"], "a program runs from inside the cache")
         #expect(await find { throw CancellationError() } == [], "it cannot be told what runs")
+        #expect(await finder { throw CancellationError() }.search().inUse == [], "Mole's own checks decide then")
         #expect(await finder { [server] }.search().inUse == [sandbox.home.path + "/.cache/uv"])
+    }
+
+    @Test(arguments: [
+        (["node", "/opt/homebrew/bin/yarn", "install"], "yarn"), (["node", "--no-warnings", "/u/app/.yarn/releases/yarn-4.5.0.cjs"], "yarn"),
+        (["node", "/u/corepack/pnpm.js", "add"], "pnpm"), (["python3", "-m", "pip", "install"], "pip"),
+        (["/usr/bin/python3", "/usr/local/bin/pip3.12"], "pip"), (["ruby", "/opt/homebrew/bin/pod", "install"], "pod"), (["node"], nil),
+    ])
+    func theScriptOfAnInterpreterCounts(arguments: [String], name: String?) {
+        #expect(RunningProcess.script(in: arguments).last == name)
+    }
+
+    @Test func aRunningScriptIsNoticed() async throws {
+        let script = try sandbox.file("bin/yarn"), process = Process()
+        try Data("sleep 30\n".utf8).write(to: script)
+        (process.executableURL, process.arguments) = (URL(filePath: "/bin/bash"), [script.path, "install"])
+        try process.run()
+        defer { process.terminate() }
+        let programs = try await ProcessList.current().filter { $0.pid == process.processIdentifier }.flatMap(\.programs)
+        #expect(programs.contains(script.path) && programs.contains("yarn"))
     }
 
     @Test func clangsModulesAreInTheTemporaryFolder() async throws {
