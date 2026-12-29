@@ -199,13 +199,16 @@ public struct DetailSampler {
         let input = isPluggedIn ? inputPower.add(sensors?.inputWatts) ?? milliwatts("SystemPowerIn") : inputPower.add(nil)
         let flow = batteryPower.add(BatteryPower.signed(sensors?.batteryWatts, reported: reported, isPluggedIn: isPluggedIn))
         let details = SystemReading.internalBattery()
+        // In steps, because older compilers give up on one long expression.
+        let chargerWatts: Int? = charger.map(\.intValue).flatMap { $0 > 0 ? $0 : nil }
+        let temperature: Double? = number("Temperature").map { Double($0) / 100 }.flatMap { (0...100).contains($0) ? $0 : nil }
+        let voltage: Double? = number("Voltage").map { Double($0) / 1000 }.flatMap { (3...30).contains($0) ? $0 : nil }
+        let condition: BatteryCondition? = (details?[kIOPSBatteryHealthKey] as? String).flatMap(BatteryCondition.init(reported:))
         return .init(cycles: number("CycleCount"), watts: flow,
-                     chargerWatts: charger.map(\.intValue).flatMap { $0 > 0 ? $0 : nil },
+                     chargerWatts: chargerWatts,
                      systemWatts: system, inputWatts: input,
                      minutesLeft: details.flatMap(Self.minutesLeft),
-                     temperature: number("Temperature").map { Double($0) / 100 }.flatMap { (0...100).contains($0) ? $0 : nil },
-                     voltage: number("Voltage").map { Double($0) / 1000 }.flatMap { (3...30).contains($0) ? $0 : nil },
-                     condition: (details?[kIOPSBatteryHealthKey] as? String).flatMap(BatteryCondition.init(reported:)))
+                     temperature: temperature, voltage: voltage, condition: condition)
     }
 
     /// The same estimate macOS shows. Nil while it is still calculating.

@@ -224,7 +224,8 @@ struct ProcessGroupTests {
 
     @Test func readsMemoryColumn() {
         let text = "Processes: 2 total\nPID    MEM\n445    1007M\n12  3728K+\n9 2G-\n"
-        #expect(ProcessList.parseMemory(text) == [445: 1007 << 20, 12: 3728 << 10, 9: 2 << 30])
+        let megabytes: Int64 = 1007 << 20, kilobytes: Int64 = 3728 << 10, gigabytes: Int64 = 2 << 30
+        #expect(ProcessList.parseMemory(text) == [445: megabytes, 12: kilobytes, 9: gigabytes])
     }
 }
 
