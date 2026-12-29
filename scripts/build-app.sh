@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds dist/Roly.app, signed ad hoc for local use.
+# Builds dist/Roly.app, signed for local use.
+# SIGN_IDENTITY="Developer ID Application: Name (TEAM)" signs it for other people's Macs instead.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Raise both for each release. Sparkle compares the build number.
@@ -47,13 +48,22 @@ P
 # so macOS asks again each time. A fixed local certificate keeps the permissions.
 identity="${SIGN_IDENTITY:-Roly Dev}"
 if ! security find-identity -p codesigning | grep -qF "\"$identity\""; then
+  if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+    echo "No certificate \"$identity\" in the Keychain." >&2
+    exit 1
+  fi
   echo "No certificate \"$identity\": signing ad hoc, macOS will ask for permissions again."
   identity="-"
 fi
+# Apple notarizes only apps with the hardened runtime and a timestamp. Other certificates have no team,
+# and the hardened runtime then refuses to load Sparkle.
+sign=(codesign --force --sign "$identity")
+if [[ "$identity" == "Developer ID Application:"* ]]; then sign+=(--options runtime --timestamp); fi
 # Sparkle's helpers are signed inside out, before the framework and the app.
 sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
 for part in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app ""; do
-  codesign --force --sign "$identity" --preserve-metadata=entitlements "$sparkle/$part"
+  "${sign[@]}" --preserve-metadata=entitlements "$sparkle/$part"
 done
-codesign --force --sign "$identity" "$app"
+"${sign[@]}" "$app"
+codesign --verify --deep --strict "$app"
 echo "Built $app"
