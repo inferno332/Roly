@@ -16,7 +16,12 @@ final class Updater {
     private init() {
         controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
         isAvailable = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil
-        guard isAvailable else { return }
+    }
+
+    /// On the second start Sparkle asks whether it may check for updates. A question on screen before
+    /// the main window keeps SwiftUI from opening that window, so this waits for the app to be up.
+    func start() {
+        guard isAvailable, observation == nil else { return }
         controller.startUpdater()
         observation = controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] _, change in
             guard let can = change.newValue else { return }
