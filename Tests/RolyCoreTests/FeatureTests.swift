@@ -190,9 +190,10 @@ struct ProcessTests {
     @Test func stopsAProgramWhoseFileIsGone() async throws {
         let sandbox = try Sandbox()
         let tool = sandbox.home.appending(path: "waiter")
-        try FileManager.default.copyItem(at: URL(filePath: "/bin/cat"), to: tool)
-        // macOS ends a copy of its own programs unless it is signed again.
-        _ = try await CommandRunner.run(URL(filePath: "/usr/bin/codesign"), ["-f", "-s", "-", tool.path])
+        // Built here, because a copy of one of Apple's own programs crashes on macOS 15, also when it is signed again.
+        let source = sandbox.home.appending(path: "waiter.c")
+        try Data("#include <unistd.h>\nint main(void) { char c; while (read(0, &c, 1) == 1) write(1, &c, 1); }\n".utf8).write(to: source)
+        _ = try await CommandRunner.run(URL(filePath: "/usr/bin/cc"), ["-w", "-o", tool.path, source.path])
         let child = Process(), input = Pipe(), output = Pipe()
         child.executableURL = tool
         child.standardInput = input
