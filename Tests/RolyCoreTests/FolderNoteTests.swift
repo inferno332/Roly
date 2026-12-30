@@ -147,6 +147,11 @@ import Testing
         #expect(reason(backup) == nil)
         #expect(reason(backup + "/3d/part") == .insidePackage("0000-1111"))
         #expect(reason(support + "ZaloData/media/a") == nil)
+        for editor in ["Cursor", "Code"] {
+            let chats = support + editor + "/User/globalStorage/state.vscdb"
+            for file in [chats, chats + ".backup"] { try sandbox.file(file) }
+            #expect(reason(chats) == .protected && reason(chats + ".backup") == nil)
+        }
         #expect(throws: Never.self) { try sandbox.pathGuard.check(home + "/" + support + "ZaloData", for: .leftover, protected: []) }
     }
 
