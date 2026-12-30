@@ -43,16 +43,14 @@ public struct CleanScanner: Sendable {
     /// Installer files nobody touched lately, so a fresh download is left alone.
     public func installers(installed: [InstalledApp] = [], unusedFor days: Int = 14, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        return ["Downloads", "Desktop"].flatMap { folder in
-            files(in: URL(filePath: home).appending(path: folder), depth: 2) { Self.installerTypes.contains($0.pathExtension.lowercased()) }
-        }
-        .filter { Self.isUnused($0, since: limit) }
-        .map { file in
-            var item = single(file, category: .installer)
-            item.isInstalled = installed.contains { Self.isInstaller(file.lastPathComponent, for: $0.name) }
-            return item
-        }
-        .sorted { $0.size > $1.size }
+        return downloadFiles { Self.installerTypes.contains($0.pathExtension.lowercased()) }
+            .filter { Self.isUnused($0, since: limit) }
+            .map { file in
+                var item = single(file, category: .installer)
+                item.isInstalled = installed.contains { Self.isInstaller(file.lastPathComponent, for: $0.name) }
+                return item
+            }
+            .sorted { $0.size > $1.size }
     }
 
     /// Compares names without the version and platform: `Keka-1.4-arm64.dmg` installs Keka.
@@ -103,12 +101,11 @@ public struct CleanScanner: Sendable {
     /// their own. Folders and apps are left out, because the use of what is inside them does not show on the outside.
     public func oldDownloads(minimum: Int64 = 5_000_000, unusedFor days: Int = 90, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        let files = try? FileManager.default.contentsOfDirectory(
-            at: URL(filePath: home).appending(path: "Downloads"), includingPropertiesForKeys: [.isRegularFileKey], options: .skipsHiddenFiles)
-        return (files ?? [])
-            .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }
-            .filter { !Self.installerTypes.contains($0.pathExtension.lowercased()) && Self.downloader(of: $0) == nil }
-            .filter { Self.isUnused($0, since: limit) }
+        let files = downloadFiles(in: ["Downloads"], depth: 1) { file in
+            (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+                && !Self.installerTypes.contains(file.pathExtension.lowercased()) && Self.downloader(of: file) == nil
+        }
+        return files.filter { Self.isUnused($0, since: limit) }
             .map { single($0, category: .download) }
             .filter { $0.size >= minimum }
             .sorted { $0.size > $1.size }

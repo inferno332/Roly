@@ -72,7 +72,7 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
 
 public struct AppCatalog: Sendable {
     public static let defaultFolders = [URL(filePath: "/Applications"), .homeDirectory.appending(path: "Applications")]
-    private let folders: [URL]
+    private let givenFolders: [URL]
     private let library: URL
     private let homebrew: HomebrewRecord
     /// The name of an app as Finder shows it, with or without its extension.
@@ -83,9 +83,17 @@ public struct AppCatalog: Sendable {
         library: URL = .libraryDirectory,
         homebrew: HomebrewRecord = HomebrewRecord()
     ) {
-        self.folders = folders
+        givenFolders = folders
         self.library = library
         self.homebrew = homebrew
+    }
+
+    /// One of them can be a link, for example to another disk, and a link is not followed when a folder is listed.
+    private var folders: [URL] {
+        givenFolders.map { folder in
+            guard (try? FileManager.default.destinationOfSymbolicLink(atPath: folder.path)) != nil else { return folder }
+            return PathGuard.canonical(folder.path).map { URL(filePath: $0) } ?? folder
+        }
     }
 
     public func installedApps() async -> [InstalledApp] {
@@ -250,7 +258,7 @@ public struct AppCatalog: Sendable {
         "electron", "nwjs", "google", "microsoft", "adobe", "apple", "jetbrains", "mozilla", "caches", "crashreporter",
     ]
 
-    /// Whether a name from inside an app can be one folder of its own.
+    /// Whether a name can be one folder of its own.
     private static func isOwnFolder(_ name: String) -> Bool {
         name.count >= 3 && !name.contains("/") && !name.hasPrefix(".") && !sharedNames.contains(name.lowercased())
     }
@@ -272,19 +280,19 @@ public struct AppCatalog: Sendable {
         let sharesUpdates = hasCopy || others.contains { $0.updateFolder != nil && $0.updateFolder?.lowercased() == app.updateFolder?.lowercased() }
         let updates = app.updateFolder.map { name in CacheRules.InstalledUpdates.folders.map { String($0.dropFirst("Library/".count)) + "/" + name } } ?? []
         // Background jobs that start a program inside the app or belong to it alone, whatever their name.
-        let agents = ((try? FileManager.default.contentsOfDirectory(
-            at: library.appending(path: "LaunchAgents"), includingPropertiesForKeys: nil)) ?? []).filter { file in
-                guard file.pathExtension == "plist", let job = StartupManager.read(file, scope: .user, overrides: [:]) else { return false }
-                return job.program.hasPrefix(app.url.path + "/") || !hasCopy && job.ownerIDs == [id]
-            }.map { "LaunchAgents/" + $0.lastPathComponent }
+        let jobs = ((try? FileManager.default.contentsOfDirectory(
+            at: library.appending(path: "LaunchAgents"), includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "plist" }
+            .compactMap { StartupManager.read($0, scope: .user, overrides: [:]) }
+        // Whatever it is called, a job that starts a program inside another app is needed by that one.
+        let foreign = jobs.filter { job in others.contains { job.program.hasPrefix($0.url.path + "/") } }
+        let agents = jobs.filter { job in
+            job.program.hasPrefix(app.url.path + "/") || !hasCopy && job.ownerIDs == [id] && !foreign.contains(job)
+        }.map { "LaunchAgents/" + $0.file.lastPathComponent }
         var possible: [(String, Leftover.Reason)] = []
         let named = ["Application Support", "Caches", "Logs"]
-        if app.name.count >= 3, !others.contains(where: { $0.name == app.name || $0.innerName == app.name }) {
-            possible += named.map { ("\($0)/\(app.name)", .name) }
-        }
-        if let name = app.innerName, Self.isOwnFolder(name),
-           !others.contains(where: { [$0.name.lowercased(), $0.innerName?.lowercased()].contains(name.lowercased()) }) {
-            possible += named.map { ("\($0)/\(name)", .innerName) }
+        for (name, reason) in [(app.name, Leftover.Reason.name), (app.innerName ?? "", .innerName)] where Self.isOwnFolder(name) {
+            if others.contains(where: { [$0.name.lowercased(), $0.innerName?.lowercased()].contains(name.lowercased()) }) { continue }
+            possible += named.map { ("\($0)/\(name)", reason) }
         }
         var known = OpenApps.appFolders.filter { $0.value == id }.map(\.key).sorted()
         if let folder = app.dataFolder, Self.isOwnFolder(folder) { known += ["JetBrains/" + folder, "Google/" + folder] }
@@ -298,7 +306,7 @@ public struct AppCatalog: Sendable {
                 return isShared || isExtension
             }.map { ("\(folder)/\($0)", .relatedIdentifier) }
         }
-        var seen = Set<String>()
+        var seen = Set(foreign.map { "launchagents/" + $0.file.lastPathComponent.lowercased() })
         let candidates = agents.map { ($0, Leftover.Reason.backgroundJob) } + exact.map { ($0, hasCopy ? .otherCopy : .identifier) }
             + updates.map { ($0, sharesUpdates ? .otherCopy : .updates) } + possible
         return candidates.filter { seen.insert($0.0.lowercased()).inserted }.map { (library.appending(path: $0.0).path, $0.1) }

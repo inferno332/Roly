@@ -26,11 +26,7 @@ struct RootView: View {
     @State private var access = AccessModel()
     /// When the window opened, or when History was last looked at. Not a count: that goes down when entries are cleared.
     @State private var historySeen = Date.now
-    @AppStorage("welcomeShown") private var welcomeShown = false
-    @State private var isWelcoming = false
-    @State private var isAskingAccess = false
     @State private var isDropTarget = false
-    @MainActor private static var hasAskedForAccess = false
 
     @Environment(\.colorScheme) private var scheme
 
@@ -83,8 +79,12 @@ struct RootView: View {
         .modifier(Announcements(clean: clean, apps: apps, disk: disk, updates: updates, maintenance: maintenance, startup: startup, processes: processes))
         .dropDestination(for: URL.self) { urls, _ in open(urls) } isTargeted: { isDropTarget = $0 }
         .overlay { if isDropTarget { DropHint() } }
-        .sheet(isPresented: $isWelcoming) { WelcomeView() }
-        .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }
+        .sheet(item: Bindable(StartQuestions.shared).sheet, onDismiss: StartQuestions.shared.sheetClosed) { sheet in
+            switch sheet {
+            case .welcome: WelcomeView()
+            case .access: AccessRequestSheet()
+            }
+        }
         .sheet(item: Bindable(removedApps).reviewing, onDismiss: removedApps.reviewNext) { RemovedAppSheet(model: removedApps, removed: $0) }
         // Outside the sheet, so the sheet gets it too.
         .environment(access)
@@ -94,12 +94,7 @@ struct RootView: View {
             PageRequest.shared.showWindow = { openWindow(id: "main") }
             PageRequest.shared.openSettings = { openSettings() }
             processes.onRead = live.track
-            isWelcoming = !welcomeShown
-            // The welcome sheet already covers it on the first launch.
-            // Once per launch, not each time the window opens again.
-            isAskingAccess = welcomeShown && access.shouldAsk && !Self.hasAskedForAccess
-            Self.hasAskedForAccess = true
-            welcomeShown = true
+            StartQuestions.shared.windowOpened(needsAccess: access.shouldAsk)
         }
         .onChange(of: page) { previous, next in
             if [.apps, .updates].contains(next) {

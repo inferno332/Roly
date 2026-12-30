@@ -4,8 +4,19 @@ import RolyArt
 import RolyCore
 
 struct UpdatesView: View {
-    private enum Filter: Hashable {
+    enum Filter: Hashable {
         case all, apps, cli
+
+        /// Command line tools come only from Homebrew.
+        static func offered(hasHomebrew: Bool) -> [Filter] { hasHomebrew ? [.all, .apps, .cli] : [.all, .apps] }
+
+        var title: String {
+            switch self {
+            case .all: String(localized: "All")
+            case .apps: String(localized: "Apps")
+            case .cli: String(localized: "CLI")
+            }
+        }
     }
 
     let model: UpdatesModel
@@ -144,11 +155,7 @@ struct UpdatesView: View {
 
         LedgerSegmentedControl(
             selection: $filter,
-            options: [
-                (.all, String(localized: "All")),
-                (.apps, String(localized: "Apps")),
-                (.cli, String(localized: "CLI")),
-            ]
+            options: Filter.offered(hasHomebrew: UpdateChecker.hasHomebrew).map { ($0, $0.title) }
         )
     }
 

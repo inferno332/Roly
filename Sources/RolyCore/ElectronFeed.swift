@@ -34,6 +34,8 @@ public struct ElectronFeed: Equatable, Sendable {
         guard values["channel"] == nil || values["channel"] == "latest" else { return nil }
         switch values["provider"] {
         case "github":
+            // A company's own server is not the one that is asked here.
+            guard values["host"] == nil || values["host"] == "github.com" else { return nil }
             guard let owner = values["owner"], let repo = values["repo"], isName(owner), isName(repo) else { return nil }
             return ElectronFeed(provider: .github(owner: owner, repo: repo))
         case "generic":
@@ -63,20 +65,30 @@ public struct ElectronFeed: Equatable, Sendable {
         #endif
     }
 
-    /// The newest version in the answer to `latestURL`, and a page about it when there is one.
-    public func latest(in data: Data) -> (version: String, notes: URL?)? {
+    /// The version of the kernel, by which these apps tell whether an update runs here.
+    static let kernelVersion: String = {
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: info.release) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
+
+    /// The newest version in the answer to `latestURL`, a page about it when there is one, and the kernel it needs.
+    public func latest(in data: Data) -> (version: String, notes: URL?, kernel: String?)? {
         switch provider {
         case .github:
-            struct Release: Decodable { let tag_name: String; let html_url: URL? }
+            struct Asset: Decodable { let name: String }
+            struct Release: Decodable { let tag_name: String; let html_url: URL?; let assets: [Asset]? }
             guard let release = try? JSONDecoder().decode(Release.self, from: data) else { return nil }
+            // Without this file the release is for other systems, and the app itself does not find it either.
+            guard release.assets?.contains(where: { $0.name.hasPrefix("latest") && $0.name.hasSuffix("-mac.yml") }) ?? true else { return nil }
             // A name such as "desktop-v2.0" cannot be compared.
             guard release.tag_name.prefix(while: { $0 != "-" }).contains(where: \.isNumber) else { return nil }
             let page = release.html_url.flatMap { $0.scheme == "https" ? $0 : nil }
-            return (Self.version(release.tag_name), page)
+            return (Self.version(release.tag_name), page, nil)
         case .generic:
-            let text = String(decoding: data, as: UTF8.self)
-            guard let version = text.firstMatch(of: /(?m)^version:\s*['"]?([^\s'"]+)/)?.1 else { return nil }
-            return (Self.version(String(version)), nil)
+            let values = Self.values(in: String(decoding: data, as: UTF8.self))
+            guard let version = values["version"], !version.isEmpty else { return nil }
+            return (Self.version(version), nil, values["minimumSystemVersion"])
         }
     }
 

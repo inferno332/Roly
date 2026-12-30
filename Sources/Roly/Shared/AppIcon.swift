@@ -14,6 +14,7 @@ final class AppIconStore: @unchecked Sendable {
     }()
     private let lock = NSLock()
     private var inflight: [String: Task<CGImage?, Never>] = [:]
+    private var warming: Set<String> = []
     /// macOS registers an app that is new to it before it gives the icon, and sometimes never answers. Each such question
     /// keeps its thread. On the threads of Swift's tasks, of which there is one for each core, a few would stop the whole app.
     private let questions: OperationQueue = {
@@ -76,28 +77,17 @@ final class AppIconStore: @unchecked Sendable {
         return icon
     }
 
-    /// Pre-warms concrete icons in bounded background concurrency so scrolling feels instant.
-    func prewarm(_ paths: [String]) {
-        var unique: [String] = []
-        var seen: Set<String> = []
-        for path in paths where seen.insert(path).inserted {
-            if cache.object(forKey: path as NSString) == nil { unique.append(path) }
-        }
-        guard !unique.isEmpty else { return }
-        Task.detached(priority: .utility) {
-            await withTaskGroup(of: Void.self) { group in
-                let limit = 6
-                var next = 0
-                for _ in 0..<min(limit, unique.count) {
-                    let path = unique[next]; next += 1
-                    group.addTask { _ = await self.load(forPath: path) }
-                }
-                while await group.next() != nil, next < unique.count {
-                    let path = unique[next]; next += 1
-                    group.addTask { _ = await self.load(forPath: path) }
-                }
+    /// Loads icons before a list shows them, so scrolling feels instant. `questions` limits how many are read at once.
+    /// A page asks again with each reading, so what is still waited for is left out. Returns what it starts to load.
+    @discardableResult func prewarm(_ paths: [String]) -> [String] {
+        let new = lock.withLock { paths.filter { cached(forPath: $0) == nil && warming.insert($0).inserted } }
+        for path in new {
+            Task.detached(priority: .utility) { [self] in
+                _ = await load(forPath: path)
+                lock.withLock { _ = warming.remove(path) }
             }
         }
+        return new
     }
 }
 

@@ -339,3 +339,63 @@ struct LinkedHomeTests {
         #expect(duplicates.items.allSatisfy { $0.title.contains("~/Downloads/") })
     }
 }
+
+/// Downloads or Desktop itself can be a link, for example to a folder with another name or on another disk.
+struct LinkedFolderTests {
+    private let sandbox: Sandbox
+    private let scanner: CleanScanner
+    private let home: String
+    private let later = Date.now.addingTimeInterval(100 * day)
+    init() throws {
+        sandbox = try Sandbox()
+        scanner = CleanScanner(home: sandbox.home.path)
+        home = try #require(PathGuard.canonical(sandbox.home.path))
+    }
+
+    private func link(_ name: String, to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: sandbox.home.appending(path: name), withDestinationURL: folder)
+    }
+
+    /// Every search of the two folders, as the paths they offer.
+    private func found() async throws -> [String] {
+        let rows = await scanner.installers(now: later) + scanner.oldDownloads(minimum: 1, now: later) + scanner.unfinishedDownloads(now: later)
+            + scanner.unpackedArchives(minimum: 1)
+        for row in rows { _ = try sandbox.pathGuard.check(row.location, for: .userFile, protected: []) }
+        return rows.map(\.location)
+    }
+
+    @Test(arguments: ["Downloads", "Desktop"]) func searchesTheFolderThatALinkLeadsTo(name: String) async throws {
+        try link(name, to: sandbox.home.appending(path: "Files/Inbox"))
+        for file in ["Tool.dmg", "film.mov", "a.zip.crdownload"] { try sandbox.file("Files/Inbox/" + file, bytes: 5_000) }
+        let film = home + "/Files/Inbox/film.mov"
+        _ = try await CommandRunner.run(URL(filePath: "/usr/bin/ditto"), ["-c", "-k", film, home + "/Files/Inbox/film.zip"])
+        let shared = ["Tool.dmg", "a.zip.crdownload", "film.zip"]
+        // Only Downloads is searched for old files of any kind.
+        let expected = name == "Downloads" ? shared + ["film.mov", "film.zip"] : shared
+        #expect(try await found().sorted() == expected.map { home + "/Files/Inbox/" + $0 }.sorted())
+    }
+
+    @Test func listsAFileOnceWhenBothLeadToOneFolder() async throws {
+        try sandbox.file("Downloads/Later/Tool.dmg")
+        try link("Desktop", to: sandbox.home.appending(path: "Downloads/Later"))
+        #expect(try await found() == [home + "/Downloads/Later/Tool.dmg"])
+    }
+
+    /// Nothing outside the home folder can be moved, so it is not offered either.
+    @Test func leavesOutAFolderOutsideTheHomeFolder() async throws {
+        let disk = sandbox.root.appending(path: "disk")
+        try link("Downloads", to: disk)
+        for file in ["Tool.dmg", "film.mov", "a.zip.crdownload"] { try Data(count: 10).write(to: disk.appending(path: file)) }
+        #expect(await scanner.installers(now: later).isEmpty)
+        #expect(await scanner.oldDownloads(minimum: 1, now: later).isEmpty)
+        #expect(await scanner.unfinishedDownloads(now: later).isEmpty)
+    }
+
+    /// The other searches start at the home folder and meet the files where they are.
+    @Test func documentsBehindALinkAreFoundInTheirPlace() async throws {
+        try link("Documents", to: sandbox.home.appending(path: "Files/Papers"))
+        try sandbox.file("Files/Papers/a.pdf", bytes: 5_000)
+        #expect(await PersonalFiles(home: sandbox.home.path).paths(over: 1) == [home + "/Files/Papers/a.pdf"])
+    }
+}
