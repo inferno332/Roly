@@ -13022,6 +13022,956 @@
           }
         }
       }
+    },
+    "Draws every window on the screen and passes each click to the right app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẽ mọi cửa sổ trên màn hình và chuyển từng cú bấm đến đúng ứng dụng."
+          }
+        }
+      }
+    },
+    "Many windows, Spaces or displays make it use more.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Càng nhiều cửa sổ, Spaces hoặc màn hình thì nó càng dùng nhiều tài nguyên."
+          }
+        }
+      }
+    },
+    "Shows your notifications and widgets.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện thông báo và tiện ích."
+          }
+        }
+      }
+    },
+    "Handles the notifications of all apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xử lý thông báo của mọi ứng dụng."
+          }
+        }
+      }
+    },
+    "Shows the system controls in the menu bar.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện các nút điều khiển hệ thống trên thanh menu."
+          }
+        }
+      }
+    },
+    "Runs the menu bar.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận hành thanh menu."
+          }
+        }
+      }
+    },
+    "Updates the content of widgets, including some that you do not show.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật nội dung cho tiện ích, kể cả một số tiện ích bạn không dùng."
+          }
+        }
+      }
+    },
+    "Logs you in and out, and shows the window for Force Quit.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo việc đăng nhập, đăng xuất và hiện cửa sổ Bắt buộc thoát."
+          }
+        }
+      }
+    },
+    "Runs the index that Spotlight searches.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận hành chỉ mục mà Spotlight dùng để tìm kiếm."
+          }
+        }
+      }
+    },
+    "Busy while Spotlight reads new files or a newly connected drive.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy nhiều khi Spotlight đọc tệp mới hoặc ổ đĩa vừa kết nối."
+          }
+        }
+      }
+    },
+    "Writes what Spotlight finds to its index.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi những gì Spotlight đọc được vào chỉ mục."
+          }
+        }
+      }
+    },
+    "Reads new and changed files for Spotlight.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc các tệp mới và tệp vừa thay đổi cho Spotlight."
+          }
+        }
+      }
+    },
+    "Keeps the Spotlight index of what is inside your apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ chỉ mục Spotlight cho nội dung bên trong các ứng dụng."
+          }
+        }
+      }
+    },
+    "Looks for contacts and events in Mail, Messages and other apps, to suggest them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm liên hệ và sự kiện trong Mail, Tin nhắn và ứng dụng khác để gợi ý cho bạn."
+          }
+        }
+      }
+    },
+    "Looks after the documents you keep in iCloud.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quản lý các tài liệu bạn để trong iCloud."
+          }
+        }
+      }
+    },
+    "Syncs the data that apps keep in iCloud.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đồng bộ dữ liệu mà các ứng dụng lưu trong iCloud."
+          }
+        }
+      }
+    },
+    "Connects Finder with cloud storage such as iCloud Drive.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nối Finder với dịch vụ lưu trữ đám mây như iCloud Drive."
+          }
+        }
+      }
+    },
+    "Downloads and uploads files for apps in the background.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải tệp về và tải tệp lên trong nền cho các ứng dụng."
+          }
+        }
+      }
+    },
+    "Does the work of iCloud Photos.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mọi việc của Ảnh iCloud."
+          }
+        }
+      }
+    },
+    "Handles every request to your photo library.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xử lý mọi yêu cầu đến thư viện ảnh của bạn."
+          }
+        }
+      }
+    },
+    "Looks for people, objects and scenes in your photos, and prepares Memories.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm người, đồ vật và cảnh trong ảnh của bạn, và chuẩn bị mục Kỷ niệm."
+          }
+        }
+      }
+    },
+    "Busy until it has gone through the whole photo library.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy nhiều cho đến khi xem hết thư viện ảnh."
+          }
+        }
+      }
+    },
+    "Finds text and objects in pictures, for Live Text and Visual Look Up.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm chữ và đồ vật trong hình ảnh, cho Văn bản trực tiếp và Tra cứu hình ảnh."
+          }
+        }
+      }
+    },
+    "It works when you open a picture, and later again for Spotlight.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy khi bạn mở một hình ảnh, và sau đó chạy lại cho Spotlight."
+          }
+        }
+      }
+    },
+    "Runs Siri.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận hành Siri."
+          }
+        }
+      }
+    },
+    "Manages the AI models of macOS and the requests to them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quản lý các mô hình AI của macOS và các yêu cầu gửi đến chúng."
+          }
+        }
+      }
+    },
+    "Summarizes and writes text on this Mac.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt và soạn văn bản ngay trên máy Mac này."
+          }
+        }
+      }
+    },
+    "Adapts parts of macOS to how you use this Mac.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều chỉnh một số phần của macOS theo cách bạn dùng máy Mac này."
+          }
+        }
+      }
+    },
+    "Downloads parts of macOS that do not come with it, such as languages and Siri voices.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải về những phần không có sẵn trong macOS, như ngôn ngữ và giọng nói của Siri."
+          }
+        }
+      }
+    },
+    "Runs the software updates of macOS.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thực hiện các bản cập nhật phần mềm của macOS."
+          }
+        }
+      }
+    },
+    "Decides whether an app may be installed or opened.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyết định một ứng dụng có được cài hoặc mở hay không."
+          }
+        }
+      }
+    },
+    "Looks for known malware and blocks it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm phần mềm độc hại đã biết và chặn lại."
+          }
+        }
+      }
+    },
+    "Busy when an app is new or has changed, and during its regular scans.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy nhiều khi có ứng dụng mới hoặc vừa thay đổi, và trong những lần quét định kỳ."
+          }
+        }
+      }
+    },
+    "Checks the certificates of websites and apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra chứng nhận của trang web và ứng dụng."
+          }
+        }
+      }
+    },
+    "Keeps track of which apps may use your files, camera and other private data.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi nhớ ứng dụng nào được dùng tệp, camera và dữ liệu riêng tư khác của bạn."
+          }
+        }
+      }
+    },
+    "Guards the passwords and keys in your keychain.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảo vệ mật khẩu và khóa trong Chuỗi khóa của bạn."
+          }
+        }
+      }
+    },
+    "Manages the Wi-Fi connection.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quản lý kết nối Wi-Fi."
+          }
+        }
+      }
+    },
+    "The driver of the Wi-Fi chip. macOS runs it as a process of its own.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình điều khiển của chip Wi-Fi. macOS chạy nó thành một tiến trình riêng."
+          }
+        }
+      }
+    },
+    "Looks up internet addresses and finds devices on your network.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tra địa chỉ internet và tìm các thiết bị trong mạng của bạn."
+          }
+        }
+      }
+    },
+    "Finds out where this Mac is, and which apps may know.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác định vị trí của máy Mac này và ứng dụng nào được biết vị trí đó."
+          }
+        }
+      }
+    },
+    "Helps to find lost Apple devices with Find My, even when they are offline.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giúp tìm thiết bị Apple bị mất bằng ứng dụng Tìm, kể cả khi thiết bị không có mạng."
+          }
+        }
+      }
+    },
+    "Runs AirDrop, Handoff and the shared computers in Finder.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận hành AirDrop, Handoff và các máy tính chia sẻ trong Finder."
+          }
+        }
+      }
+    },
+    "Connects this Mac with your other Apple devices, for example to take a call.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nối máy Mac này với các thiết bị Apple khác của bạn, ví dụ để nhận cuộc gọi."
+          }
+        }
+      }
+    },
+    "Receives push notifications from Apple.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận thông báo đẩy từ Apple."
+          }
+        }
+      }
+    },
+    "Handles the sound of all apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xử lý âm thanh của mọi ứng dụng."
+          }
+        }
+      }
+    },
+    "Records or broadcasts the screen when an app asks for it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi hoặc phát màn hình khi một ứng dụng yêu cầu."
+          }
+        }
+      }
+    },
+    "Registers plug-ins that give apps pictures and sound from cameras.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng ký các plug-in đưa hình ảnh và âm thanh từ camera vào ứng dụng."
+          }
+        }
+      }
+    },
+    "The first process to run. It starts and manages the others.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiến trình chạy đầu tiên. Nó mở và quản lý các tiến trình khác."
+          }
+        }
+      }
+    },
+    "Keeps apps and their helpers running while they are needed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ ứng dụng và tiến trình phụ của chúng chạy khi còn cần đến."
+          }
+        }
+      }
+    },
+    "Keeps a record of changed folders, for backups and other apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi lại thư mục nào đã thay đổi, để dùng cho việc sao lưu và các ứng dụng khác."
+          }
+        }
+      }
+    },
+    "Passes messages between running apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển thông điệp giữa các ứng dụng đang chạy."
+          }
+        }
+      }
+    },
+    "Reads and saves the settings of apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc và lưu cài đặt của các ứng dụng."
+          }
+        }
+      }
+    },
+    "Keeps the files of sandboxed apps in folders of their own.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ tệp của các ứng dụng chạy trong sandbox ở thư mục riêng của chúng."
+          }
+        }
+      }
+    },
+    "Looks up user accounts and checks their passwords.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tra cứu tài khoản người dùng và kiểm tra mật khẩu."
+          }
+        }
+      }
+    },
+    "Draws the icons of apps and files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẽ biểu tượng của ứng dụng và tệp."
+          }
+        }
+      }
+    },
+    "Frees up space when the disk is almost full, by asking parts of macOS to clear what they can spare.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải phóng dung lượng khi ổ đĩa sắp đầy, bằng cách yêu cầu các phần của macOS dọn những gì có thể bỏ."
+          }
+        }
+      }
+    },
+    "Makes the Time Machine backups.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo các bản sao lưu Time Machine."
+          }
+        }
+      }
+    },
+    "Decides when background work may run.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyết định khi nào việc chạy ngầm được chạy."
+          }
+        }
+      }
+    },
+    "It holds work back while the Mac is hot or busy.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi máy Mac nóng hoặc bận, nó hoãn các việc đó lại."
+          }
+        }
+      }
+    },
+    "Collects and stores the log messages of macOS and apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu thập và lưu nhật ký của macOS và các ứng dụng."
+          }
+        }
+      }
+    },
+    "Passes on log messages live, for example to Console.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển nhật ký trực tiếp đến nơi cần xem, ví dụ ứng dụng Bảng điều khiển."
+          }
+        }
+      }
+    },
+    "Busy while Console shows them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy nhiều khi Bảng điều khiển đang hiện nhật ký."
+          }
+        }
+      }
+    },
+    "Collects diagnostics and usage data, if you allowed it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu thập dữ liệu chẩn đoán và sử dụng, nếu bạn đã cho phép."
+          }
+        }
+      }
+    },
+    "Writes a report when an app crashes.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi báo cáo khi một ứng dụng gặp sự cố."
+          }
+        }
+      }
+    },
+    "Writes a report when an app that does not respond is force quit.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi báo cáo khi một ứng dụng không phản hồi bị bắt buộc thoát."
+          }
+        }
+      }
+    },
+    "Shows web pages in Safari and other apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị trang web trong Safari và các ứng dụng khác."
+          }
+        }
+      }
+    },
+    "Web pages load in processes of their own, so there can be many.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang web được tải trong tiến trình riêng, nên có thể có nhiều tiến trình như vậy."
+          }
+        }
+      }
+    },
+    "Draws graphics and plays video for web pages.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẽ đồ họa và phát video cho trang web."
+          }
+        }
+      }
+    },
+    "Loads web pages from the network and keeps their cache.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải trang web từ mạng và giữ bộ nhớ đệm của chúng."
+          }
+        }
+      }
+    },
+    "Google's updater for Chrome and its other apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình cập nhật của Google cho Chrome và các ứng dụng khác của hãng."
+          }
+        }
+      }
+    },
+    "When it is off, they may miss security fixes until you update them yourself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tắt, các ứng dụng đó có thể thiếu bản vá bảo mật cho đến khi bạn tự cập nhật."
+          }
+        }
+      }
+    },
+    "Microsoft's updater for Edge.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình cập nhật của Microsoft cho Edge."
+          }
+        }
+      }
+    },
+    "When it is off, Edge may miss security fixes until you update it yourself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tắt, Edge có thể thiếu bản vá bảo mật cho đến khi bạn tự cập nhật."
+          }
+        }
+      }
+    },
+    "Microsoft's updater for Word, Excel and its other apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình cập nhật của Microsoft cho Word, Excel và các ứng dụng khác của hãng."
+          }
+        }
+      }
+    },
+    "When it is off, these apps may show an error and ask you to turn it on again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tắt, các ứng dụng này có thể báo lỗi và yêu cầu bạn bật lại."
+          }
+        }
+      }
+    },
+    "The updater of Dropbox. It also runs while Dropbox is closed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình cập nhật của Dropbox. Nó chạy cả khi Dropbox đã đóng."
+          }
+        }
+      }
+    },
+    "Adobe's updater for Acrobat and Acrobat Reader.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình cập nhật của Adobe cho Acrobat và Acrobat Reader."
+          }
+        }
+      }
+    },
+    "Installs updates of Zoom without asking for your password.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài bản cập nhật của Zoom mà không hỏi mật khẩu của bạn."
+          }
+        }
+      }
+    },
+    "Brings tutorials, stock templates and filters to the apps of Adobe.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa bài hướng dẫn, mẫu có sẵn và bộ lọc vào các ứng dụng của Adobe."
+          }
+        }
+      }
+    },
+    "Syncs files and other content of Adobe Creative Cloud.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đồng bộ tệp và nội dung khác của Adobe Creative Cloud."
+          }
+        }
+      }
+    },
+    "Adobe Genuine Service. It checks whether the Adobe apps on this Mac are genuine.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adobe Genuine Service. Dịch vụ này kiểm tra các ứng dụng Adobe trên máy Mac này có phải bản chính hãng không."
+          }
+        }
+      }
+    },
+    "It removes itself with the last Adobe app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nó tự gỡ khi bạn gỡ ứng dụng Adobe cuối cùng."
+          }
+        }
+      }
+    },
+    "Activates an Office that was bought once, for everyone who uses this Mac.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kích hoạt bản Office mua một lần cho mọi người dùng máy Mac này."
+          }
+        }
+      }
+    },
+    "Lets Docker use network ports below 1024.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép Docker dùng các cổng mạng dưới 1024."
+          }
+        }
+      }
+    },
+    "Newer versions of Docker Desktop can use them without it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các phiên bản Docker Desktop mới dùng được các cổng này mà không cần nó."
+          }
+        }
+      }
+    },
+    "Makes the connection of Cloudflare WARP. The app itself is only its window.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo kết nối của Cloudflare WARP. Ứng dụng chỉ là cửa sổ điều khiển của nó."
+          }
+        }
+      }
+    },
+    "Lets Logitech's apps find your mouse, keyboard and other devices.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giúp ứng dụng của Logitech nhận ra chuột, bàn phím và thiết bị khác của bạn."
+          }
+        }
+      }
+    },
+    "When it is off, your settings for them stop working and the app does not finish loading.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tắt, các cài đặt của bạn cho thiết bị ngừng hoạt động và ứng dụng cứ tải mãi."
+          }
+        }
+      }
+    },
+    "The driver of Wacom tablets.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình điều khiển của bảng vẽ Wacom."
+          }
+        }
+      }
+    },
+    "When it is off, this Mac may not recognize the tablet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tắt, máy Mac này có thể không nhận ra bảng vẽ."
+          }
+        }
+      }
+    },
+    "Finds new and changed files for the Backblaze backup and uploads them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm tệp mới và tệp vừa thay đổi rồi tải lên bản sao lưu Backblaze."
+          }
+        }
+      }
+    },
+    "The backup needs it to work.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu nó thì việc sao lưu không hoạt động đúng."
+          }
+        }
+      }
+    },
+    "A service that you started with Homebrew.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một dịch vụ bạn đã bật bằng Homebrew."
+          }
+        }
+      }
+    },
+    "When it is off, it no longer starts when you log in.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tắt, dịch vụ này không còn tự chạy lúc bạn đăng nhập."
+          }
+        }
+      }
+    },
+    "Logitech's updater for Options+ and G HUB.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình cập nhật của Logitech cho Options+ và G HUB."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

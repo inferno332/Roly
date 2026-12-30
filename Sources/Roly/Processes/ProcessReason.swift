@@ -13,8 +13,9 @@ struct ProcessReason: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(group.name).font(.headline)
+            if let note = group.main.note { ProgramNoteText(note: note) }
             Text(reason).fixedSize(horizontal: false, vertical: true)
-            if let details { ProcessFacts(details: details) }
+            if let details { ProcessFacts(details: details, path: path) }
             if group.count > 1 {
                 Divider()
                 Grid(alignment: .leading, verticalSpacing: 4) {
@@ -28,7 +29,7 @@ struct ProcessReason: View {
                 .font(.callout)
             }
             Divider()
-            Text(group.appURL?.path ?? group.main.path).font(.caption).foregroundStyle(Color.mutedInk).textSelection(.enabled)
+            Text(path).font(.caption).foregroundStyle(Color.mutedInk).textSelection(.enabled)
         }
         .padding(16)
         .frame(width: 340, alignment: .leading)
@@ -39,6 +40,8 @@ struct ProcessReason: View {
             if let ports = await ListeningPorts.read()[pid] { details?.setPorts(ports) }
         }
     }
+
+    private var path: String { group.appURL?.path ?? group.main.path }
 
     private var reason: String {
         let path = group.main.path

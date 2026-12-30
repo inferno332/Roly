@@ -40,6 +40,7 @@ struct AppUsageRow: View, Equatable {
                 AppIcon(url: group.appURL, fallback: "gearshape", size: 18)
                 // VoiceOver reads the numbers of the other columns with the name.
                 Text(group.name).lineLimit(1)
+                    .help(note.map { String(localized: $0.purpose) } ?? "")
                     .accessibilityValue(Text(verbatim: ["\(shortMemory(group.memory))", "CPU \(cpuText)", powerText].compactMap(\.self).joined(separator: ", ")))
                     .accessibilityAddTraits(.updatesFrequently)
                 if pin?.isPinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Pinned") }
@@ -73,7 +74,7 @@ struct AppUsageRow: View, Equatable {
                     .labelStyle(.iconOnly)
                     .ledgerGhostButton(compact: true)
                     .frame(width: Self.infoWidth, height: 22)
-                    .opacity(isHovered || showsReason || DisplayContrast.shared.isIncreased ? 1.0 : 0.45)
+                    .opacity(isHovered || showsReason || note != nil || DisplayContrast.shared.isIncreased ? 1.0 : 0.45)
                     .help("Why Is This Running?")
                     .accessibilityLabel(Text(verbatim: group.name), action: "Why Is This Running?")
                     .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup).paperPopover() }
@@ -116,6 +117,8 @@ struct AppUsageRow: View, Equatable {
     }
 
     private var isLit: Bool { !isMember && focus?.highlighted == group.id }
+    /// Where there is something to read about a name such as `chronod`, the button stands out.
+    private var note: ProgramNote? { group.main.note }
     private var isBusy: Bool { group.cpu >= 100 }
     private var cpuText: String { "\(group.cpu.formatted(.number.precision(.fractionLength(1))))%" }
     private var powerText: String? { group.power.map { $0 < 0.005 ? "0 W" : "\($0.formatted(.number.precision(.fractionLength(2)))) W" } }

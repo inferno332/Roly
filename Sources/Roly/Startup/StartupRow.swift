@@ -51,7 +51,7 @@ struct StartupRow: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityActions { menu }
-            .help(item.program)
+            .help(item.note.map { String(localized: $0.purpose) } ?? item.program)
 
             Spacer(minLength: 12)
 
