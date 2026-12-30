@@ -196,6 +196,13 @@ struct CacheFinderTests {
         let chat = "Library/Application Support/Caches/chat-updater/pending", editor = "Library/Caches/com.acme.editor/"
         #expect(await find() == [chat, editor + "pending", editor + "update.zip"])
         #expect(await find { ["/Applications/Chat.app/Contents/MacOS/Chat"] } == [editor + "pending", editor + "update.zip"])
+        // The app got a new version since the scan.
+        let listed = sandbox.home.path + "/" + chat
+        #expect(await finder().inUse([listed]).isEmpty)
+        try download("Application Support/Caches/chat-updater/pending/App.zip", hoursAgo: -1)
+        #expect(await finder().inUse([listed]) == [listed])
+        try download("Application Support/Caches/chat-updater/pending/App.zip", hoursAgo: 5)
+
         let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
         #expect(Set(rows.map(\.title)) == ["Update that is installed (chat)", "Update that is installed (com.acme.editor)"])
         #expect(rows.map(\.category) == [.appCache, .appCache])
@@ -369,6 +376,12 @@ struct CacheFinderTests {
     ])
     func theScriptOfAnInterpreterCounts(arguments: [String], name: String?) {
         #expect(RunningProcess.script(in: arguments).last == name)
+    }
+
+    /// It writes its command over the arguments. One that only runs a server would keep the cache in use all day.
+    @Test(arguments: [("npm install left-pad", ["npm"]), ("npm ci", ["npm"]), ("npm", ["npm"]), ("npm run dev", []), ("npm exec server", [])])
+    func npmIsNoticedByItsTitle(title: String, programs: [String]) {
+        #expect(RunningProcess.script(in: [title, "", ""]) == programs)
     }
 
     @Test func aRunningScriptIsNoticed() async throws {

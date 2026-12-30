@@ -63,12 +63,24 @@ public struct CacheFinder: Sendable {
     /// Which of these a running program needs by now. All of them when it cannot be told what runs.
     public func inUse(_ paths: [String]) async -> Set<String> {
         let programs = try? await runningPrograms()
-        let owned = (tools() + oldDeviceFiles() + edgeUpdates() + installedUpdates()).filter { !$0.programs.isEmpty }
+        let versions = edgeUpdates() + installedUpdates() + oldExtensions(), old = Set(versions.map(\.path))
+        let owned = (tools() + oldDeviceFiles() + versions).filter { !$0.programs.isEmpty }
         return Set(paths.filter { path in
+            // An app can have put a new version there since the scan.
+            if isVersion(path), !old.contains(path) { return true }
             // Mole can list a folder around the one that a rule names.
             let owners = owned.filter { $0.path == path || $0.path.isBelow(path) }.flatMap(\.programs)
             return !isIdle(Candidate(section: "", path: path, programs: Set(owners)), programs)
         })
+    }
+
+    /// Whether an app, its updater or an editor keeps one of its versions there. Listed only while that one is old.
+    private func isVersion(_ path: String) -> Bool {
+        let name = (path as NSString).lastPathComponent, folder = (path as NSString).deletingLastPathComponent
+        typealias Update = CacheRules.InstalledUpdates
+        return folder == home + "/" + CacheRules.EdgeUpdates.folder || Self.editors.contains { folder == home + "/" + $0 + "/extensions" }
+            || [Update.download, Update.copy].contains(name)
+                && Update.folders.contains { home + "/" + $0 == (folder as NSString).deletingLastPathComponent }
     }
 
     private struct Candidate {
@@ -178,8 +190,10 @@ public struct CacheFinder: Sendable {
             .map { Candidate(section: Self.devices, path: $0) }
     }
 
+    private static let editors = [".vscode", ".vscode-insiders", ".cursor"]
+
     private func oldExtensions() -> [Candidate] {
-        [".vscode", ".vscode-insiders", ".cursor"].flatMap { editor -> [Candidate] in
+        Self.editors.flatMap { editor -> [Candidate] in
             let root = home + "/" + editor + "/extensions"
             let old = Self.replacedExtensions(in: root)
             return folders(in: root).filter(old.contains).map { Candidate(section: Self.developer, path: root + "/" + $0) }

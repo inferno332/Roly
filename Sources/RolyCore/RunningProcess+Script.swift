@@ -14,6 +14,9 @@ extension RunningProcess {
 
     /// The script's path, and its name without version and extension: `yarn` for `releases/yarn-4.5.0.cjs`.
     static func script(in arguments: [String]) -> [String] {
+        // npm writes its command over its arguments, as one text. A script or server that it started does not need the cache.
+        let title = arguments.first?.split(separator: " ") ?? []
+        if title.first == "npm" { return title.count > 1 && ["run", "run-script", "start", "test", "exec"].contains(title[1]) ? [] : ["npm"] }
         let rest = arguments.dropFirst()
         // `python -m pip` names a module.
         let module = rest.firstIndex(of: "-m").flatMap { $0 + 1 < arguments.endIndex ? arguments[$0 + 1] : nil }

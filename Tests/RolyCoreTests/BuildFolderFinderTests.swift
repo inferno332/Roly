@@ -97,7 +97,7 @@ struct BuildFolderFinderTests {
 
     // MARK: Someone's own work
 
-    @Test(arguments: ["dist/.git/HEAD", "dist/deep/down/.git/HEAD", "dist/deploy/program-keypair.json", "dist/Cargo.toml", "dist/pyproject.toml"])
+    @Test(arguments: ["dist/.git/HEAD", "dist/deep/down/.git/HEAD", "dist/deploy/program-keypair.json", "dist/unit/terraform.tfstate", "dist/Cargo.toml", "dist/pyproject.toml"])
     func leavesOutOwnWork(file: String) async throws {
         try add("app/Makefile", "app/dist/a", "app/" + file)
         #expect(try await found().isEmpty)

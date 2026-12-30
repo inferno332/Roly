@@ -16,7 +16,7 @@ enum CacheRules {
 
     static let tools: [Tool] = [
         // Not `_npx`: servers started with npx run from there.
-        .init(folder: ".npm/_cacache", programs: []),
+        .init(folder: ".npm/_cacache", programs: ["npm"]),
         .init(folder: ".npm/_logs", programs: []),
         .init(folder: ".bun/install/cache", programs: ["bun"]),
         .init(folder: "Library/Caches/pnpm", programs: ["pnpm"]),

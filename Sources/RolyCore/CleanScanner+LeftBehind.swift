@@ -128,7 +128,7 @@ extension CleanScanner {
     }
 
     /// False for a file that is only in iCloud. Its content would have to be downloaded to look at it, and moving it frees nothing.
-    private static func isOnThisMac(_ file: URL) -> Bool {
+    static func isOnThisMac(_ file: URL) -> Bool {
         var info = stat()
         return lstat(file.path, &info) == 0 && info.st_flags & UInt32(SF_DATALESS) == 0
     }
