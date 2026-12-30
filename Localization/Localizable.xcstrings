@@ -7315,6 +7315,154 @@
         }
       }
     },
+    "What is in the used space": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung lượng đã dùng gồm những gì"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu"
+          }
+        }
+      }
+    },
+    "Your files, your apps and their data. Scan it to see more.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp, ứng dụng của bạn và dữ liệu của chúng. Quét để xem kỹ hơn."
+          }
+        }
+      }
+    },
+    "macOS can clear about %@ of this by itself, so the figure at the top counts it as available.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS có thể tự dọn khoảng %@ trong số này, nên con số ở đầu trang tính phần đó là còn trống."
+          }
+        }
+      }
+    },
+    "The system itself, sealed by Apple. It is the same on every Mac with this version.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính hệ điều hành, được Apple niêm phong. Mọi máy Mac cùng phiên bản đều giống nhau."
+          }
+        }
+      }
+    },
+    "Startup and recovery": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động và khôi phục"
+          }
+        }
+      }
+    },
+    "Parts of macOS that the Mac needs to start, to update and to repair itself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các phần của macOS mà máy cần để khởi động, cập nhật và tự sửa lỗi."
+          }
+        }
+      }
+    },
+    "macOS updates": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật macOS"
+          }
+        }
+      }
+    },
+    "Updates that macOS has downloaded or prepared.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các bản macOS đã tải về hoặc chuẩn bị sẵn để cài."
+          }
+        }
+      }
+    },
+    "Swap and sleep image": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap và bộ nhớ lưu khi ngủ"
+          }
+        }
+      }
+    },
+    "Memory that macOS keeps on the disk. A restart clears the swap.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phần bộ nhớ macOS ghi ra ổ đĩa. Khởi động lại sẽ dọn swap."
+          }
+        }
+      }
+    },
+    "Another volume on the same disk.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một phân vùng khác trên cùng ổ đĩa."
+          }
+        }
+      }
+    },
+    "Includes %lld Time Machine snapshots.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Includes %lld Time Machine snapshot."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Includes %lld Time Machine snapshots."
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gồm %lld bản chụp Time Machine."
+          }
+        }
+      }
+    },
     "Quit": {
       "localizations": {
         "vi": {

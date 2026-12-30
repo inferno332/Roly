@@ -6,6 +6,8 @@ import RolyCore
 struct DiskStart: View {
     let model: DiskModel
     @State private var volumes: [MountedVolume] = []
+    @State private var parts: StartupDiskParts?
+    @State private var snapshots: Int?
     @State private var hoveredTargetID: String?
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
@@ -69,19 +71,7 @@ struct DiskStart: View {
                     Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28)
 
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack {
-                            Text(String(localized: "Quick-scan locations").uppercased())
-                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                .tracking(0.7)
-                                .foregroundStyle(muted)
-                            Spacer()
-                            Text("\(quickTargets.count)")
-                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(muted)
-                        }
-                        .padding(.horizontal, 28)
-                        .padding(.top, 16)
-                        .padding(.bottom, 6)
+                        DiskStartHeader(title: String(localized: "Quick-scan locations"), detail: "\(quickTargets.count)")
 
                         ForEach(quickTargets) { target in
                             DiskLocationRow(
@@ -94,6 +84,11 @@ struct DiskStart: View {
                             ) {
                                 model.start(at: target.url)
                             }
+                        }
+
+                        if let parts {
+                            DiskPartsSection(disk: parts, purgeable: live.metrics?.disk?.purgeable ?? 0, snapshots: snapshots)
+                                .padding(.top, 8)
                         }
                     }
                     .padding(.bottom, 24)
@@ -111,6 +106,11 @@ struct DiskStart: View {
         .task {
             let found = await Task.detached(priority: .utility) { MountedVolume.others().filter { !$0.isReadOnly } }.value
             if found != volumes { volumes = found }
+        }
+        .task {
+            async let count = LocalSnapshots.count()
+            parts = await StartupDiskParts.read()
+            snapshots = await count
         }
     }
 
@@ -209,6 +209,54 @@ struct DiskStart: View {
     }
 }
 
+struct DiskStartHeader: View {
+    let title: String
+    let detail: String
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack {
+            Text(title.uppercased())
+                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                .tracking(0.7)
+            Spacer()
+            Text(detail)
+                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+        }
+        .foregroundStyle(Surface.muted(scheme))
+        .padding(.horizontal, 28)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(title), \(detail)"))
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A name with a line under it, and something at the end.
+struct DiskStartRow<Detail: View, Trailing: View>: View {
+    let title: String
+    @ViewBuilder let detail: Detail
+    @ViewBuilder let trailing: Trailing
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Surface.ink(scheme))
+                detail
+            }
+            Spacer(minLength: 10)
+            trailing
+        }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 28) }
+    }
+}
+
 private struct DiskLocationRow: View {
     let title: String
     let subtitle: String
@@ -219,23 +267,16 @@ private struct DiskLocationRow: View {
 
     var body: some View {
         let ink = Surface.ink(scheme)
-        let muted = Surface.muted(scheme)
-        let rule = Surface.hairline(scheme)
         let strongRule = Surface.strongEdge(scheme)
 
         Button(action: action) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(ink)
-                    Text(subtitle)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(muted)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                Spacer(minLength: 10)
+            DiskStartRow(title: title) {
+                Text(subtitle)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Surface.muted(scheme))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            } trailing: {
                 let btnShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 Text("Scan →")
                     .font(.system(size: 11.5, weight: .semibold))
@@ -245,10 +286,7 @@ private struct DiskLocationRow: View {
                     .background(isHovered ? ink.opacity(0.08) : Surface.card(scheme), in: btnShape)
                     .overlay { btnShape.strokeBorder(strongRule.opacity(isHovered ? 0.65 : 0.42), lineWidth: 1) }
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 12)
             .background(isHovered ? ink.opacity(0.04) : Color.clear)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
