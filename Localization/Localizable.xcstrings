@@ -8686,6 +8686,16 @@
         }
       }
     },
+    "Search this folder": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm trong thư mục này"
+          }
+        }
+      }
+    },
     "Search updates": {
       "localizations": {
         "vi": {
