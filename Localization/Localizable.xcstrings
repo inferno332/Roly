@@ -14542,6 +14542,54 @@
           }
         }
       }
+    },
+    "%@ was opened meanwhile, so it was not updated. Close it and try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vừa được mở nên chưa được cập nhật. Hãy đóng ứng dụng rồi thử lại."
+          }
+        }
+      }
+    },
+    "Homebrew was not found, so nothing was updated.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy Homebrew nên chưa cập nhật gì."
+          }
+        }
+      }
+    },
+    "%lld are too large to compact here.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld is too large to compact here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld are too large to compact here."
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cơ sở dữ liệu quá lớn nên không thu gọn ở đây."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

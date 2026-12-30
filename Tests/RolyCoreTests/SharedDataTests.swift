@@ -62,5 +62,28 @@ struct SharedDataTests {
         let catalog = AppCatalog(folders: [link], library: library, homebrew: HomebrewRecord(caskrooms: []))
         let apps = await catalog.installedApps()
         #expect(apps.map(\.bundleID) == ["com.acme.demo"])
+        let both = AppCatalog(folders: [try #require(PathGuard.canonical(disk.path).map { URL(filePath: $0) }), link], library: library, homebrew: HomebrewRecord(caskrooms: []))
+        #expect(await both.installedApps().count == 1, "One folder is a link to the other")
+    }
+
+    /// The data belongs to the app on the other disk as well, so nothing is picked by itself.
+    @Test func keepsTheDataOfAnAppThatStaysElsewhere() async throws {
+        let info = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.acme.demo"], format: .xml, options: 0)
+        for place in ["Applications/Demo.app", "disk/Demo.app", ".Trash/Demo.app", "Library/Updater/Demo.app"] { try info.write(to: try sandbox.file(place + "/Contents/Info.plist")) }
+        try FileManager.default.createSymbolicLink(at: sandbox.home.appending(path: "Applications/Link.app"),
+                                                   withDestinationURL: sandbox.home.appending(path: "disk/Demo.app"))
+        try sandbox.file("Library/Preferences/com.acme.demo.plist")
+        var catalog = AppCatalog(folders: [sandbox.home.appending(path: "Applications")], library: library, homebrew: HomebrewRecord(caskrooms: []))
+        func isPicked(_ name: String, known: [String]) async throws -> Bool {
+            let places = known.map { sandbox.home.appending(path: $0) }
+            catalog.knownPlaces = { _ in places }
+            let app = try #require(await catalog.installedApps().first { $0.name == name })
+            return try #require(await catalog.leftovers(of: app, installed: [app]).items.first).startsTicked
+        }
+        #expect(try await isPicked("Demo", known: ["Applications/Demo.app", ".Trash/Demo.app", "Library/Updater/Demo.app", "gone/Demo.app"]))
+        #expect(try await !isPicked("Demo", known: ["Applications/Demo.app", "disk/Demo.app"]))
+        #expect(try await !isPicked("Link", known: []))
+        let link = sandbox.home.appending(path: "Applications/Link.app").path
+        #expect(InstalledApp.isSame(running: try #require(PathGuard.canonical(link)), as: link))
     }
 }

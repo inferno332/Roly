@@ -41,6 +41,11 @@ struct FirstRunTests {
 
         let allowed = UpkeepSection.compactionNote([], access: .granted)
         #expect(UpkeepSection.compactionNote([], access: .denied) != allowed)
+        #expect(UpkeepSection.compactionNote([.alreadyCompact], access: .granted) == allowed)
+        for skipped in [SystemUpkeep.Compaction.tooLarge, .failed, .appOpen("Mail")] {
+            let note = UpkeepSection.compactionNote([.alreadyCompact, skipped], access: .granted)
+            #expect(!note.isEmpty && !note.contains(allowed), "Something was left out")
+        }
         #expect(UpkeepSection.compactionNote([.failed], access: .denied) == UpkeepSection.compactionNote(nil, access: .denied))
     }
 

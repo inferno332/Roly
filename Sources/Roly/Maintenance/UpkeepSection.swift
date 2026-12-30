@@ -88,8 +88,15 @@ struct UpkeepSection: View {
         let open = Set(compaction.compactMap { if case let .appOpen(name) = $0 { name } else { nil } }).sorted()
         let done = compaction.filter { $0 == .compacted }.count
         let failed = compaction.filter { $0 == .failed }.count
-        var parts = [done == 0 ? String(localized: "Nothing needed compacting.") : String(localized: "Compacted \(done) databases.")]
+        let large = compaction.filter { $0 == .tooLarge }.count
+        var parts: [String] = []
+        if done > 0 {
+            parts.append(String(localized: "Compacted \(done) databases."))
+        } else if compaction.allSatisfy({ $0 == .alreadyCompact }) {
+            parts.append(String(localized: "Nothing needed compacting."))
+        }
         if !open.isEmpty { parts.append(String(localized: "Skipped while open: \(open.formatted(.list(type: .and))).")) }
+        if large > 0 { parts.append(String(localized: "\(large) are too large to compact here.")) }
         if failed > 0 { parts.append(String(localized: "\(failed) could not be compacted right now.")) }
         return parts.joined(separator: " ")
     }

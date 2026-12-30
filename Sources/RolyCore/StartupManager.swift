@@ -119,10 +119,17 @@ public struct StartupManager: Sendable {
         return stopped
     }
 
-    /// Starts the stopped jobs whose launch file did not move after all.
+    /// Starts the stopped jobs whose launch file did not move after all. launchd knows a job by its label only, so one that
+    /// another file describes under the same label was stopped too, and starts again.
     public func reload(_ stopped: [StartupItem], except moved: [TrashedItem]) async {
         let gone = Set(moved.map(\.original.path))
         for item in stopped where !gone.contains(item.file.path) {
+            _ = try? await launchctl(["bootstrap", userDomain, item.file.path])
+        }
+        let labels = Set(stopped.filter { gone.contains($0.file.path) }.map(\.label))
+        guard !labels.isEmpty else { return }
+        for item in await items() where labels.contains(item.label) && item.scope != .system && !gone.contains(item.file.path)
+            && item.isEnabled && !item.isProgramMissing {
             _ = try? await launchctl(["bootstrap", userDomain, item.file.path])
         }
     }
