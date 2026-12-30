@@ -14,7 +14,7 @@ final class TestHome {
     let history: HistoryStore
     let skipList: ProtectedPaths
 
-    private init() throws {
+    private init(gate: OperationGate) throws {
         // The full path, as files are listed: `/var` is a link to `/private/var`.
         let temporary = try #require(PathGuard.canonical(URL.temporaryDirectory.path))
         root = URL(filePath: temporary).appending(path: "RolyTests-\(UUID().uuidString)")
@@ -23,14 +23,15 @@ final class TestHome {
         let pathGuard = PathGuard(home: home.path, applicationFolders: [apps.path], temporaryFolders: [])
         let skipList = ProtectedPaths(store: JSONStore(name: "protected.json", folder: support))
         self.skipList = skipList
-        history = HistoryStore(folder: support, startup: StartupManager(folders: [], launchctl: { _ in Data() })) {
+        history = HistoryStore(folder: support, startup: StartupManager(folders: [], launchctl: { _ in Data() }), gate: gate) {
             Trasher(pathGuard: pathGuard, protected: skipList.load())
         }
     }
 
     /// Runs the test, then removes the folder and what the test itself put in the Trash.
-    static func run(_ test: (TestHome) async throws -> Void) async throws {
-        let home = try TestHome()
+    /// The pages use the shared gate, where other tests run their operations at the same time.
+    static func run(gate: OperationGate = .shared, _ test: (TestHome) async throws -> Void) async throws {
+        let home = try TestHome(gate: gate)
         defer {
             for item in home.history.batches.flatMap(\.items) { try? FileManager.default.removeItem(at: item.trashed) }
             try? FileManager.default.removeItem(at: home.root)

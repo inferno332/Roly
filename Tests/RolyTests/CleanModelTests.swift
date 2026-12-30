@@ -35,6 +35,27 @@ struct CleanModelTests {
         }
     }
 
+    /// Undo and History put files back while the page still shows the list without them.
+    @Test func listsWhatWasPutBackWithoutSelectingIt() async throws {
+        try await TestHome.run { home in
+            let one = try home.file("Library/Caches/com.acme.one/a"), two = try home.file("Library/Caches/com.acme.two/a")
+            let model = model(home), items = [row(one, .appCache), row(two, .appCache)]
+            await model.add(items)
+            model.selection = Set(items.map(\.id))
+            await model.moveSelected(using: home.history)
+            #expect(model.items.isEmpty && model.result != nil)
+
+            let batch = try #require(home.history.batches.first)
+            await home.history.restore(batch, only: batch.items.first { $0.original.path == one.path })
+            model.relist(Set(home.history.restored.map(\.original.path)))
+            #expect(model.items[.appCache]?.map(\.id) == [items[0].id], "The other one is still in the Trash")
+            #expect(model.selection.isEmpty && model.result == nil && model.readySize == 100)
+
+            model.relist([one.path])
+            #expect(model.items[.appCache]?.count == 1, "Not listed twice")
+        }
+    }
+
     private func builds(_ home: TestHome, use: @escaping @Sendable () throws -> FolderUse) -> BuildFolderFinder {
         let folder = home.home.path + "/Projects"
         return BuildFolderFinder(

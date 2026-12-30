@@ -15,15 +15,34 @@ final class HistoryStore {
     private let store: JSONStore<[HistoryBatch]>
     private let journal: RemovalJournal
     private let startup: StartupManager
+    private let gate: OperationGate
     /// Made anew for each move, so it knows the Always Skip list of that moment.
     private let trasher: () -> Trasher
     @ObservationIgnored private var activeMoves = 0
+    /// What was moved since Roly started. One operation can make several entries, such as an app and its data.
+    @ObservationIgnored private var moves: [(operation: Int, entries: Set<HistoryBatch.ID>)] = []
 
-    init(folder: URL = AppSupport.folder, startup: StartupManager = StartupManager(), trasher: @escaping () -> Trasher = { Trasher() }) {
+    /// What Edit > Undo puts back.
+    struct LastMove: Equatable {
+        /// The last one first, so a folder is back before a file that was moved out of it.
+        let items: [TrashedItem]
+        /// How many of them are still in the Trash.
+        let count: Int
+        var name: String { String(localized: "Move of \(count) Items") }
+    }
+    /// The newest move of this session that still has something in the Trash.
+    private(set) var lastMove: LastMove?
+    /// Nil while an operation runs, which can be moving more.
+    var undoable: LastMove? { gate.current == nil ? lastMove : nil }
+
+    init(
+        folder: URL = AppSupport.folder, startup: StartupManager = StartupManager(), gate: OperationGate = .shared,
+        trasher: @escaping () -> Trasher = { Trasher() }
+    ) {
         totalStore = JSONStore(name: "moved-total.json", folder: folder)
         store = JSONStore(name: "history.json", folder: folder)
         journal = RemovalJournal(folder: folder)
-        (self.startup, self.trasher) = (startup, trasher)
+        (self.startup, self.gate, self.trasher) = (startup, gate, trasher)
         let saved = store.loadOrSetAside() ?? []
         // Picks up files moved just before a crash or a forced quit.
         let recovered = HistoryBatch.withoutReplaced(journal.recover(into: saved))
@@ -38,6 +57,7 @@ final class HistoryStore {
     func remove(
         _ requests: [RemovalRequest], title: String, openApp: @Sendable (RemovalRequest) -> String? = { _ in nil }
     ) async -> RemovalResult {
+        let operation = gate.started
         var batch = HistoryBatch(title: title, items: [])
         activeMoves += 1
         let stopped = await startup.unload(before: requests)
@@ -48,15 +68,30 @@ final class HistoryStore {
             batch.items = result.moved
             total.add(result.moved)
             batches = HistoryBatch.trimmed(HistoryBatch.withoutReplaced([batch] + batches))
+            if moves.last?.operation != operation { moves.append((operation, [])) }
+            moves[moves.count - 1].entries.insert(batch.id)
             save()
+            // What it says is about an older move.
+            dismissRestore()
+            checkLastMove()
         }
         return result
     }
 
     /// Restores the whole batch, or only the given item.
     func restore(_ batch: HistoryBatch, only item: TrashedItem? = nil) async {
-        let outcome = await OperationGate.shared.run(String(localized: "Restore “\(batch.title)”")) {
-            let outcome = await trasher().restore(item.map { [$0] } ?? batch.items)
+        await putBack(item.map { [$0] } ?? batch.items, title: String(localized: "Restore “\(batch.title)”"))
+    }
+
+    /// Restores the last move, as the button in History does.
+    func undoLastMove() async {
+        guard let move = undoable else { return }
+        await putBack(move.items, title: UndoManager().undoMenuTitle(forUndoActionName: move.name))
+    }
+
+    private func putBack(_ items: [TrashedItem], title: String) async {
+        let outcome = await gate.run(title) {
+            let outcome = await trasher().restore(items)
             // Its job was stopped when the launch file went to the Trash.
             await startup.load(after: outcome.restored)
             return outcome
@@ -65,11 +100,31 @@ final class HistoryStore {
         failures = outcome.failures
         restored = outcome.restored
         total.takeBack(outcome.restored)
-        guard let index = batches.firstIndex(where: { $0.id == batch.id }) else { return }
-        let restored = Set(outcome.restored.map(\.id))
-        batches[index].items.removeAll { restored.contains($0.id) }
-        if batches[index].items.isEmpty { batches.remove(at: index) }
+        let back = Set(outcome.restored.map(\.id))
+        batches = batches.compactMap { batch in
+            guard batch.items.contains(where: { back.contains($0.id) }) else { return batch }
+            var left = batch
+            left.items.removeAll { back.contains($0.id) }
+            return left.items.isEmpty ? nil : left
+        }
         save()
+        checkTrash()
+    }
+
+    /// Runs after every move, and when the Trash may have been emptied or a drive disconnected.
+    func checkLastMove() {
+        let last = findLastMove()
+        if lastMove != last { lastMove = last }
+    }
+
+    private func findLastMove() -> LastMove? {
+        for move in moves.reversed() {
+            // The newest entry comes first already.
+            let items = batches.filter { move.entries.contains($0.id) }.flatMap { $0.items.reversed() }
+            let count = items.count(where: \.isInTrash)
+            if count > 0 { return LastMove(items: items, count: count) }
+        }
+        return nil
     }
 
     func dismissRestore() {
@@ -85,6 +140,7 @@ final class HistoryStore {
         let absent = batches.filter { !$0.items.contains(where: \.isInTrash) }
         offline = Set(absent.filter { $0.items.contains(where: \.isOnDisconnectedDisk) }.map(\.id))
         emptied = Set(absent.map(\.id)).subtracting(offline)
+        checkLastMove()
     }
 
     func forgetEmptied() {

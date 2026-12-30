@@ -44,6 +44,25 @@ struct DiskModelTests {
         }
     }
 
+    @Test func scansAgainOnceSomethingInTheFolderWasPutBack() async throws {
+        try await TestHome.run { home in
+            let old = try home.file("Documents/old.mov")
+            try home.file("Documents/other.mov")
+            let model = await scanned(home)
+            await model.trash([try entry("old.mov", in: model)], using: home.history)
+            #expect(model.entries.map(\.name) == ["other.mov"])
+
+            model.relist([home.home.path + "/Documents 2/a"])
+            #expect(!model.isScanning && model.result != nil, "Another folder")
+
+            await home.history.restore(try #require(home.history.batches.first))
+            model.relist([old.path])
+            await wait { !model.isScanning }
+            #expect(Set(model.entries.map(\.name)) == ["old.mov", "other.mov"])
+            #expect(model.result == nil)
+        }
+    }
+
     @Test func aFolderScannedThroughALinkLosesWhatMoved() async throws {
         try await TestHome.run { home in
             let old = try home.file("Real/old.mov")

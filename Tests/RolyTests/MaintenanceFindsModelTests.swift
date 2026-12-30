@@ -49,6 +49,21 @@ struct MaintenanceFindsModelTests {
         }
     }
 
+    @Test func findsAFileAgainOnceItWasPutBack() async throws {
+        try await TestHome.run { home in
+            let broken = try home.file("Library/Preferences/com.acme.demo.plist", "not a list")
+            let model = await scanned(Mounts([:]), home)
+            model.chosenFiles = [broken.path]
+            await model.trash(using: home.history)
+            #expect(!home.exists(broken) && model.preferences?.isEmpty == true && model.result != nil)
+
+            await home.history.restore(try #require(home.history.batches.first))
+            await model.relist([broken.path])
+            #expect(model.preferences?.map(\.path) == [broken.path])
+            #expect(model.chosenFiles.isEmpty && model.result == nil)
+        }
+    }
+
     @Test func anImageThatTookThePlaceOfAnotherStaysMounted() async throws {
         try await TestHome.run { home in
             let mounts = Mounts(["/dev/disk4": "/d/First.dmg", "/dev/disk5": "/d/Other.dmg"])

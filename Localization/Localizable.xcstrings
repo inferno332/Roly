@@ -5777,6 +5777,44 @@
         }
       }
     },
+    "Move of %lld Items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move of %lld Item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move of %lld Items"
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chuyển %lld mục"
+          }
+        }
+      }
+    },
+    "Put everything back where it was": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa mọi thứ về chỗ cũ"
+          }
+        }
+      }
+    },
     "Mute This App": {
       "localizations": {
         "vi": {

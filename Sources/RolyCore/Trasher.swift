@@ -59,6 +59,8 @@ public struct RemovalResult: Sendable {
     public var failures: [RemovalFailure] = []
     public init(failures: [RemovalFailure] = []) { self.failures = failures }
     public var movedSize: Int64 { moved.reduce(0) { $0 + $1.size } }
+    /// Whether some of it is back in its old place, so "moved to the Trash" is no longer true.
+    public func isUndone(by restored: Set<String>) -> Bool { moved.contains { restored.contains($0.original.path) } }
 }
 
 enum RestoreError: LocalizedError {

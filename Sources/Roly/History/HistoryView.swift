@@ -193,7 +193,6 @@ struct HistoryView: View {
         restoring = batch.id
         Task {
             await history.restore(batch, only: item)
-            history.checkTrash()
             restoring = nil
         }
     }

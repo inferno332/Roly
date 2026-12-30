@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let capture = CaptureModel()
     private let accessories = AccessoryWatch()
     private let cleanReminder = CleanReminderWatch()
+    private let finderServices = FinderServices(open: PageRequest.shared.open)
     private(set) lazy var removedApps = RemovedAppsModel(history: history)
     private var menuBar: MenuBarItem?
 
@@ -24,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_: Notification) {
+        NSApp.servicesProvider = finderServices
         menuBar = MenuBarItem(live: live, tools: tools, history: history, capture: capture)
         accessories.applySetting()
         cleanReminder.applySetting()
@@ -50,11 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ])
     }
 
-    /// Apps or a folder dropped on the Dock icon. They are only shown.
-    func application(_: NSApplication, open urls: [URL]) {
-        PageRequest.shared.dropped = urls
-        PageRequest.shared.show()
-    }
+    /// Apps or a folder dropped on the Dock icon.
+    func application(_: NSApplication, open urls: [URL]) { PageRequest.shared.open(urls) }
 
     /// A single-window app would quit with its window, and the menu bar item with it.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }

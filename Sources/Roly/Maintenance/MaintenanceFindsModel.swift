@@ -15,6 +15,8 @@ final class MaintenanceFindsModel {
     var chosenFiles: Set<MaintenanceFind.ID> = []
     var chosenImages: Set<MountedImage.ID> = []
 
+    /// Files that moved, for when they are put back.
+    @ObservationIgnored private var moved: Set<String> = []
     @ObservationIgnored private let library: URL
     @ObservationIgnored private let runner: DiskImages.Runner
 
@@ -61,6 +63,15 @@ final class MaintenanceFindsModel {
         savedStates?.removeAll { gone.contains($0.path) }
         preferences?.removeAll { gone.contains($0.path) }
         chosenFiles.subtract(gone)
+        moved.formUnion(gone)
+    }
+
+    /// Searches again when something found here was put back.
+    func relist(_ restored: Set<String>) async {
+        if result?.isUndone(by: restored) == true { result = nil }
+        guard !moved.isDisjoint(with: restored) else { return }
+        moved.subtract(restored)
+        await scan()
     }
 
     func eject() async {

@@ -40,6 +40,8 @@ cp LICENSE NOTICE.md Resources/AppIcon.icns "$app/Contents/Resources/"
 xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/Localizable.xcstrings
 # What macOS shows when it asks whether Roly may read a folder. It wants the text in Info.plist too, see below.
 xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/InfoPlist.xcstrings
+# The names in the Services menu of Finder. The keys are the names under NSServices below.
+xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/ServicesMenu.xcstrings
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -58,6 +60,19 @@ cat > "$app/Contents/Info.plist" <<P
 <key>CFBundleTypeRole</key><string>Viewer</string>
 <key>LSHandlerRank</key><string>Alternate</string>
 <key>LSItemContentTypes</key><array><string>com.apple.application-bundle</string><string>public.folder</string></array>
+</dict></array>
+<key>NSServices</key><array><dict>
+<key>NSMenuItem</key><dict><key>default</key><string>Uninstall with Roly</string></dict>
+<key>NSMessage</key><string>uninstallWithRoly</string>
+<key>NSPortName</key><string>Roly</string>
+<key>NSRequiredContext</key><dict/>
+<key>NSSendFileTypes</key><array><string>com.apple.application-bundle</string></array>
+</dict><dict>
+<key>NSMenuItem</key><dict><key>default</key><string>Show in Roly Disk Usage</string></dict>
+<key>NSMessage</key><string>showInRolyDiskUsage</string>
+<key>NSPortName</key><string>Roly</string>
+<key>NSRequiredContext</key><dict/>
+<key>NSSendFileTypes</key><array><string>public.folder</string><string>public.volume</string></array>
 </dict></array>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
