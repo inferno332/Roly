@@ -5,6 +5,7 @@ Measured on 31 December 2026 on one Mac (Apple silicon, 10 cores, macOS 27, home
 | Job | Roly | Mole |
 |---|---|---|
 | Caches | 2.4 to 2.6 s | 51 to 54 s (`mo clean --dry-run`) |
+| Sizes of 41 apps | 0.6 s | part of the list below |
 | Build folders | 1.7 to 1.9 s | 14 s (`mo purge --dry-run`) |
 | Installers | 0.01 s | 0.8 s (`mo installer --dry-run`) |
 | List of apps | 0.14 s | 3.5 to 10 s (`mo uninstall --list`) |
