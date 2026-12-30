@@ -373,8 +373,10 @@ struct CacheFinderTests {
 
     @Test func aRunningScriptIsNoticed() async throws {
         let script = try sandbox.file("bin/yarn"), process = Process()
-        try Data("sleep 30\n".utf8).write(to: script)
+        // Waits for input that never comes. With a fixed time it can end before a slow Mac has listed what runs.
+        try Data("read\n".utf8).write(to: script)
         (process.executableURL, process.arguments) = (URL(filePath: "/bin/bash"), [script.path, "install"])
+        process.standardInput = Pipe()
         try process.run()
         defer { process.terminate() }
         let programs = try await ProcessList.current().filter { $0.pid == process.processIdentifier }.flatMap(\.programs)
