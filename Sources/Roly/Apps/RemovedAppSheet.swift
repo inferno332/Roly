@@ -35,6 +35,7 @@ struct RemovedAppSheet: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        HiddenSizeNotice(items: removed.leftovers).padding([.horizontal, .top], 20)
                         LeftoverSection(title: String(localized: "App data"), note: nil,
                                         items: removed.leftovers.filter(\.isCertain), selection: $model.chosen)
                         LeftoverSection(title: String(localized: "Possibly related"),

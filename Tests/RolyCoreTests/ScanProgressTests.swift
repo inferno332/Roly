@@ -60,6 +60,11 @@ struct ScanProgressTests {
         #expect(!progress.isFinished)
     }
 
+    /// The first search already looks into Desktop and Downloads, so by the third one macOS has asked long ago.
+    @Test func doesNotExplainThePermissionQuestionsTooLate() {
+        #expect(!ScanProgress(steps: [.installers]).label.contains("macOS"))
+    }
+
     @Test func passesEachLineAsItArrives() async throws {
         let lines = OSAllocatedUnfairLock<[String]>(initialState: [])
         let data = try await CommandRunner.run(

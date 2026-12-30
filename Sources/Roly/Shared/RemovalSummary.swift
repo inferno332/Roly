@@ -30,9 +30,10 @@ struct RemovalSummary: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(accent)
                     .accessibilityHidden(true)
-                Text("Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash")
+                Text(result.summary)
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if isLastMove {
                     Button("Undo", action: undo)
@@ -40,8 +41,10 @@ struct RemovalSummary: View {
                         .disabled(history.undoable == nil)
                         .help("Put everything back where it was")
                 }
-                Button("Open Trash", action: openTrash)
-                    .ledgerButton()
+                if !result.moved.isEmpty {
+                    Button("Open Trash", action: openTrash)
+                        .ledgerButton()
+                }
                 Button("Hide", systemImage: "xmark", action: dismiss)
                     .labelStyle(.iconOnly)
                     .ledgerGhostButton(compact: true)
@@ -51,8 +54,9 @@ struct RemovalSummary: View {
                 Text("Disk space is freed only after you empty the Trash. To get items back, open History.")
                     .font(.system(size: 12))
                     .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            if !result.failures.isEmpty { RemovalFailures(failures: result.failures) }
+            if !result.failures.isEmpty { RemovalFailures(failures: result.failures, startsOpen: result.moved.isEmpty) }
         }
         .padding(14)
         .background {
@@ -75,5 +79,13 @@ struct RemovalSummary: View {
 
     private func openTrash() {
         NSWorkspace.shared.open(URL.homeDirectory.appending(path: ".Trash"))
+    }
+}
+
+extension RemovalResult {
+    var summary: String {
+        moved.isEmpty
+            ? String(localized: "Nothing was moved to the Trash")
+            : String(localized: "Moved \(moved.count) items (\(bytes(movedSize))) to the Trash")
     }
 }

@@ -160,6 +160,7 @@ struct LeftoversView: View {
                     .padding(.vertical, 18)
             }
 
+            HiddenSizeNotice(items: model.leftovers).padding(.horizontal, 24).padding(.bottom, 4)
             LeftoverSection(
                 title: String(localized: "App data"),
                 note: nil,

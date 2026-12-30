@@ -96,6 +96,18 @@ struct UninstallExplainTests {
         #expect(withCopy.first?.reason == .otherCopy)
     }
 
+    /// A container that Roly may not read is listed with no size, which must not pass for empty.
+    @Test func tellsWhenTheSizeOfAContainerIsHidden() async throws {
+        for path in ["Caches/com.acme.demo/x", "Containers/com.acme.demo/Data/x"] { try sandbox.file("Library/" + path) }
+        let library = sandbox.home.appending(path: "Library")
+        let container = library.appending(path: "Containers/com.acme.demo").path
+        let demo = app("Demo", "com.acme.demo"), catalog = AppCatalog(folders: [], library: library)
+        #expect(await catalog.leftovers(of: demo, installed: [demo]).items.allSatisfy { !$0.isSizeHidden })
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: container)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: container) }
+        #expect(await catalog.leftovers(of: demo, installed: [demo]).items.filter(\.isSizeHidden).map(\.path) == [container])
+    }
+
     @Test func findsDataUnderAnotherNameThanTheApp() async throws {
         let library = sandbox.home.appending(path: "Library")
         for path in ["Application Support/Code/x", "Caches/Google/Chrome/x", "Application Support/Google/Chrome/x", "Application Support/Google/Drive/x",

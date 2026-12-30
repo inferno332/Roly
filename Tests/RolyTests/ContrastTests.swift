@@ -128,8 +128,18 @@ struct ContrastTests {
         #expect(!DisplayContrast.shared.isIncreased)
     }
 
+    /// GitHub's Intel Macs are virtual and have no graphics chip that Metal knows. macOS then ends the whole test run.
+    private nonisolated static let canDraw: Bool = {
+        #if arch(x86_64)
+        var isVirtual: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("kern.hv_vmm_present", &isVirtual, &size, nil, 0) != 0 || isVirtual == 0
+        #else
+        return true
+        #endif
+    }()
+
     /// The name and size of a folder or app stand on coloured paper, also while the pointer lifts it.
-    @Test(arguments: [ColorScheme.light, .dark], [false, true])
+    @Test(.enabled(if: canDraw), arguments: [ColorScheme.light, .dark], [false, true])
     func labelsOnThePaperMapsCanBeRead(_ scheme: ColorScheme, isLifted: Bool) throws {
         let colors = (0..<6).map { CottonCenoteStage.mineralColor(rank: $0, dark: scheme == .dark) } + [.gray, .clear]
         for (rank, color) in colors.enumerated() {

@@ -6,6 +6,8 @@ import RolyCore
 final class StartupModel {
     private(set) var items: [StartupItem] = []
     private(set) var isLoading = false
+    /// Until then an empty list says nothing.
+    private(set) var hasLoaded = false
     private(set) var changing: StartupItem.ID?
     /// Filled in after the list, because each job takes its own question to launchd.
     private(set) var runtimes: [StartupItem.ID: StartupRuntime] = [:]
@@ -25,6 +27,7 @@ final class StartupModel {
         // Badges stay until the page closes, although its items are already seen.
         newLabels = newLabels.intersection(items.map(\.label)).union(memory.newLabels(in: items))
         isLoading = false
+        hasLoaded = true
     }
 
     /// Also asks launchd about each job, which starts one process per item.

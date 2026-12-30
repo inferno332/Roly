@@ -6,10 +6,17 @@ import RolyCore
 /// What stayed where it was, grouped by the reason.
 struct RemovalFailures: View {
     let failures: [RemovalFailure]
-    var title: String?
+    let title: String?
+    @State private var isOpen: Bool
+
+    /// Starts open when nothing else tells what happened.
+    init(failures: [RemovalFailure], title: String? = nil, startsOpen: Bool = false) {
+        (self.failures, self.title) = (failures, title)
+        _isOpen = State(initialValue: startsOpen)
+    }
 
     var body: some View {
-        DisclosureGroup(title ?? String(localized: "\(failures.count) items could not be moved")) {
+        DisclosureGroup(title ?? String(localized: "\(failures.count) items could not be moved"), isExpanded: $isOpen) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(RemovalFailure.Kind.allCases, id: \.self) { kind in

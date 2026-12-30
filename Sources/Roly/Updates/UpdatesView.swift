@@ -27,7 +27,9 @@ struct UpdatesView: View {
                 if model.isChecking {
                     updatesHero(
                         title: String(localized: "Checking for Updates…"),
-                        message: String(localized: "Asking Homebrew, the App Store and each app's website…"),
+                        message: UpdateChecker.hasHomebrew
+                            ? String(localized: "Asking Homebrew, the App Store and each app's website…")
+                            : String(localized: "Asking the App Store and each app's website…"),
                         isChecking: true
                     )
                 } else if !model.hasResults {

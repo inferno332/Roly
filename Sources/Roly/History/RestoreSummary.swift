@@ -14,7 +14,7 @@ struct RestoreSummary: View {
         let accent = failures.isEmpty ? Surface.ok(scheme) : Surface.warn(scheme)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("Restored \(restored.count) items", systemImage: restored.isEmpty ? "xmark.circle" : "checkmark.circle.fill")
+                Label(restored.isEmpty ? "Nothing was restored" : "Restored \(restored.count) items", systemImage: restored.isEmpty ? "xmark.circle" : "checkmark.circle.fill")
                     .foregroundStyle(Surface.ink(scheme))
                 Spacer()
                 if !restored.isEmpty {
@@ -27,7 +27,7 @@ struct RestoreSummary: View {
                     .help("Hide this message")
             }
             if !failures.isEmpty {
-                RemovalFailures(failures: failures, title: String(localized: "\(failures.count) items could not be restored"))
+                RemovalFailures(failures: failures, title: String(localized: "\(failures.count) items could not be restored"), startsOpen: restored.isEmpty)
             }
         }
         .padding(.horizontal, 14)

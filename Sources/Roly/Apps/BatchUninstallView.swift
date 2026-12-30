@@ -90,6 +90,7 @@ struct BatchUninstallView: View {
             .padding(.vertical, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            HiddenSizeNotice(items: model.plan.entries.flatMap(\.leftovers)).padding(.horizontal, 24).padding(.bottom, 14)
             ForEach(model.plan.entries) { entry in
                 HStack(spacing: 12) {
                     AppIcon(url: entry.app.url, fallback: "app")

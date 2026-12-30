@@ -7,6 +7,7 @@ import RolyCore
 
 struct CleanView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(AccessModel.self) private var access
     @Environment(\.colorScheme) private var scheme
     @Bindable var model: CleanModel
     @State private var filter = CleanFilter()
@@ -86,7 +87,7 @@ struct CleanView: View {
             RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20).transition(.rise)
         }
         ForEach(model.warnings, id: \.self) { ErrorBanner(message: $0).padding([.horizontal, .top], 20) }
-        AccessNotice(message: String(localized: "macOS limits what Roly can see, so some caches may be missing from the results."))
+        AccessNotice(message: Self.accessMessage(hasScanned: model.hasScanned))
             .padding([.horizontal, .top], 20)
         if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
     }
@@ -115,8 +116,8 @@ struct CleanView: View {
                         .padding(.top, 10)
 
                     Text(model.hasScanned
-                         ? String(localized: "Everything looks clear right now. Scan again anytime to check caches and build folders.")
-                         : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it."))
+                         ? Self.nothingFound(sawEverything: sawEverything).detail
+                         : String(localized: "Files that apps make again, old installers, data from removed apps, duplicates and large files. Scanning only looks. Nothing moves to the Trash until you select it."))
                         .font(.system(size: 13.5))
                         .foregroundStyle(muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -514,8 +515,26 @@ struct CleanView: View {
             return String(localized: "Done. \(bytes(result.movedSize)) went to the Trash.")
         }
         return model.hasScanned
-            ? String(localized: "All tidy. Nothing to clean up.")
+            ? Self.nothingFound(sawEverything: sawEverything).title
             : String(localized: "Clutter gathers where no one looks.")
+    }
+
+    private var sawEverything: Bool { access.status != .denied && !model.hasFailedSearch }
+
+    /// Calls the Mac tidy only when Roly could look everywhere.
+    static func nothingFound(sawEverything: Bool) -> (title: String, detail: String) {
+        sawEverything
+            ? (String(localized: "All tidy. Nothing to clean up."),
+               String(localized: "Everything looks clear right now. You can scan again anytime."))
+            : (String(localized: "Nothing to clean up in the folders Roly could read."),
+               String(localized: "There may be more in folders that Roly could not read. You can scan again anytime."))
+    }
+
+    /// Before the scan ends it explains the questions macOS is about to ask, after that what the list lacks.
+    static func accessMessage(hasScanned: Bool) -> String {
+        hasScanned
+            ? String(localized: "macOS hides some apps' data and any folder you said no to, so something may be missing here.")
+            : String(localized: "During the scan, macOS may ask about your Desktop, Documents and Downloads folders. With Full Disk Access it does not ask, and Roly finds more.")
     }
 
     private var hasUnselectedRecommended: Bool {
