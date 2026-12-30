@@ -159,7 +159,10 @@ struct AppUsageList: View {
         } label: {
             HStack(spacing: 3) {
                 Text(title)
-                if sort.key == key { Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").font(.caption2) }
+                if sort.key == key {
+                    Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").font(.caption2)
+                        .accessibilityLabel(sort.ascending ? String(localized: "Ascending") : String(localized: "Descending"))
+                }
             }
             // The whole height of the header row takes the click.
             .frame(height: 28)

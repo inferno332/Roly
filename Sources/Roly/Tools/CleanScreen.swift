@@ -163,7 +163,7 @@ private struct CleanScreenHint: View {
             Text("Wipe the screen and keyboard. Hold Esc to exit.")
             Text("Ends in \(Text(timerInterval: state.started...state.ends, countsDown: true))").font(.callout).monospacedDigit()
         }
-        .foregroundStyle(.white.opacity(0.4))
+        .foregroundStyle(.white.opacity(0.5))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black)
         .environment(\.colorScheme, .dark)

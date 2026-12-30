@@ -31,7 +31,7 @@ struct UpdateRow: View {
                         .foregroundStyle(Page.updates.accent(scheme))
                         .padding(.horizontal, 5.5)
                         .padding(.vertical, 1.5)
-                        .background(Surface.tintWash(Page.updates.accent(scheme), scheme), in: RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
+                        .stampGround(Page.updates.accent(scheme), edge: 0)
                     Text(sourceName)
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(muted)

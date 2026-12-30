@@ -231,6 +231,7 @@ private struct SheetMetricCell: View {
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if let tag {
+                    WarningSign(isShown: tagIsWarning).foregroundStyle(warn)
                     Text(tag)
                         .font(.system(size: 10, weight: tagIsWarning ? .bold : .medium, design: .monospaced))
                         .monospacedDigit()

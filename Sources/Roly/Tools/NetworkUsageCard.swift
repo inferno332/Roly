@@ -69,6 +69,8 @@ struct NetworkUsageCard: View {
                 }
             }
         }
+        .announces(model.error)
+        .announces(model.processes.stopResult?.spoken)
         .stopConfirmation($request, model: model.processes)
         // Cancelled when the toggle turns off and when the page closes.
         .task(id: isLive) { if isLive { await model.watchLive() } }
@@ -92,21 +94,30 @@ private struct NetworkUsageRow: View {
         let muted = Surface.muted(scheme)
         let rule = Surface.edge(scheme)
 
+        let received = shortRate(Double(app.received)), sent = shortRate(Double(app.sent))
+
         HStack(spacing: 10) {
-            AppIcon(url: app.group.appURL, fallback: "gearshape", size: 20)
-            Text(app.group.name)
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(ink)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Label(shortRate(Double(app.received)), systemImage: "arrow.down")
-                .font(.system(size: 11.5, design: .monospaced))
-                .foregroundStyle(muted)
-                .frame(width: 100, alignment: .trailing)
-            Label(shortRate(Double(app.sent)), systemImage: "arrow.up")
-                .font(.system(size: 11.5, design: .monospaced))
-                .foregroundStyle(muted)
-                .frame(width: 100, alignment: .trailing)
+            HStack(spacing: 10) {
+                AppIcon(url: app.group.appURL, fallback: "gearshape", size: 20)
+                Text(app.group.name)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Label(received, systemImage: "arrow.down")
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .frame(width: 100, alignment: .trailing)
+                    .accessibilityLabel("Download \(received)")
+                Label(sent, systemImage: "arrow.up")
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .frame(width: 100, alignment: .trailing)
+                    .accessibilityLabel("Upload \(sent)")
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityActions { menu }
+            RowMenuButton(row: app.group.name) { menu }
         }
         .monospacedDigit()
         .padding(.vertical, 7)
@@ -115,8 +126,9 @@ private struct NetworkUsageRow: View {
         .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         .contentShape(.rect)
         .onHover { isHovered = $0 }
-        .contextMenu { ProcessMenu(group: app.group, showReason: { showsReason = true }, stop: stop) }
+        .contextMenu { menu }
         .popover(isPresented: $showsReason) { ProcessReason(group: app.group, startup: []).paperPopover() }
-        .accessibilityElement(children: .combine)
     }
+
+    private var menu: some View { ProcessMenu(group: app.group, showReason: { showsReason = true }, stop: stop) }
 }

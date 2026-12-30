@@ -143,10 +143,13 @@ struct DiskStart: View {
                             .foregroundStyle(muted)
                     }
                     Spacer()
-                    Text("\(capacityBytes(disk.free)) available")
-                        .font(.system(size: 11.5, weight: .bold, design: .monospaced))
-                        .monospacedDigit()
-                        .foregroundStyle(isTight ? warn : ok)
+                    HStack(spacing: 4) {
+                        WarningSign(isShown: isTight)
+                        Text("\(capacityBytes(disk.free)) available")
+                    }
+                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(isTight ? warn : ok)
                 }
 
                 GeometryReader { geo in
@@ -267,7 +270,6 @@ private struct DiskLocationRow: View {
 
     var body: some View {
         let ink = Surface.ink(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         Button(action: action) {
             DiskStartRow(title: title) {
@@ -284,7 +286,7 @@ private struct DiskLocationRow: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(isHovered ? ink.opacity(0.08) : Surface.card(scheme), in: btnShape)
-                    .overlay { btnShape.strokeBorder(strongRule.opacity(isHovered ? 0.65 : 0.42), lineWidth: 1) }
+                    .overlay { btnShape.strokeBorder(Surface.controlEdge(Surface.strongEdge(scheme).opacity(isHovered ? 0.65 : 0.42), scheme), lineWidth: 1) }
             }
             .background(isHovered ? ink.opacity(0.04) : Color.clear)
             .contentShape(Rectangle())

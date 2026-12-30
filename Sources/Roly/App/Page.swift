@@ -66,32 +66,34 @@ enum Page: String, CaseIterable, Identifiable {
         return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 
-    /// Adaptive archival accent tone calibrated for crisp legibility on both newsprint and charcoal.
-    func accent(_ scheme: ColorScheme) -> Color {
-        let dark = scheme == .dark
+    /// Adaptive archival accent tone for the page's own marks. Clean, disk, updates, history and overview also write
+    /// with it, so theirs reach 4.5:1 on the paper; the others reach the 3:1 of a mark.
+    func accent(_ scheme: ColorScheme) -> Color { tone(scheme) }
+
+    var tone: Tone {
         switch self {
-        case .status:
-            return dark ? Color(red: 0.45, green: 0.58, blue: 0.96) : Color(red: 0.18, green: 0.31, blue: 0.78)
-        case .clean:
-            return .brand
-        case .apps:
-            return dark ? Color(red: 0.90, green: 0.55, blue: 0.25) : Color(red: 0.77, green: 0.38, blue: 0.10)
-        case .disk:
-            return dark ? Color(red: 0.83, green: 0.63, blue: 0.37) : Color(red: 0.62, green: 0.42, blue: 0.19)
-        case .history:
-            return dark ? Color(red: 0.74, green: 0.53, blue: 0.68) : Color(red: 0.48, green: 0.29, blue: 0.43)
-        case .processes:
-            return dark ? Color(red: 0.35, green: 0.74, blue: 0.58) : Color(red: 0.14, green: 0.48, blue: 0.35)
-        case .startup:
-            return dark ? Color(red: 0.52, green: 0.59, blue: 0.92) : Color(red: 0.24, green: 0.31, blue: 0.66)
-        case .updates:
-            return dark ? Color(red: 0.36, green: 0.70, blue: 0.83) : Color(red: 0.12, green: 0.43, blue: 0.55)
-        case .maintenance:
-            return dark ? Color(red: 0.52, green: 0.70, blue: 0.61) : Color(red: 0.28, green: 0.43, blue: 0.36)
-        case .tools:
-            return dark ? Color(red: 0.86, green: 0.45, blue: 0.50) : Color(red: 0.66, green: 0.24, blue: 0.30)
+        case .status: Self.statusTone
+        case .clean: .brand
+        case .apps: Self.appsTone
+        case .disk: Self.diskTone
+        case .history: Self.historyTone
+        case .processes: Self.processesTone
+        case .startup: Self.startupTone
+        case .updates: Self.updatesTone
+        case .maintenance: Self.maintenanceTone
+        case .tools: Self.toolsTone
         }
     }
+
+    private static let statusTone = Tone(light: (0.18, 0.31, 0.78), dark: (0.45, 0.58, 0.96))
+    private static let appsTone = Tone(light: (0.77, 0.38, 0.10), dark: (0.90, 0.55, 0.25))
+    private static let diskTone = Tone(light: (0.54, 0.365, 0.165), dark: (0.83, 0.63, 0.37))
+    private static let historyTone = Tone(light: (0.48, 0.29, 0.43), dark: (0.74, 0.53, 0.68))
+    private static let processesTone = Tone(light: (0.14, 0.48, 0.35), dark: (0.35, 0.74, 0.58))
+    private static let startupTone = Tone(light: (0.24, 0.31, 0.66), dark: (0.52, 0.59, 0.92))
+    private static let updatesTone = Tone(light: (0.11, 0.396, 0.506), dark: (0.36, 0.70, 0.83))
+    private static let maintenanceTone = Tone(light: (0.28, 0.43, 0.36), dark: (0.52, 0.70, 0.61))
+    private static let toolsTone = Tone(light: (0.66, 0.24, 0.30), dark: (0.86, 0.45, 0.50))
 
     var color: Color {
         switch self {

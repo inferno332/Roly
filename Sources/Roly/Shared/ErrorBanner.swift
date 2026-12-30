@@ -24,6 +24,9 @@ struct ErrorBanner: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Warning: \(message)"))
+        .accessibilityAddTraits(.isStaticText)
 
         if showsFrame {
             content

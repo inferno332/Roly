@@ -46,3 +46,14 @@ struct StopResultBanner: View {
         }
     }
 }
+
+extension ProcessesModel.StopResult {
+    /// The same words, for VoiceOver.
+    var spoken: String {
+        switch self {
+        case let .quit(name): String(localized: "\(name) quit.")
+        case let .stillOpen(process): String(localized: "\(process.name) is still open. It may be asking you to save.")
+        case let .failed(message): message
+        }
+    }
+}

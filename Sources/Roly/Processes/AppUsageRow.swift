@@ -38,28 +38,34 @@ struct AppUsageRow: View, Equatable {
             HStack(spacing: 10) {
                 chevron
                 AppIcon(url: group.appURL, fallback: "gearshape", size: 18)
+                // VoiceOver reads the numbers of the other columns with the name.
                 Text(group.name).lineLimit(1)
+                    .accessibilityValue(Text(verbatim: ["\(shortMemory(group.memory))", "CPU \(cpuText)", powerText].compactMap(\.self).joined(separator: ", ")))
+                    .accessibilityAddTraits(.updatesFrequently)
                 if pin?.isPinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Pinned") }
-                if group.count > 1 { Text("\(group.count)").font(.caption).foregroundStyle(.secondary).help("\(group.count) processes").accessibilityLabel("\(group.count) processes") }
+                if group.count > 1 { Text("\(group.count)").font(.caption).foregroundStyle(Color.mutedInk).help("\(group.count) processes").accessibilityLabel("\(group.count) processes") }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(shortMemory(group.memory))
                 .frame(width: Self.memoryWidth, alignment: .trailing)
+                .accessibilityHidden(true)
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 // Close to its number, so it does not read as memory.
                 if !compactColumns {
                     FillBar(value: group.cpu / 100, color: isBusy ? .orange : .softBlue, height: 4).frame(width: 48)
                 }
-                Text(verbatim: "\(group.cpu.formatted(.number.precision(.fractionLength(1))))%")
+                Text(verbatim: cpuText)
                     .fontWeight(isBusy ? .semibold : .regular).frame(width: 52, alignment: .trailing)
             }
             .frame(width: compactColumns ? 64 : Self.cpuWidth)
+            .accessibilityHidden(true)
             if !compactColumns {
-                Text(verbatim: group.power.map { $0 < 0.005 ? "0 W" : "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
-                    .foregroundStyle((group.power ?? 0) < 0.005 ? .tertiary : .primary)
+                Text(verbatim: powerText ?? "–")
+                    .foregroundStyle((group.power ?? 0) < 0.005 ? Color.mutedInk : .primary)
                     .frame(width: Self.powerWidth, alignment: .trailing)
-                Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(Color.mutedInk)
                     .frame(width: Self.pidWidth, alignment: .trailing)
             }
             if !compactColumns {
@@ -67,7 +73,7 @@ struct AppUsageRow: View, Equatable {
                     .labelStyle(.iconOnly)
                     .ledgerGhostButton(compact: true)
                     .frame(width: Self.infoWidth, height: 22)
-                    .opacity(isHovered || showsReason ? 1.0 : 0.45)
+                    .opacity(isHovered || showsReason || DisplayContrast.shared.isIncreased ? 1.0 : 0.45)
                     .help("Why Is This Running?")
                     .accessibilityLabel(Text(verbatim: group.name), action: "Why Is This Running?")
                     .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup).paperPopover() }
@@ -111,6 +117,8 @@ struct AppUsageRow: View, Equatable {
 
     private var isLit: Bool { !isMember && focus?.highlighted == group.id }
     private var isBusy: Bool { group.cpu >= 100 }
+    private var cpuText: String { "\(group.cpu.formatted(.number.precision(.fractionLength(1))))%" }
+    private var powerText: String? { group.power.map { $0 < 0.005 ? "0 W" : "\($0.formatted(.number.precision(.fractionLength(2)))) W" } }
 
     private var menu: some View {
         ProcessMenu(group: group, pin: pin, showReason: { showsReason = true }, stop: stop)

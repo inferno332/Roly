@@ -12,7 +12,7 @@ struct RestoreNotice: View {
             RestoreSummary(restored: history.restored, failures: history.failures, dismiss: history.dismissRestore)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
-                .background(Color.black.opacity(scheme == .dark ? 0.16 : 0.032))
+                .background(Surface.strip(scheme))
                 .overlay(alignment: .bottom) { Rectangle().fill(Surface.edge(scheme)).frame(height: 1) }
         }
     }

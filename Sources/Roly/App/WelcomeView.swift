@@ -48,6 +48,7 @@ struct WelcomeView: View {
         }
         .cottonSheetBackground()
         .quittableSheet()
+        .onExitCommand { dismiss() }
         .frame(width: 520)
     }
 

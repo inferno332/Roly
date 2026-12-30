@@ -294,10 +294,7 @@ struct UpdatesView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Button { withMotion(Motion.settle) { isHiddenExpanded.toggle() } } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(muted)
-                        .rotationEffect(.degrees(isHiddenExpanded ? 90 : 0))
+                    DisclosureChevron(isOpen: isHiddenExpanded).foregroundStyle(muted)
                     Text("Hidden (\(model.hidden.count))")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(ink)
@@ -308,6 +305,7 @@ struct UpdatesView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .expandedValue(isHiddenExpanded)
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
             if isHiddenExpanded {

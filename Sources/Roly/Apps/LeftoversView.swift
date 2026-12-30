@@ -391,6 +391,7 @@ private struct QuickPickAppRow: View {
                             Image(systemName: "clock.badge.exclamationmark")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(Surface.warn(scheme))
+                                .accessibilityHidden(true)
                         }
                         Text(subtitle)
                             .font(.system(size: 11))
@@ -408,6 +409,7 @@ private struct QuickPickAppRow: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(isHovered ? ink : muted.opacity(0.65))
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 11)

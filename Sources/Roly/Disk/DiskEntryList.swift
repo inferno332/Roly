@@ -38,10 +38,7 @@ struct DiskEntryList<Row: View>: View {
             .task(id: scrollTarget) { if let scrollTarget { proxy.scrollTo(scrollTarget, anchor: .center) } }
         }
         .contextMenu(forSelectionType: String.self) { paths in
-            if paths.count == 1, let entry = entry(in: paths) {
-                DiskEntryMenu(entry: entry, isSelected: model.selection.paths.contains(entry.path), open: { model.open(entry) }, trash: { pending = entry },
-                              preview: { previewed = URL(filePath: entry.path) }, toggle: { model.toggle(entry) })
-            }
+            if paths.count == 1, let entry = entry(in: paths) { menu(entry) }
         } primaryAction: { paths in
             if let entry = entry(in: paths), entry.isDir { model.open(entry) }
         }
@@ -56,10 +53,18 @@ struct DiskEntryList<Row: View>: View {
     private func rows(_ entries: [DiskReport.Entry]) -> some View { 
         ForEach(entries) { entry in
             let isPicked = model.selection.paths.contains(entry.path)
-            row(entry)
-                .selectionWash(isPicked || current.contains(entry.path) || highlighted == entry.path, color: isPicked ? .brand : .primary)
-                .tag(entry.path)
+            HStack(spacing: 8) {
+                row(entry)
+                RowMenuButton(row: entry.name) { menu(entry) }
+            }
+            .selectionWash(isPicked || current.contains(entry.path) || highlighted == entry.path, color: isPicked ? .brand : .primary)
+            .tag(entry.path)
         }
+    }
+
+    private func menu(_ entry: DiskReport.Entry) -> some View {
+        DiskEntryMenu(entry: entry, isSelected: model.selection.paths.contains(entry.path), open: { model.open(entry) }, trash: { pending = entry },
+                      preview: { previewed = URL(filePath: entry.path) }, toggle: { model.toggle(entry) })
     }
 
     private func entry(in paths: Set<String>) -> DiskReport.Entry? { entries.first { paths.contains($0.path) } }

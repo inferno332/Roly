@@ -28,12 +28,17 @@ struct EmbeddedItemRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(runtime.map(status) ?? "")
+            .accessibilityActions { menu }
             Spacer(minLength: 12)
             if let runtime {
                 Text(status(runtime))
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(runtime.isRunning ? Surface.ok(scheme) : muted)
+                    .accessibilityHidden(true)
             }
+            RowMenuButton(row: item.appName) { menu }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 10)
@@ -42,10 +47,12 @@ struct EmbeddedItemRow: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .help(item.file.path)
-        .contextMenu {
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
-            Button("Copy Label") { Clipboard.copy(item.label) }
-        }
+        .contextMenu { menu }
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
+        Button("Copy Label") { Clipboard.copy(item.label) }
     }
 
     private var kind: String {

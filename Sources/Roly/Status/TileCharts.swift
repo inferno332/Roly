@@ -53,6 +53,7 @@ struct FillBar: View {
     var body: some View {
         let clamped = min(max(value, 0), 1)
         let trackOpacity = scheme == .dark ? 0.15 : 0.11
+        let frame = DisplayContrast.shared.isIncreased ? Surface.edge(scheme) : .primary.opacity(0.16)
         Canvas { context, size in
             // Unfilled 1-bit checkerboard dither track
             let dotSize: CGFloat = 2
@@ -86,7 +87,7 @@ struct FillBar: View {
             }
             // Crisp hairline frame
             context.stroke(Path(CGRect(x: 0.5, y: 0.5, width: max(0, size.width - 1), height: max(0, size.height - 1))),
-                           with: .color(Color.primary.opacity(0.16)), lineWidth: 1)
+                           with: .color(frame), lineWidth: 1)
         }
         .frame(height: height)
         .accessibilityHidden(true)
@@ -116,7 +117,7 @@ struct TrendChart: View {
                     Text("Highest \(format(highest))").monospacedDigit()
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.mutedInk)
             }
             .accessibilityElement(children: .combine)
         }

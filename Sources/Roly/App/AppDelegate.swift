@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_: Notification) {
+        DisplayContrast.shared.follow()
         NSApp.servicesProvider = finderServices
         menuBar = MenuBarItem(live: live, tools: tools, history: history, capture: capture)
         accessories.applySetting()

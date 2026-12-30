@@ -19,6 +19,7 @@ struct CleanFilesButton: View {
         }
         .ledgerGhostButton(compact: true)
         .help("See every file in this row")
+        .accessibilityLabel(Text(verbatim: "\(item.title), ") + Text("\(item.requests.count) items"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) { CleanFilesList(item: item).paperPopover() }
     }
 }
@@ -46,17 +47,19 @@ private struct CleanFilesList: View {
                                 .foregroundStyle(Surface.ink(scheme))
                                 .lineLimit(1).truncationMode(.middle)
                                 .help(file.path)
+                                .accessibilityValue(bytes(file.size))
+                                .accessibilityActions { showInFinder(file.path) }
                             Spacer(minLength: 8)
+                            RowMenuButton(row: name(file.path)) { showInFinder(file.path) }
                             Text(bytes(file.size))
                                 .font(.system(size: 11.5, design: .monospaced))
                                 .foregroundStyle(Surface.muted(scheme))
+                                .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 5)
                         .contentShape(.rect)
-                        .contextMenu {
-                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: file.path)]) }
-                        }
+                        .contextMenu { showInFinder(file.path) }
                     }
                 }
                 .padding(.vertical, 6)
@@ -65,6 +68,10 @@ private struct CleanFilesList: View {
         }
         .frame(width: 460)
         .background { CottonPaperFill() }
+    }
+
+    private func showInFinder(_ path: String) -> some View {
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)]) }
     }
 
     /// The part below the folder the row already names.

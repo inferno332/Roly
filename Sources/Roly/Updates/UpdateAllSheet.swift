@@ -49,7 +49,7 @@ struct UpdateAllSheet: View {
             }
             HStack {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.ledgerButton()
+                Button("Cancel", role: .cancel) { dismiss() }.ledgerButton().keyboardShortcut(.cancelAction)
                 Button("Update") {
                     start(Set(openApps.map(\.id)).subtracting(closing))
                     dismiss()

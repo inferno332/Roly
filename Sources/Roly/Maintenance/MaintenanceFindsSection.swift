@@ -76,10 +76,7 @@ struct MaintenanceFindsSection: View {
         if let finds, !finds.isEmpty {
             Button { withMotion(Motion.settle) { isExpanded.wrappedValue.toggle() } } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(muted)
-                        .rotationEffect(.degrees(isExpanded.wrappedValue ? 90 : 0))
+                    DisclosureChevron(isOpen: isExpanded.wrappedValue).foregroundStyle(muted)
                     Text("\(title) (\(finds.count))")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(ink)
@@ -90,6 +87,7 @@ struct MaintenanceFindsSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .expandedValue(isExpanded.wrappedValue)
             .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
             if isExpanded.wrappedValue {
@@ -106,11 +104,16 @@ struct MaintenanceFindsSection: View {
                                 .font(.system(size: 10.5, design: .monospaced))
                                 .foregroundStyle(muted)
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(bytes(find.size))
+                        .accessibilityActions { showInFinder(find.path) }
                         Spacer(minLength: 10)
+                        RowMenuButton(row: find.name) { showInFinder(find.path) }
                         Text(bytes(find.size))
                             .font(.system(size: 11.5, design: .monospaced))
                             .monospacedDigit()
                             .foregroundStyle(muted)
+                            .accessibilityHidden(true)
                     }
                     .padding(.leading, 44)
                     .padding(.trailing, 24)
@@ -142,10 +145,7 @@ struct MaintenanceFindsSection: View {
                 HStack(spacing: 8) {
                     Button { withMotion(Motion.settle) { showImages.toggle() } } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(muted)
-                                .rotationEffect(.degrees(showImages ? 90 : 0))
+                            DisclosureChevron(isOpen: showImages).foregroundStyle(muted)
                             Text("Disk images nobody is using (\(images.count))")
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(ink)
@@ -154,6 +154,7 @@ struct MaintenanceFindsSection: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .expandedValue(showImages)
 
                     Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
                         .ledgerButton()
@@ -170,7 +171,9 @@ struct MaintenanceFindsSection: View {
                             Text(image.name)
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(ink)
+                                .accessibilityActions { showInFinder(image.imagePath) }
                             Spacer()
+                            RowMenuButton(row: image.name) { showInFinder(image.imagePath) }
                         }
                         .padding(.leading, 44)
                         .padding(.trailing, 24)

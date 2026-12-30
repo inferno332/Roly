@@ -13,12 +13,11 @@ private struct PaperPopover: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Secondary text becomes a lighter ink instead of the system's gray.
             .foregroundStyle(Surface.ink(scheme))
             .background {
                 // A tone above the page it lies on, and larger than the content, so the arrow is the same paper.
                 CottonPaperFill()
-                    .overlay(.white.opacity(scheme == .dark ? 0.06 : 0.5))
+                    .overlay(Surface.popoverSheen(scheme))
                     .padding(-40)
             }
     }

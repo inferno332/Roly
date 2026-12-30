@@ -41,9 +41,9 @@ final class AppIconStore: @unchecked Sendable {
         if let hit = cache.object(forKey: path as NSString) { return hit }
         let task: Task<CGImage?, Never> = lock.withLock {
             if let existing = inflight[path] { return existing }
-            let created = Task.detached(priority: .userInitiated) { [cache, questions, read] in
+            let created = Task.detached(priority: .userInitiated) { [self] in
                 await withCheckedContinuation { (answer: CheckedContinuation<CGImage?, Never>) in
-                    questions.addOperation {
+                    questions.addOperation { [self] in
                         let icon = read(path)
                         if let icon { cache.setObject(icon, forKey: path as NSString) }
                         answer.resume(returning: icon)

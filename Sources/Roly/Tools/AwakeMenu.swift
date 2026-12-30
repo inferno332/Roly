@@ -42,7 +42,7 @@ struct AwakeMenu: View {
             DatePicker("Keep awake until", selection: $time, displayedComponents: .hourAndMinute)
             HStack {
                 Spacer()
-                Button("Cancel") { isPicking = false }.ledgerButton()
+                Button("Cancel") { isPicking = false }.ledgerButton().keyboardShortcut(.cancelAction)
                 Button("Start") {
                     let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
                     awake.start(until: AwakePolicy.next(hour: parts.hour ?? 0, minute: parts.minute ?? 0, after: .now))

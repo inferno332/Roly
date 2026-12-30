@@ -46,6 +46,7 @@ struct DiskReview: View {
         .padding(20)
         .cottonSheetBackground()
         .quittableSheet()
+        .onExitCommand { dismiss() }
         .frame(width: 520, height: 420)
         .onChange(of: items.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
     }

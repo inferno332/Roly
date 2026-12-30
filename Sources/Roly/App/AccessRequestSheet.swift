@@ -43,6 +43,7 @@ struct AccessRequestSheet: View {
                 .ledgerButton()
                 Button("Later") { dismiss() }
                     .ledgerButton()
+                    .keyboardShortcut(.cancelAction)
                 Button("Open System Settings") { NSWorkspace.shared.open(FullDiskAccess.settingsURL) }
                     .ledgerPrimaryButton(compact: true)
                     .keyboardShortcut(.defaultAction)

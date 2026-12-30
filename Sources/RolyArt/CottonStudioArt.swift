@@ -487,19 +487,13 @@ public struct CottonOverviewStage: View {
                 if let onSelectPart {
                     let stageX = max(reservedLeft + 12, rect.minX + rect.width * 0.65)
                     let stageW = max(60, W - stageX - 12)
-                    Button { onSelectPart(.roly) } label: {
-                        Color.clear.frame(width: stageW, height: rect.height * 0.36).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.62)
-                    .accessibilityHidden(true)
+                    ArtHitArea { onSelectPart(.roly) }
+                        .frame(width: stageW, height: rect.height * 0.36)
+                        .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.62)
 
-                    Button { onSelectPart(.memory) } label: {
-                        Color.clear.frame(width: stageW, height: rect.height * 0.22).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.89)
-                    .accessibilityHidden(true)
+                    ArtHitArea { onSelectPart(.memory) }
+                        .frame(width: stageW, height: rect.height * 0.22)
+                        .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.89)
 
                     SceneLabels(
                         labels: [OfficePart.papers, .parcels].compactMap { part in
@@ -622,6 +616,7 @@ public struct CottonCenoteStage: View {
                         .frame(width: baseRect.width * 0.5, height: baseRect.width * 0.5)
                         .contentShape(Circle())
                         .onTapGesture(perform: onTapCore)
+                        .accessibilityHidden(true)
                         .position(x: baseRect.minX + baseRect.width * 0.61, y: baseRect.midY)
                 }
             }
@@ -630,6 +625,10 @@ public struct CottonCenoteStage: View {
                 updateScanAnimation()
             }
             .onChange(of: isScanning) { _, _ in
+                updateScanAnimation()
+            }
+            // Also while it scans: the pulse would go on for as long as the scan does.
+            .onChange(of: reduceMotion) { _, _ in
                 updateScanAnimation()
             }
         }
