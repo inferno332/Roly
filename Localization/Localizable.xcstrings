@@ -13972,6 +13972,646 @@
           }
         }
       }
+    },
+    "Leave the folder itself alone, and look inside for what takes the space.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên thư mục này và xem bên trong để biết thứ gì chiếm chỗ."
+          }
+        }
+      }
+    },
+    "Leave it alone. macOS looks after it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên. macOS tự quản lý thư mục này."
+          }
+        }
+      }
+    },
+    "Clean Up finds what can go here and leaves the rest.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp tìm những gì xóa được ở đây và giữ lại phần còn lại."
+          }
+        }
+      }
+    },
+    "Settings and data of your apps and of macOS.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt và dữ liệu của macOS và các ứng dụng của bạn."
+          }
+        }
+      }
+    },
+    "Settings and data that all users of this Mac share.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt và dữ liệu mà mọi người dùng trên máy Mac này dùng chung."
+          }
+        }
+      }
+    },
+    "Data that apps need to work, in a folder for each app or maker.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu ứng dụng cần để hoạt động. Mỗi ứng dụng hoặc nhà phát triển có một thư mục."
+          }
+        }
+      }
+    },
+    "Many apps keep all their files here, each in a folder of its own. Your documents can be among them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhiều ứng dụng lưu mọi tệp của mình ở đây, mỗi ứng dụng một thư mục. Trong đó có thể có tài liệu của bạn."
+          }
+        }
+      }
+    },
+    "Files that apps of the same maker share. Chats, notes and mail can be among them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp mà các ứng dụng của cùng một nhà phát triển dùng chung. Trong đó có thể có tin nhắn, ghi chú và thư."
+          }
+        }
+      }
+    },
+    "Files of background programs, each in a folder of its own.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp của các chương trình chạy nền, mỗi chương trình một thư mục."
+          }
+        }
+      }
+    },
+    "Files that apps can make or download again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp mà ứng dụng có thể tạo hoặc tải lại."
+          }
+        }
+      }
+    },
+    "Your files in iCloud Drive, and what apps keep there.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp của bạn trong iCloud Drive và những gì ứng dụng lưu ở đó."
+          }
+        }
+      }
+    },
+    "What you delete here is also deleted on your other devices. To free space only on this Mac, choose Remove Download in Finder.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì bạn xóa ở đây cũng bị xóa trên các thiết bị khác. Để chỉ giải phóng chỗ trên máy Mac này, chọn Xóa bản tải về trong Finder."
+          }
+        }
+      }
+    },
+    "Your files in Dropbox, Google Drive, OneDrive and other cloud services.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp của bạn trong Dropbox, Google Drive, OneDrive và các dịch vụ đám mây khác."
+          }
+        }
+      }
+    },
+    "What you delete here is also deleted in the cloud. To free space only on this Mac, make files online-only in Finder.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì bạn xóa ở đây cũng bị xóa trên đám mây. Để chỉ giải phóng chỗ trên máy Mac này, hãy chuyển tệp sang chỉ trực tuyến trong Finder."
+          }
+        }
+      }
+    },
+    "What macOS needs to sync iCloud Drive and other cloud storage. Files that are not uploaded yet can be in here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì macOS cần để đồng bộ iCloud Drive và các dịch vụ đám mây khác. Trong đó có thể có tệp chưa tải lên."
+          }
+        }
+      }
+    },
+    "Records of what you do on this Mac, for the suggestions of Siri and macOS.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chép về việc bạn làm trên máy Mac này, để Siri và macOS đưa ra gợi ý."
+          }
+        }
+      }
+    },
+    "The Spotlight index of what is inside your apps, such as mail and notes.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ mục Spotlight cho nội dung bên trong các ứng dụng, như thư và ghi chú."
+          }
+        }
+      }
+    },
+    "Working files of the part of macOS that finds text and objects in your pictures.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp làm việc của phần macOS chuyên tìm chữ và đồ vật trong hình ảnh của bạn."
+          }
+        }
+      }
+    },
+    "Moving wallpapers and screen savers that macOS has downloaded.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hình nền động và trình bảo vệ màn hình mà macOS đã tải về."
+          }
+        }
+      }
+    },
+    "Your chats in Messages, with their photos and files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các cuộc trò chuyện của bạn trong Tin nhắn, kèm ảnh và tệp."
+          }
+        }
+      }
+    },
+    "Your mail in the Mail app, with its attachments.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư của bạn trong ứng dụng Mail, kèm các tệp đính kèm."
+          }
+        }
+      }
+    },
+    "Backups of your iPhone and iPad. Without them you cannot restore a device from this Mac.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu iPhone và iPad của bạn. Nếu không có chúng, bạn không thể khôi phục thiết bị từ máy Mac này."
+          }
+        }
+      }
+    },
+    "macOS itself, and what it has downloaded for its own use.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính macOS và những gì macOS đã tải về để tự dùng."
+          }
+        }
+      }
+    },
+    "Parts of macOS that it downloads when needed, such as languages, Siri voices and AI models.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các phần của macOS được tải về khi cần, như ngôn ngữ, giọng nói Siri và mô hình AI."
+          }
+        }
+      }
+    },
+    "Working files of macOS, such as logs, databases and temporary files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp làm việc của macOS, như log, cơ sở dữ liệu và tệp tạm."
+          }
+        }
+      }
+    },
+    "Memory that macOS keeps on the disk, for sleep and for when the memory is full.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phần bộ nhớ macOS ghi ra ổ đĩa, dùng khi máy ngủ và khi bộ nhớ đầy."
+          }
+        }
+      }
+    },
+    "The log of macOS and your apps, for finding faults.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log của macOS và các ứng dụng, dùng để tìm lỗi."
+          }
+        }
+      }
+    },
+    "Leave it alone. macOS deletes old entries by itself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên. macOS tự xóa các mục cũ."
+          }
+        }
+      }
+    },
+    "Temporary files and caches of macOS and your apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tạm và bộ nhớ đệm của macOS và các ứng dụng."
+          }
+        }
+      }
+    },
+    "Leave it alone. Open apps can still need these files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên. Các ứng dụng đang mở có thể vẫn cần những tệp này."
+          }
+        }
+      }
+    },
+    "The apps and tools that you installed with Homebrew.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các ứng dụng và công cụ bạn đã cài bằng Homebrew."
+          }
+        }
+      }
+    },
+    "Uninstall what you do not use with “brew uninstall” in Terminal. “brew cleanup” deletes old versions.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ những gì không dùng bằng “brew uninstall” trong Terminal. “brew cleanup” xóa các phiên bản cũ."
+          }
+        }
+      }
+    },
+    "Data of Xcode and other developer tools.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu của Xcode và các công cụ lập trình khác."
+          }
+        }
+      }
+    },
+    "Apple's tools for Terminal, such as git and Swift. Homebrew needs them too.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các công cụ của Apple cho Terminal, như git và Swift. Homebrew cũng cần chúng."
+          }
+        }
+      }
+    },
+    "Leave it alone if you use Homebrew or write software.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên nếu bạn dùng Homebrew hoặc lập trình."
+          }
+        }
+      }
+    },
+    "Systems for the simulators of Xcode, and files made from them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ điều hành cho các máy giả lập của Xcode và những tệp được tạo từ đó."
+          }
+        }
+      }
+    },
+    "The simulators of Xcode, with the apps and data in them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các máy giả lập của Xcode, kèm ứng dụng và dữ liệu bên trong."
+          }
+        }
+      }
+    },
+    "Build files, settings and archived apps of Xcode. Archives and settings cannot be made again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp build, cài đặt và các ứng dụng đã lưu trữ của Xcode. Bản lưu trữ và cài đặt không tạo lại được."
+          }
+        }
+      }
+    },
+    "What Xcode builds from your projects.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì Xcode build từ các dự án của bạn."
+          }
+        }
+      }
+    },
+    "Safe to remove while Xcode is closed. Xcode makes it again, so the next build takes longer.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa được khi Xcode đang đóng. Xcode sẽ tạo lại, nên lần build tiếp theo lâu hơn."
+          }
+        }
+      }
+    },
+    "System files that Xcode copied from your devices to test apps on them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp hệ thống Xcode đã sao chép từ các thiết bị của bạn để thử ứng dụng trên đó."
+          }
+        }
+      }
+    },
+    "Safe to remove while Xcode is closed. Xcode copies them again when you connect a device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa được khi Xcode đang đóng. Xcode sẽ sao chép lại khi bạn kết nối thiết bị."
+          }
+        }
+      }
+    },
+    "Your profile in the browser: bookmarks, history, saved passwords and extensions.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ của bạn trong trình duyệt: dấu trang, lịch sử, mật khẩu đã lưu và tiện ích."
+          }
+        }
+      }
+    },
+    "Leave the folder alone. Delete browsing data in the settings of the browser.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên thư mục này. Xóa dữ liệu duyệt web trong phần cài đặt của trình duyệt."
+          }
+        }
+      }
+    },
+    "Your chats in Telegram, with their photos and files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các cuộc trò chuyện của bạn trong Telegram, kèm ảnh và tệp."
+          }
+        }
+      }
+    },
+    "Your chats in WhatsApp, with their photos and files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các cuộc trò chuyện của bạn trong WhatsApp, kèm ảnh và tệp."
+          }
+        }
+      }
+    },
+    "Your chats in Zalo, with their photos and files.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các cuộc trò chuyện của bạn trong Zalo, kèm ảnh và tệp."
+          }
+        }
+      }
+    },
+    "Data that the apps of Microsoft Office share. The mail of Outlook is in here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu các ứng dụng Microsoft Office dùng chung. Thư của Outlook nằm trong này."
+          }
+        }
+      }
+    },
+    "The images, containers and volumes of Docker.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các image, container và volume của Docker."
+          }
+        }
+      }
+    },
+    "The containers and Linux machines of OrbStack.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các container và máy Linux của OrbStack."
+          }
+        }
+      }
+    },
+    "Settings and other data of Visual Studio Code.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt và dữ liệu khác của Visual Studio Code."
+          }
+        }
+      }
+    },
+    "Settings of the code editor, and the extensions you added to it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt của trình soạn thảo mã và các tiện ích bạn đã thêm."
+          }
+        }
+      }
+    },
+    "Packages that npm has downloaded for your projects.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các gói npm đã tải về cho dự án của bạn."
+          }
+        }
+      }
+    },
+    "Packages that pnpm shares between your projects, and tools you installed with it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các gói pnpm dùng chung giữa các dự án của bạn và công cụ bạn đã cài bằng pnpm."
+          }
+        }
+      }
+    },
+    "Downloads and settings of Gradle, which builds Android and Java apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải về và cài đặt của Gradle, công cụ build ứng dụng Android và Java."
+          }
+        }
+      }
+    },
+    "Downloads of Cargo for Rust projects, and tools you installed with it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp Cargo tải về cho các dự án Rust và công cụ bạn đã cài bằng Cargo."
+          }
+        }
+      }
+    },
+    "What Go has downloaded for your projects, and tools you installed with it. Your own code can be in here too.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì Go đã tải về cho dự án của bạn và công cụ bạn đã cài bằng Go. Mã nguồn của bạn cũng có thể nằm trong này."
+          }
+        }
+      }
+    },
+    "Tools, systems and emulators of Android Studio.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công cụ, hệ điều hành và máy giả lập của Android Studio."
+          }
+        }
+      }
+    },
+    "The AI models of Ollama, and its settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các mô hình AI của Ollama và cài đặt của nó."
+          }
+        }
+      }
+    },
+    "Settings, chats and other work of an AI tool for developers.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt, các cuộc trò chuyện và nội dung làm việc khác của một công cụ AI cho lập trình viên."
+          }
+        }
+      }
+    },
+    "Caches of tools for Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm của các công cụ trong Terminal."
+          }
+        }
+      }
+    },
+    "Programs and data of tools for Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chương trình và dữ liệu của các công cụ trong Terminal."
+          }
+        }
+      }
+    },
+    "%@ keeps its data here. Your documents can be in it too.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lưu dữ liệu ở đây. Trong đó cũng có thể có tài liệu của bạn."
+          }
+        }
+      }
+    },
+    "Leave the folder alone. Free the space in the app itself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy để nguyên thư mục này. Giải phóng chỗ ngay trong ứng dụng đó."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

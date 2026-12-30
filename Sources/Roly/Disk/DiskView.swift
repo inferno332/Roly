@@ -50,7 +50,7 @@ struct DiskView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         topStrip
                         notices
-                        DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go) {
+                        DiskSummary(report: report, trail: model.trail, growth: model.growth, note: model.note(for: report.path), open: model.go) {
                             LedgerSearchField(text: $query, prompt: String(localized: "Search this folder"), width: showsWideTable ? 210 : 168)
                         }
                         content(report)
@@ -98,8 +98,8 @@ struct DiskView: View {
             Button("Move to Trash", role: .destructive) { Task { await model.trash([entry], using: history) } }
             Button("Cancel", role: .cancel) {}
         } message: { entry in
-            let details = Text("\(bytes(entry.size)) at \(entry.path)")
-            if [CleanItem].isInCloud(entry.path) { details + Text(verbatim: "\n" + CleanItem.syncWarning(1)) } else { details }
+            let more = [model.note(for: entry.path)?.summary, [CleanItem].isInCloud(entry.path) ? CleanItem.syncWarning(1) : nil]
+            Text("\(bytes(entry.size)) at \(entry.path)") + Text(verbatim: more.compactMap { $0 }.map { "\n" + $0 }.joined())
         }
         .task(id: model.selection.paths) {
             let paths = model.selection.toMove.map(\.path)
@@ -202,7 +202,7 @@ struct DiskView: View {
             let ranks = Dictionary(model.entries.enumerated().map { ($0.element.path, $0.offset) }) { first, _ in first }
             let found = report.matching(query, in: model.entries)
             DiskEntryList(model: model, entries: found, highlighted: hoveredPath, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
-                DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path],
+                DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], note: model.note(for: entry.path),
                         color: DiskPaperMap.color(of: entry, rank: ranks[entry.path] ?? 0, scheme), compact: !showsWideTable) {
                     hoveredPath = nil
                     model.open(entry)

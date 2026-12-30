@@ -286,4 +286,29 @@ struct DiskModelTests {
             #expect(Set(model.selection.toMove.map(\.name)) == ["left.mov", "link", "deep.mov"])
         }
     }
+
+    /// `com.acme.notes` says little. Nothing on this Mac is read or asked about here.
+    @Test func containersAreNamedAfterTheirApps() async throws {
+        let library = URL.homeDirectory.path + "/Library", containers = library + "/Containers"
+        let known = containers + "/com.acme.notes", unknown = containers + "/com.gone.app"
+        let model = DiskModel(
+            folder: URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)"),
+            analyze: { folder in
+                let paths = folder.path == containers ? [known, unknown] : [containers]
+                let entries = paths.map { DiskReport.Entry(path: $0, size: 100, isDir: true) }
+                return DiskReport(path: folder.path, entries: entries, largeFiles: [], totalSize: 200, scanStatus: .partial)
+            },
+            appNames: { paths in
+                #expect(paths.allSatisfy { ContainerOwners.isContainer($0) }, "Only containers are asked about")
+                return paths.contains(known) ? [known: "Acme Notes"] : [:]
+            })
+        model.start(at: URL(filePath: library))
+        await wait { !model.isScanning }
+        #expect(model.note(for: containers) != nil && model.note(for: known) == nil)
+
+        model.open(try entry("Containers", in: model))
+        await wait { !model.isScanning && model.note(for: known) != nil }
+        #expect(model.note(for: known)?.purpose.contains("Acme Notes") == true)
+        #expect(model.note(for: unknown) == nil)
+    }
 }

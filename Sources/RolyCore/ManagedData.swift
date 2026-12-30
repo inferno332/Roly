@@ -119,13 +119,11 @@ public struct ManagedData: Sendable {
     ]
 
     /// Folders that carry a version or a platform in their name. Each is a row of its own.
-    private var families: [(name: String, folder: String, matches: @Sendable (String) -> Bool)] {
-        [
-            ("Android Studio cache", home + "/Library/Caches/Google", { $0.hasPrefix("AndroidStudio") }),
-            // The systems that Xcode downloads for simulators, one folder for each platform. iOS 26 takes 8 GB.
-            ("Simulator runtimes", root + "/System/Library/AssetsV2", { $0.hasSuffix("SimulatorRuntime") }),
-        ]
-    }
+    private static let families: [(name: String, folder: String, matches: @Sendable (String) -> Bool)] = [
+        ("Android Studio cache", "~/Library/Caches/Google", { $0.hasPrefix("AndroidStudio") }),
+        // The systems that Xcode downloads for simulators, one folder for each platform. iOS 26 takes 8 GB.
+        ("Simulator runtimes", "/System/Library/AssetsV2", { $0.hasSuffix("SimulatorRuntime") }),
+    ]
     private static let protected = [
         ("Mail data", "Library/Mail"),
         ("Mail downloads", "Library/Mail Downloads"),
@@ -141,6 +139,21 @@ public struct ManagedData: Sendable {
         ("WhatsApp data", "Library/Group Containers/group.net.whatsapp.WhatsApp.shared"),
         ("Outlook data", "Library/Group Containers/UBF8T346G9.Office/Outlook/Outlook 15 Profiles"),
     ]
+
+    /// By folder, in the form of `FolderNote.places`.
+    static let names: [String: String] = {
+        var names = Dictionary(uniqueKeysWithValues: shared.map { ($1, $0) })
+        for (name, folder) in open + protected { names["~/" + folder] = name }
+        return names
+    }()
+
+    /// The name of the row for the folder at `place`, such as `~/.ollama/models`. Reads nothing. Video libraries have none here,
+    /// as only the rendered parts in them are counted.
+    static func name(at place: String) -> String? {
+        if let name = names[place] { return name }
+        let parent = (place as NSString).deletingLastPathComponent, folder = (place as NSString).lastPathComponent
+        return families.first { $0.folder == parent && $0.matches(folder) }?.name
+    }
 
     /// Video editors keep the parts they have rendered inside the library, for each project. They make them again when needed.
     private static let libraries = [("iMovie render files", "imovielibrary"), ("Final Cut render files", "fcpbundle")]
@@ -162,9 +175,10 @@ public struct ManagedData: Sendable {
     public func search() async -> [ManagedItem] {
         let places = Self.open + (canReadProtected ? Self.protected : [])
         var names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) } + Self.shared.map { (root + $1, $0) })
-        for family in families {
-            let inside = (try? FileManager.default.contentsOfDirectory(atPath: family.folder)) ?? []
-            for folder in inside.filter(family.matches) { names[family.folder + "/" + folder] = family.name }
+        for family in Self.families {
+            let parent = family.folder.hasPrefix("~") ? home + family.folder.dropFirst() : root + family.folder
+            let inside = (try? FileManager.default.contentsOfDirectory(atPath: parent)) ?? []
+            for folder in inside.filter(family.matches) { names[parent + "/" + folder] = family.name }
         }
         // `fts` does not follow a link, so a folder that was moved elsewhere measures as nothing.
         let found = names.keys.filter { FileStamp(path: $0).exists }

@@ -68,6 +68,8 @@ public struct PathGuard: Sendable {
         "library/application support/callhistorytransactions", "library/application support/clouddocs",
         "library/application support/icloud", "library/application support/com.apple.tcc",
         "library/application support/com.apple.sharedfilelist",
+        // Cloud storage, with files on their way to the cloud.
+        "library/application support/fileprovider",
     ]
     private static let sealedSuffixes = [".photoslibrary", ".keychain", ".keychain-db"]
 
@@ -127,6 +129,8 @@ public struct PathGuard: Sendable {
         let url = try validate(path, for: purpose)
         // The path may lead there through a link.
         try checkOwner(url.path)
+        // What is inside can still be picked.
+        if purpose == .userFile, FolderNote.at(url.path, home: home)?.hasToStay == true { throw PathRejection.protected }
         if ProtectedPaths.blocks(url.path, protected) || ProtectedPaths.blocks(path, protected) { throw PathRejection.excluded }
         return url
     }

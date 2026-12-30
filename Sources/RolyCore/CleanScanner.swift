@@ -7,7 +7,7 @@ public struct CleanScanner: Sendable {
     /// The name of the installed app with a bundle ID.
     private let appName: @Sendable (String) -> String?
 
-    public init(home: String = URL.homeDirectory.path) { self.init(home: home) { AppLookup.url(of: $0)?.deletingPathExtension().lastPathComponent } }
+    public init(home: String = URL.homeDirectory.path) { self.init(home: home, appName: AppLookup.name) }
 
     init(home: String, appName: @escaping @Sendable (String) -> String?) {
         self.home = home
@@ -184,7 +184,7 @@ public struct CleanScanner: Sendable {
         if let service = Self.serviceName(name) { return service }
         // `com.tinyspeck.slackmacgap` says little, and so does `ZaloData`. The path below the title still shows it.
         if let app = Self.folderApps[name] { return appName(app) ?? name }
-        return name.contains(".") ? AppLookup.possibleIDs(in: name).lazy.compactMap(appName).first ?? name : name
+        return AppLookup.owner(ofFolder: name, appName: appName) ?? name
     }
 
     /// Folders that carry another name than their app.
