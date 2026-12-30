@@ -52,7 +52,7 @@ public struct DuplicateFinder: Sendable {
                 result.items += extra.map { file, clone in
                     let size = clone.map { counted.insert($0).inserted } == false ? 0 : file.size
                     return CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
-                                     location: file.path, requests: [.init(path: file.path, size: size, purpose: .userFile, stamp: file.stamp, kept: kept)])
+                                     location: file.path, requests: [.init(path: file.path, size: size, purpose: .userFile, stamp: file.stamp, kept: [kept])])
                 }
             }
         }

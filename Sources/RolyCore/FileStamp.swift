@@ -34,8 +34,8 @@ public struct FileStamp: Equatable, Sendable {
     public func matches(_ path: String) -> Bool { exists && self == FileStamp(path: path) }
 }
 
-/// The copy of a duplicate that stays. It must still be there, unchanged, when
-/// another copy is moved.
+/// The copy of a duplicate or a packed file that stays. It must still be there, unchanged, when
+/// the other copy or the archive is moved.
 public struct KeptCopy: Equatable, Sendable {
     let path: String
     let stamp: FileStamp

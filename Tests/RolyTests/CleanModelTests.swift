@@ -62,13 +62,14 @@ struct CleanModelTests {
             let first = try home.file("Movies/first.mov"), second = try home.file("Movies/second.mov")
             let kept = KeptCopy(path: first.path, stamp: FileStamp(path: first.path))
             let copy = CleanItem(category: .duplicate, title: "second.mov, same as first.mov", location: second.path,
-                                 requests: [.init(path: second.path, size: 100, purpose: .userFile, kept: kept)])
+                                 requests: [.init(path: second.path, size: 100, purpose: .userFile, kept: [kept])])
             let large = row(first, .largeFile, .userFile)
             let model = model(home)
             await model.add([copy])
             model.selection = [copy.id]
             await model.moveSelected(using: home.history)
-            // As after a new scan, which finds one copy.
+            // A new scan finds one copy.
+            model.clear()
             await model.add([large])
             model.selection = [large.id]
 
@@ -400,6 +401,28 @@ struct CleanModelTests {
             await model.moveSelected(using: home.history)
 
             #expect(!home.exists(outer) && model.items.isEmpty)
+        }
+    }
+
+    /// What came out of an archive is the reason to offer the archive, so only one of the two is on the page.
+    @Test func listsAnArchiveOrItsFilesButNeverBoth() async throws {
+        try await TestHome.run { home in
+            let archive = try home.file("Downloads/Papers.zip"), inside = try home.file("Downloads/Papers/film.mov"), other = try home.file("Downloads/b.mov")
+            let kept = KeptCopy(path: inside.path, stamp: FileStamp(path: inside.path))
+            let packed = CleanItem(category: .downloadRemains, title: "Papers.zip", location: archive.path,
+                                   requests: [.init(path: archive.path, size: 100, purpose: .userFile, kept: [kept])])
+            let model = model(home)
+            await model.add([packed])
+            // The archive as a large file, a file from it, the folder around that file, and one that has nothing to do with it.
+            await model.add([row(archive, .largeFile, .userFile), row(inside, .largeFile, .userFile), row(other, .largeFile, .userFile)])
+            await model.add([row(inside.deletingLastPathComponent(), .project, .userFile)])
+            #expect(model.items.mapValues { $0.map(\.title) } == [.downloadRemains: ["Papers.zip"], .largeFile: ["b.mov"]])
+            #expect(model.totalSize == 200 && model.reviewSize == 200 && model.readySize == 0 && model.selection.isEmpty)
+
+            let second = self.model(home)
+            await second.add([row(inside, .duplicate, .userFile)])
+            await second.add([packed])
+            #expect(second.items.keys.map(\.self) == [.duplicate])
         }
     }
 

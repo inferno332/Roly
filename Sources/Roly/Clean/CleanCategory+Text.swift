@@ -13,6 +13,8 @@ extension CleanCategory {
         case .duplicate: String(localized: "Duplicate files")
         case .largeFile: String(localized: "Large files not used for 3 months")
         case .download: String(localized: "Downloads not used for 3 months")
+        case .downloadRemains: String(localized: "Unfinished and unpacked downloads")
+        case .screenshot: String(localized: "Screenshots not used for 3 months")
         case .orphan: String(localized: "Data from removed apps")
         case .aiSession: String(localized: "Old AI sessions")
         case .system: String(localized: "System files")
@@ -30,6 +32,8 @@ extension CleanCategory {
         case .duplicate: String(localized: "Same content, over 20 MB. The oldest copy is kept and not listed. Copies made in Finder may share space, so removing them can free less.")
         case .largeFile: String(localized: "Your own videos, archives, images and AI models over 200 MB. They cannot be created again.")
         case .download: String(localized: "Files over 5 MB in your Downloads folder. It may not be possible to download them again.")
+        case .downloadRemains: String(localized: "Downloads that stopped more than a week ago, and .zip files over 1 MB with all their files beside them.")
+        case .screenshot: String(localized: "Pictures and recordings of your screen on the Desktop, in Downloads and where macOS saves them.")
         case .orphan: String(localized: "From apps that are no longer on this Mac. Review before selecting.")
         case .aiSession: String(localized: "Chat history. You will not be able to reopen these sessions.")
         case .system: String(localized: "Downloaded updates for macOS parts and connected devices. Check the path before selecting.")
@@ -42,8 +46,8 @@ extension CleanCategory {
         case .appCache, .duplicate: .softTeal
         case .browser, .largeFile: .softBlue
         case .developer, .orphan: .softViolet
-        case .project, .aiSession: .softGreen
-        case .installer, .download: .softRose
+        case .project, .aiSession, .screenshot: .softGreen
+        case .installer, .download, .downloadRemains: .softRose
         case .system, .other: .secondary
         }
     }
@@ -58,6 +62,8 @@ extension CleanCategory {
         case .duplicate: "doc.on.doc"
         case .largeFile: "doc.zipper"
         case .download: "arrow.down.circle"
+        case .downloadRemains: "archivebox"
+        case .screenshot: "camera.viewfinder"
         case .orphan: "shippingbox.and.arrow.backward"
         case .aiSession: "bubble.left.and.text.bubble.right"
         case .system: "gearshape.2"

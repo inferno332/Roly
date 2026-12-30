@@ -30,7 +30,7 @@ extension CleanScope {
         case .caches: String(localized: "Browser, Xcode and app caches that rebuild safely on next launch.")
         case .builds: String(localized: "DerivedData, SwiftPM caches and stale project build artifacts.")
         case .leftovers: String(localized: "Support folders and preferences left behind by deleted apps.")
-        case .files: String(localized: "Exact copies, and big files and downloads you have not opened in 3 months.")
+        case .files: String(localized: "Exact copies, leftover downloads, and big files and screenshots you have not opened in 3 months.")
         case .installers: String(localized: "Old disk images, package installers and aged AI coding sessions.")
         }
     }
