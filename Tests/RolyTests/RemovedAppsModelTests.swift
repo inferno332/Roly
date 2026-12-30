@@ -39,6 +39,27 @@ struct RemovedAppsModelTests {
         }
     }
 
+    @Test func anAppThatCameBackIsNoticedWhenItGoesAgain() async throws {
+        try await TestHome.run { home in
+            let model = try await watching(home)
+            let app = home.apps.appending(path: "One.app")
+            _ = await home.history.remove([.init(path: app.path, size: 1, purpose: .app)], title: "One")
+            #expect(!FileManager.default.fileExists(atPath: app.path))
+            model.foldersChanged()
+            await wait { model.roster?.known.count == 2 }
+
+            try home.install("One", id: "com.acme.One")
+            model.foldersChanged()
+            await wait { model.roster?.known.count == 3 }
+            #expect(model.found.isEmpty, "Uninstalling with Roly already showed the data")
+
+            let one = try remove("One", from: home)
+            model.foldersChanged()
+            await wait { model.found.count == 1 }
+            #expect(model.found[one] != nil)
+        }
+    }
+
     @Test func aSecondNoticeWaitsForTheFirstOne() async throws {
         try await TestHome.run { home in
             let model = try await watching(home)
