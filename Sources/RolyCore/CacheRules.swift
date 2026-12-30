@@ -31,10 +31,39 @@ enum CacheRules {
         // Shell completion reads the lists beside the downloads.
         .init(folder: "Library/Caches/Homebrew/downloads", programs: ["brew", "ruby"], keepsFolder: true),
         .init(folder: ".gradle/caches", programs: ["java"]),
+        // Each project names its Gradle version, and `gradlew` downloads one that is missing.
+        .init(folder: ".gradle/wrapper/dists", programs: ["java"]),
+        // Cargo unpacks, checks out or downloads each of these again. An editor reads the sources through rust-analyzer.
         .init(folder: ".cargo/registry/cache", programs: ["cargo", "rustc"]),
+        .init(folder: ".cargo/registry/src", programs: rust),
+        .init(folder: ".cargo/git/checkouts", programs: rust),
+        .init(folder: ".cargo/git/db", programs: rust),
+        .init(folder: ".cache/zig", programs: ["zig", "zls"]),
+        // A Git hook runs it as `python -mpre_commit hook-impl`.
+        .init(folder: ".cache/pre-commit", programs: ["pre-commit", "hook-impl"]),
+        // Browsers and drivers for tests. The user's own `se-config.toml` can lie beside them.
+        .init(folder: ".cache/selenium/chrome", programs: selenium),
+        .init(folder: ".cache/selenium/chromedriver", programs: selenium),
+        .init(folder: ".cache/selenium/firefox", programs: selenium),
+        .init(folder: ".cache/selenium/geckodriver", programs: selenium),
+        // Copies of Expo Go for simulators and emulators. The login is in the same folder, in `state.json`.
+        .init(folder: ".expo/ios-simulator-app-cache", programs: ["expo"]),
+        .init(folder: ".expo/android-apk-cache", programs: ["expo"]),
+        .init(folder: "Library/Caches/ccache", programs: ["ccache"]),
+        // Its server keeps running between builds.
+        .init(folder: "Library/Caches/Mozilla.sccache", programs: ["sccache"]),
+        .init(folder: "Library/Caches/org.swift.swiftpm", programs: [
+            "Xcode", "xcodebuild", "swift-package", "swift-build", "swift-test", "swift-run",
+        ]),
+        .init(folder: zedServers, programs: ["zed"]),
         .init(folder: ".oh-my-zsh/cache", programs: [], keepsFolder: true),
         .init(folder: "Library/Developer/Xcode/DerivedData", programs: ["Xcode", "xcodebuild", "swift-build"], keepsFolder: true),
+        .init(folder: "Library/Developer/Xcode/DocumentationCache", programs: ["Xcode", "xcodebuild"]),
     ]
+    private static let rust: Set<String> = ["cargo", "rustc", "rust-analyzer"]
+    private static let selenium: Set<String> = ["selenium-manager", "chromedriver", "geckodriver"]
+    /// Zed downloads the server of a language again when a file of that language is opened.
+    static let zedServers = "Library/Application Support/Zed/languages"
 
     /// Xcode copies gigabytes of system files from each device it debugs on, once for every version of its system,
     /// and never removes them. It copies them again when a device with that version is connected.
@@ -111,6 +140,9 @@ enum CacheRules {
         "cloudkit", "familycircle", "geoservices", "ms-playwright", "ms-playwright-go", "ms-playwright-mcp", "mise", "mbx", "deno",
         "jetbrains", "typescript", "homebrew", "pypoetry", "com.spotify.client", "com.docker.docker",
     ]
+    /// In `~/Library/Caches`, but `ManagedData` lists them: Cypress does not download its app again by itself,
+    /// llama.cpp keeps models there, and Bazel the results of every build.
+    static let managedCaches: Set<String> = ["Cypress", "llama.cpp", "bazel"]
     /// Apps that guard passwords, connections or typing, and updates that wait to be installed.
     private static let keptWords = [
         "1password", "agilebits", "bitwarden", "lastpass", "dashlane", "keepass", "authy", "yubi", "keychain",

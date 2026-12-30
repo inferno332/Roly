@@ -42,9 +42,9 @@ Porting all of Mole is not planned. That is 27,000 lines of shell script, and it
 | App caches | `~/Library/Caches/<app>` | Not Apple's, not in "Left out" |
 | Apple caches | `~/Library/Caches/com.apple.*` | Only a short list of known ones: Help, Media Services, Parsec, Python |
 | Browser-engine caches | `~/Library/Application Support/**`, up to 5 levels | Folder is named `Cache`, `Code Cache`, `GPUCache`, `ShaderCache`, `CachedData` and similar, or one of these with `.noindex` at the end (then only what is in it), and the folder around it is a Chromium or Electron profile |
-| Sandboxed apps | `~/Library/Containers/*/Data/Library/Caches`, `~/Library/Group Containers/*/Library/Caches` | Not Apple's, except Maps (`geod`) |
+| Sandboxed apps | `~/Library/Containers/*/Data/Library/Caches`, `~/Library/Group Containers/*/Library/Caches`, and browser-engine caches in `~/Library/Containers/*/Data/Library/Application Support` | Not Apple's, except Maps (`geod`) |
 | Logs | `~/Library/Logs/*`, `logs` in an app profile | |
-| Developer tools | npm, pnpm, Bun, pip, uv, Gradle, Cargo, Homebrew, DerivedData | One fixed path per tool |
+| Developer tools | npm, pnpm, Bun, pip, uv, Gradle, Cargo, Zig, pre-commit, Selenium, Expo, ccache, sccache, SwiftPM, Zed's language servers, Homebrew, DerivedData | Fixed paths, left out while the tool runs |
 | Old device files of Xcode | `~/Library/Developer/Xcode/* DeviceSupport` | Not one of the two newest for its system, copied more than 90 days ago, and Xcode is not open |
 | Downloaded iPhone and iPad systems | `~/Library/iTunes/* Software Updates/*.ipsw` | Older than a week |
 | Old updates of Edge | `~/Library/Application Support/Microsoft/EdgeUpdater` | Older than the installed Edge, and Edge is not open |
@@ -56,6 +56,7 @@ Porting all of Mole is not planned. That is 27,000 lines of shell script, and it
 
 - `Service Worker` and `WebStorage` in browsers and Electron apps (about 9 GB here). They can hold data that a web app keeps for offline use.
 - `~/Library/Caches/ms-playwright` and `~/.cache/codex-runtimes` (2.3 GB). These are installed programs, not caches. They could become "Review first" rows later.
+- `Cypress`, `llama.cpp` and `bazel` in `~/Library/Caches`: an installed app, models, and build results. `ManagedData` shows their size.
 - `CloudKit`, compiled machine learning models, and every Apple container except Maps.
 - App updates that wait to be installed: `*.ShipIt`, `*updater*`, and a cache folder that holds `pending` or `update.zip`.
 - `~/.npm/_npx`. Servers started with `npx` run from there.

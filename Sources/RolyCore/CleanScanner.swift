@@ -140,6 +140,8 @@ public struct CleanScanner: Sendable {
         }
         let edge = home + "/" + CacheRules.EdgeUpdates.folder
         if path.hasPrefix(edge + "/") { return edge }
+        // The folder around it holds settings and chats.
+        if path == home + "/" + CacheRules.zedServers { return path }
         if let update = installedUpdate(path) { return update }
         let parts = path.dropFirst(home.count + 1).split(separator: "/")
         let isDeviceFile = path.hasPrefix(home + "/" + CacheRules.DeviceFiles.folder + "/")
@@ -177,6 +179,7 @@ public struct CleanScanner: Sendable {
             return String(localized: "Xcode files for old \(String(name.dropLast(CacheRules.DeviceFiles.suffix.count))) versions")
         }
         if location == home + "/" + CacheRules.EdgeUpdates.folder { return String(localized: "Old updates of Microsoft Edge") }
+        if location == home + "/" + CacheRules.zedServers { return String(localized: "Language servers of Zed") }
         if installedUpdate(location) == location {
             let app = ((location as NSString).deletingLastPathComponent as NSString).lastPathComponent
             let name = app.hasSuffix("-updater") ? String(app.dropLast(8)) : appName(app) ?? app

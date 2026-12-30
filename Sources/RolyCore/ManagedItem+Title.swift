@@ -33,6 +33,8 @@ extension ManagedItem {
         if let app = start(before: "browsers") { return String(localized: "\(app) browsers") }
         if let app = start(before: "emulators") { return String(localized: "\(app) emulators") }
         if let app = start(before: "toolchains") { return String(localized: "\(app) toolchains") }
+        if let app = start(before: "runtimes") { return String(localized: "\(app) runtimes") }
+        if let app = start(before: "worktrees") { return String(localized: "\(app) worktrees") }
         return name
     }
 

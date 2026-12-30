@@ -12030,6 +12030,156 @@
         }
       }
     },
+    "%@ runtimes": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các bản hệ điều hành cho %@"
+          }
+        }
+      }
+    },
+    "%@ worktrees": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree của %@"
+          }
+        }
+      }
+    },
+    "Language servers of Zed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language server của Zed"
+          }
+        }
+      }
+    },
+    "Delete versions you no longer test with in Xcode, under Settings > Components.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa các phiên bản không còn dùng để kiểm thử trong Xcode, ở Settings > Components."
+          }
+        }
+      }
+    },
+    "Delete them with “xcrun simctl --set previews delete all” in Terminal. Xcode makes new ones for the next preview.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bằng “xcrun simctl --set previews delete all” trong Terminal. Xcode tự tạo lại cho lần xem trước tiếp theo."
+          }
+        }
+      }
+    },
+    "Turn off “On-device AI” in Chrome, under Settings > AI Innovations. Chrome then deletes them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt “On-device AI” trong Chrome, ở Settings > AI Innovations. Chrome sẽ tự xóa chúng."
+          }
+        }
+      }
+    },
+    "Choose File > Invalidate Caches in the editor. For versions you no longer use, choose Help > Delete Leftover IDE Directories.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn File > Invalidate Caches trong trình soạn thảo. Với các phiên bản không còn dùng, chọn Help > Delete Leftover IDE Directories."
+          }
+        }
+      }
+    },
+    "Codex deletes old ones itself. Set how many it keeps in its settings. They can hold changes that are saved nowhere else.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex tự xóa các worktree cũ. Đặt số lượng giữ lại trong cài đặt của Codex. Chúng có thể chứa thay đổi chưa lưu ở nơi nào khác."
+          }
+        }
+      }
+    },
+    "Make files online-only in Google Drive. Do not delete the folder: it can hold files that are not uploaded yet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển tệp sang chỉ trực tuyến trong Google Drive. Đừng xóa thư mục này: nó có thể chứa tệp chưa tải lên."
+          }
+        }
+      }
+    },
+    "Delete old mail, or accounts you no longer use, in Outlook.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa thư cũ hoặc tài khoản không còn dùng trong Outlook."
+          }
+        }
+      }
+    },
+    "Remove all of them with “npx puppeteer browsers clear” in Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tất cả bằng “npx puppeteer browsers clear” trong Terminal."
+          }
+        }
+      }
+    },
+    "Remove all but the version in use with “npx cypress cache prune” in Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa mọi bản trừ bản đang dùng bằng “npx cypress cache prune” trong Terminal."
+          }
+        }
+      }
+    },
+    "Run “bazel clean --expunge” in each project you no longer build.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy “bazel clean --expunge” trong từng dự án không còn build nữa."
+          }
+        }
+      }
+    },
+    "Uninstall what you no longer use with “uv tool uninstall” and “uv python uninstall” in Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ những gì không còn dùng bằng “uv tool uninstall” và “uv python uninstall” trong Terminal."
+          }
+        }
+      }
+    },
+    "Uninstall tools you no longer use with “pipx uninstall” in Terminal.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ các công cụ không còn dùng bằng “pipx uninstall” trong Terminal."
+          }
+        }
+      }
+    },
     "Maps": {
       "localizations": {
         "vi": {

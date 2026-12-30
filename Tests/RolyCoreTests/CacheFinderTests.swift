@@ -41,6 +41,20 @@ struct CacheFinderTests {
         ("Library/Developer/Xcode/DerivedData/App-abc/a", "Library/Developer/Xcode/DerivedData/App-abc"),
         (".npm/_cacache/index/a", ".npm/_cacache"), (".bun/install/cache/a.npm", ".bun/install/cache"),
         (".zcompdump-Mac-5.9", ".zcompdump-Mac-5.9"),
+        (".gradle/wrapper/dists/gradle-9.0-bin/a/gradle-9.0/bin/gradle", ".gradle/wrapper/dists"),
+        (".cargo/registry/src/index.crates.io-1/serde-1.0/lib.rs", ".cargo/registry/src"),
+        (".cargo/git/checkouts/a-1/abc/lib.rs", ".cargo/git/checkouts"), (".cargo/git/db/a-1/HEAD", ".cargo/git/db"),
+        (".cache/zig/o/1/a.o", ".cache/zig"), (".cache/pre-commit/repo1/py_env/a", ".cache/pre-commit"),
+        (".cache/selenium/chrome/mac-arm64/140/a", ".cache/selenium/chrome"),
+        (".cache/selenium/chromedriver/mac-arm64/140/a", ".cache/selenium/chromedriver"),
+        (".cache/selenium/firefox/mac-arm64/140/a", ".cache/selenium/firefox"),
+        (".cache/selenium/geckodriver/mac-arm64/0.36/a", ".cache/selenium/geckodriver"),
+        (".expo/ios-simulator-app-cache/Expo-Go.app/a", ".expo/ios-simulator-app-cache"),
+        (".expo/android-apk-cache/Expo-Go.apk", ".expo/android-apk-cache"),
+        ("Library/Caches/ccache/0/a", "Library/Caches/ccache"), ("Library/Caches/Mozilla.sccache/0/a", "Library/Caches/Mozilla.sccache"),
+        ("Library/Caches/org.swift.swiftpm/repositories/a", "Library/Caches/org.swift.swiftpm"),
+        ("Library/Application Support/Zed/languages/gopls/a", "Library/Application Support/Zed/languages"),
+        ("Library/Developer/Xcode/DocumentationCache/v1/a.index", "Library/Developer/Xcode/DocumentationCache"),
     ])
     func eachRuleFindsItsCache(file: String, expected: String) async throws {
         try sandbox.file(file)
@@ -63,6 +77,16 @@ struct CacheFinderTests {
         "Library/Logs/mole/operations.log", "Library/Caches/dev.local.roly/a",
         // Not caches at all.
         "Library/Application Support/Example/Database/a", "Documents/Cache/a", "Library/Preferences/com.example.plist",
+        // Beside the caches of a tool: logins, settings, installed programs and chats.
+        ".cargo/credentials.toml", ".cargo/config.toml", ".cargo/bin/ripgrep", ".gradle/gradle.properties", ".gradle/jdks/21/bin/java",
+        ".gradle/init.d/a.gradle", ".cache/selenium/se-config.toml", ".expo/state.json", ".expo/codesigning/a/key.pem", ".ccache/ccache.conf",
+        "Library/Application Support/Zed/db/0-stable/db.sqlite", "Library/Application Support/Zed/threads/threads.db",
+        "Library/Application Support/Zed/extensions/installed/a/a.wasm", "Library/Developer/Xcode/UserData/CodeSnippets/a.codesnippet",
+        "Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/a",
+        // Shown among large data only.
+        ".cache/whisper/large-v3.pt", ".cache/torch/hub/checkpoints/a.pth", ".cache/puppeteer/chrome/a", ".codex/worktrees/1/App/a.swift",
+        "Library/Caches/llama.cpp/a.gguf", "Library/Caches/Cypress/15.0.0/Cypress.app/a", "Library/Caches/bazel/_bazel_me/1/a",
+        "Library/Developer/Xcode/UserData/Previews/Simulator Devices/A/a", ".local/share/uv/tools/a/bin/a", ".minikube/profiles/a/config.json",
     ])
     func whatIsNotACacheStays(file: String) async throws {
         try sandbox.file(file)
@@ -264,6 +288,67 @@ struct CacheFinderTests {
         #expect(await find { throw CancellationError() } == [], "it cannot be told what runs")
         #expect(await finder { throw CancellationError() }.search().inUse == [], "Mole's own checks decide then")
         #expect(await finder { [server] }.search().inUse == [sandbox.home.path + "/.cache/uv"])
+    }
+
+    @Test(arguments: [
+        (".cargo/registry/src", "/u/.cargo/bin/cargo"), (".cargo/git/checkouts", "/u/.vscode/extensions/rust/server/rust-analyzer"),
+        (".cargo/git/db", "/u/.rustup/toolchains/stable/bin/cargo"), (".gradle/wrapper/dists", "/Library/Java/21/bin/java"),
+        (".cache/zig", "/opt/homebrew/bin/zig"), (".cache/pre-commit", "/opt/homebrew/bin/pre-commit"), (".cache/pre-commit", "hook-impl"),
+        (".cache/selenium/chromedriver", "/u/app/selenium-manager"), (".cache/selenium/chrome", "/u/bin/chromedriver"),
+        (".expo/ios-simulator-app-cache", "/u/app/node_modules/.bin/expo"), ("Library/Caches/ccache", "/opt/homebrew/bin/ccache"),
+        ("Library/Caches/Mozilla.sccache", "/u/.cargo/bin/sccache"), ("Library/Caches/org.swift.swiftpm", "/usr/bin/swift-package"),
+        ("Library/Application Support/Zed/languages", "/Applications/Zed.app/Contents/MacOS/zed"),
+        ("Library/Developer/Xcode/DocumentationCache", "/Applications/Xcode.app/Contents/MacOS/Xcode"),
+    ])
+    func aCacheIsLeftOutWhileItsToolRuns(folder: String, program: String) async throws {
+        try sandbox.file(folder + "/a/a")
+        #expect(await find() == [folder])
+        #expect(await finder { [program] }.search().entries.isEmpty)
+        #expect(await finder { [program] }.search().inUse == [sandbox.home.path + "/" + folder])
+    }
+
+    /// The hook that pre-commit writes into a project names a module without a space, so its first word is what tells.
+    @Test func theHookOfPreCommitIsNoticed() {
+        #expect(RunningProcess.script(in: ["/opt/python3", "-mpre_commit", "hook-impl", "--hook-type=pre-commit"]).contains("hook-impl"))
+    }
+
+    /// Every fixed place is one that may be moved, and none is shown as large data of an app as well.
+    @Test func eachToolCacheMayBeMoved() async throws {
+        for tool in CacheRules.tools { try sandbox.file(tool.folder + "/a/a", bytes: 9000) }
+        let found = await finder().search().entries
+        #expect(found.count == CacheRules.tools.count)
+        for entry in found { #expect(throws: Never.self) { try sandbox.pathGuard.validate(entry.path, for: .cache) } }
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: found)
+        #expect(rows.allSatisfy { $0.category == .developer })
+        let managed = await ManagedData(home: sandbox.home.path, root: sandbox.root.path, canReadProtected: true, minimum: 1).search()
+        #expect(managed.map(\.path) == [])
+    }
+
+    @Test func theRowForZedNamesOnlyItsLanguageServers() async throws {
+        let support = "Library/Application Support/Zed/"
+        for file in ["languages/gopls/a", "Local State", "Cache/a"] { try sandbox.file(support + file, bytes: 9000) }
+        let rows = CleanScanner(home: sandbox.home.path).caches(from: await finder().search().entries)
+        let row = try #require(rows.first { $0.title == "Language servers of Zed" })
+        #expect(row.location == sandbox.home.path + "/" + support + "languages")
+        #expect(row.requests.map(\.path) == [row.location])
+    }
+
+    /// Apps from the App Store keep their profile in their container.
+    @Test func cachesOfASandboxedElectronAppAreFound() async throws {
+        let support = "Library/Containers/com.acme.chat/Data/Library/Application Support/"
+        for file in ["Chat/Cache/Cache_Data/a", "Chat/Code Cache/js/a", "Chat/Local Storage/a", "Chat/Service Worker/CacheStorage/a/Cache/a",
+                     "Chat/Messages/a", "Acme/Teams/EBWebView/Profile/Preferences", "Acme/Teams/EBWebView/Profile/GPUCache/a",
+                     "Notes/Cache/a"] { try sandbox.file(support + file, bytes: 9000) }
+        try sandbox.file("Library/Containers/com.apple.example/Data/Library/Application Support/Chat/Preferences")
+        try sandbox.file("Library/Containers/com.apple.example/Data/Library/Application Support/Chat/Cache/a")
+        #expect(await find() == [support + "Acme/Teams/EBWebView/Profile/GPUCache", support + "Chat/Cache", support + "Chat/Code Cache"])
+        #expect(await find(canReadContainers: false) == [])
+
+        let rows = CleanScanner(home: sandbox.home.path) { $0 == "com.acme.chat" ? "Chat" : nil }.caches(from: await finder().search().entries)
+        #expect(rows.map(\.title) == ["Chat"])
+        let open = OpenApps([.init(bundleID: "com.acme.chat", name: "Chat", canQuit: true)])
+        #expect(rows.allSatisfy { open.owner(of: $0)?.name == "Chat" })
+        for request in rows.flatMap(\.requests) { #expect(throws: Never.self) { try sandbox.pathGuard.validate(request.path, for: .cache) } }
     }
 
     @Test(arguments: [

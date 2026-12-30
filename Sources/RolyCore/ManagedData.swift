@@ -5,8 +5,8 @@ import Foundation
 /// The names and folders follow `lib/clean/user.sh` in Mole (GPL-3.0-or-later), so both searches name an item the same.
 public struct ManagedData: Sendable {
     private let home: String
-    /// The Library of all users, which holds the sounds of GarageBand and Logic.
-    private let library: String
+    /// In front of the folders that belong to no user. Empty except in tests.
+    private let root: String
     private let canReadProtected: Bool
     private let minimum: Int64
 
@@ -15,8 +15,8 @@ public struct ManagedData: Sendable {
         self.init(home: URL.homeDirectory.path, canReadProtected: FullDiskAccess().status() == .granted)
     }
 
-    init(home: String, library: String = "/Library", canReadProtected: Bool, minimum: Int64 = 1 << 30) {
-        (self.home, self.library, self.canReadProtected, self.minimum) = (home, library, canReadProtected, minimum)
+    init(home: String, root: String = "", canReadProtected: Bool, minimum: Int64 = 1 << 30) {
+        (self.home, self.root, self.canReadProtected, self.minimum) = (home, root, canReadProtected, minimum)
     }
 
     private static let open = [
@@ -63,12 +63,69 @@ public struct ManagedData: Sendable {
         ("Go modules", "go/pkg/mod"),
         ("Rust toolchains", ".rustup/toolchains"),
         ("Node.js versions", ".nvm/versions/node"),
+        // The folders below come from the documentation or source of each tool.
+        ("Whisper models", ".cache/whisper"),
+        ("PyTorch models", ".cache/torch"),
+        // Newer versions share the Hugging Face cache.
+        ("llama.cpp models", "Library/Caches/llama.cpp"),
+        ("GPT4All data", "Library/Application Support/nomic.ai/GPT4All"),
+        ("GPT4All models", ".cache/gpt4all"),
+        ("Jan data", "Library/Application Support/Jan/data"),
+        ("AnythingLLM models", "Library/Application Support/anythingllm-desktop/storage/models"),
+        ("Docker models", ".docker/models"),
+        ("ComfyUI data", "ComfyUI-Shared"),
+        // Gemini Nano, which Chrome downloads for its own features and for web pages.
+        ("Google Chrome models", "Library/Application Support/Google/Chrome/OptGuideOnDeviceModel"),
+        ("Codex worktrees", ".codex/worktrees"),
+        ("Puppeteer browsers", ".cache/puppeteer"),
+        ("Cypress versions", "Library/Caches/Cypress"),
+        ("uv data", ".local/share/uv"),
+        ("pipx packages", "Library/Application Support/pipx"),
+        ("pipx packages", ".local/pipx"),
+        // Simulators that Xcode makes for previews only. Its window for simulators does not show them.
+        ("Xcode previews data", "Library/Developer/Xcode/UserData/Previews/Simulator Devices"),
+        ("Swift toolchains", "Library/Developer/Toolchains"),
+        ("Android NDK versions", "Library/Android/sdk/ndk"),
+        // Local History is in here too: old versions of the user's own files.
+        ("JetBrains cache", "Library/Caches/JetBrains"),
+        ("Dart packages", ".pub-cache"),
+        ("Kotlin/Native data", ".konan"),
+        ("Bazel cache", "Library/Caches/bazel"),
+        ("Miniconda packages", "miniconda3/pkgs"),
+        ("Miniforge packages", "miniforge3/pkgs"),
+        ("mise versions", ".local/share/mise/installs"),
+        ("asdf versions", ".asdf/installs"),
+        ("SDKMAN versions", ".sdkman/candidates"),
+        ("Python versions", ".pyenv/versions"),
+        ("Ruby versions", ".rbenv/versions"),
+        ("Rancher Desktop data", "Library/Application Support/rancher-desktop/lima"),
+        ("Apple container data", "Library/Application Support/com.apple.container"),
+        ("minikube data", ".minikube"),
+        ("Tart virtual machines", ".tart"),
+        ("Lume virtual machines", ".lume"),
+        // Also holds files that are not uploaded yet.
+        ("Google Drive cache", "Library/Application Support/Google/DriveFS"),
     ]
+    /// Outside the home folder.
     private static let shared = [
-        ("GarageBand sounds", "Application Support/GarageBand"),
-        ("Logic sounds", "Application Support/Logic"),
-        ("Apple Loops", "Audio/Apple Loops"),
+        ("GarageBand sounds", "/Library/Application Support/GarageBand"),
+        ("Logic sounds", "/Library/Application Support/Logic"),
+        ("Apple Loops", "/Library/Audio/Apple Loops"),
+        // Systems that were added by hand, and those of an old Xcode. For the others see `families`.
+        ("Simulator runtimes", "/Library/Developer/CoreSimulator/Images"),
+        ("Simulator runtimes", "/Library/Developer/CoreSimulator/Profiles/Runtimes"),
+        // Bazel 8 and older.
+        ("Bazel cache", "/private/var/tmp/_bazel_" + NSUserName()),
     ]
+
+    /// Folders that carry a version or a platform in their name. Each is a row of its own.
+    private var families: [(name: String, folder: String, matches: @Sendable (String) -> Bool)] {
+        [
+            ("Android Studio cache", home + "/Library/Caches/Google", { $0.hasPrefix("AndroidStudio") }),
+            // The systems that Xcode downloads for simulators, one folder for each platform. iOS 26 takes 8 GB.
+            ("Simulator runtimes", root + "/System/Library/AssetsV2", { $0.hasSuffix("SimulatorRuntime") }),
+        ]
+    }
     private static let protected = [
         ("Mail data", "Library/Mail"),
         ("Mail downloads", "Library/Mail Downloads"),
@@ -82,6 +139,7 @@ public struct ManagedData: Sendable {
         ("Podcasts downloads", "Library/Group Containers/243LU875E5.groups.com.apple.podcasts"),
         ("Telegram data", "Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram"),
         ("WhatsApp data", "Library/Group Containers/group.net.whatsapp.WhatsApp.shared"),
+        ("Outlook data", "Library/Group Containers/UBF8T346G9.Office/Outlook/Outlook 15 Profiles"),
     ]
 
     /// Video editors keep the parts they have rendered inside the library, for each project. They make them again when needed.
@@ -103,7 +161,11 @@ public struct ManagedData: Sendable {
     /// The largest first.
     public func search() async -> [ManagedItem] {
         let places = Self.open + (canReadProtected ? Self.protected : [])
-        var names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) } + Self.shared.map { (library + "/" + $1, $0) })
+        var names = Dictionary(uniqueKeysWithValues: places.map { (home + "/" + $1, $0) } + Self.shared.map { (root + $1, $0) })
+        for family in families {
+            let inside = (try? FileManager.default.contentsOfDirectory(atPath: family.folder)) ?? []
+            for folder in inside.filter(family.matches) { names[family.folder + "/" + folder] = family.name }
+        }
         // `fts` does not follow a link, so a folder that was moved elsewhere measures as nothing.
         let found = names.keys.filter { FileStamp(path: $0).exists }
         // What Clean Up offers to remove is not counted here once more.
