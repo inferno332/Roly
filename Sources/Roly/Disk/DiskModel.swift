@@ -25,10 +25,16 @@ final class DiskModel {
     private let analyze: @Sendable (URL) async throws -> DiskReport
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
 
-    init(folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await DiskScanner().report(of: $0) }) {
+    /// Those that the Trash would take.
+    private let movable: ([String]) -> Set<String>
+
+    init(
+        folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await DiskScanner().report(of: $0) },
+        movable: @escaping ([String]) -> Set<String> = { TrashRefusal.movable($0) }
+    ) {
         // `scans.json` holds sizes measured by Mole, which counts less. Comparing with them would show growth that never was.
         snapshots = JSONStore(name: "disk-sizes.json", folder: folder)
-        self.analyze = analyze
+        (self.analyze, self.movable) = (analyze, movable)
     }
 
     /// True when the last move went into a folder, false when it came back out.
@@ -159,10 +165,10 @@ final class DiskModel {
 
     // MARK: Selection
 
-    /// Items the Trash would refuse cannot be picked.
+    /// Items the Trash would refuse cannot be picked. Asks only about new picks; right before the move all are asked about again.
     func select(_ paths: Set<String>, among visible: [DiskReport.Entry]) {
-        let protected = ProtectedPaths().load()
-        selection.replace(visible: visible, with: paths.filter { TrashRefusal.reason(for: $0, protected: protected) == nil })
+        let known = paths.intersection(selection.paths)
+        selection.replace(visible: visible, with: known.union(movable(Array(paths.subtracting(known)))))
     }
 
     func toggle(_ entry: DiskReport.Entry) { selection.toggle(entry) }

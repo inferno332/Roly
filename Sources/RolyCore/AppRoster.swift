@@ -3,7 +3,7 @@ import Foundation
 
 /// The apps that were installed at the last look, to tell which ones are gone.
 public struct AppRoster: Sendable {
-    private var known: [InstalledApp]
+    private(set) var known: [InstalledApp]
     public init(_ apps: [InstalledApp]) { known = apps }
 
     /// Takes what is installed now and returns the apps that are gone. An app that only moved, or that

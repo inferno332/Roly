@@ -82,7 +82,7 @@ struct RootView: View {
         .overlay { if isDropTarget { DropHint() } }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }
-        .sheet(item: Bindable(removedApps).reviewing) { RemovedAppSheet(model: removedApps, removed: $0) }
+        .sheet(item: Bindable(removedApps).reviewing, onDismiss: removedApps.reviewNext) { RemovedAppSheet(model: removedApps, removed: $0) }
         // Outside the sheet, so the sheet gets it too.
         .environment(access)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in access.refresh() }

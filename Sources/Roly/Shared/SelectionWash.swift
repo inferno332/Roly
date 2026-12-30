@@ -35,7 +35,10 @@ private struct SystemHighlightRemover: NSViewRepresentable {
             var view = superview
             while let current = view, !(current is NSTableView) { view = current.superview }
             guard let table = view as? NSTableView, table.selectionHighlightStyle != .none else { return }
-            table.selectionHighlightStyle = .none
+            // One turn later: SwiftUI calls this while the table lays out its rows, which is no time to change the table.
+            DispatchQueue.main.async { [weak table] in
+                if let table, table.selectionHighlightStyle != .none { table.selectionHighlightStyle = .none }
+            }
         }
     }
 

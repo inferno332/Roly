@@ -57,6 +57,18 @@ import Testing
         #expect(SampleGap.seconds(.milliseconds(5)) == nil)
         #expect(SampleGap.seconds(.seconds(-1)) == nil)
     }
+
+    /// The byte counter has 32 bits. It also goes back when an adapter is plugged in again, and that is no traffic.
+    @Test func anAdapterThatStartsAgainMakesNoPeak() {
+        let last = TrafficCounter(bytes: 3_000_000_000, packets: 2_500_000)
+        #expect(TrafficCounter(bytes: 3_000_001_000, packets: 2_500_001).bytes(since: last) == 1000)
+        #expect(TrafficCounter(bytes: 4_000, packets: 12).bytes(since: last) == 0)
+        #expect(TrafficCounter(bytes: 0, packets: 0).bytes(since: last) == 0)
+        // A true overflow: the packets went on.
+        let full = TrafficCounter(bytes: .max - 999, packets: 3_000_000)
+        #expect(TrafficCounter(bytes: 5_000, packets: 3_000_004).bytes(since: full) == 6_000)
+        #expect(full.bytes(since: full) == 0)
+    }
 }
 
 @Suite struct DeviceSymbolTests {

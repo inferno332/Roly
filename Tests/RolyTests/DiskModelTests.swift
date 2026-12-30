@@ -159,6 +159,32 @@ struct DiskModelTests {
         }
     }
 
+    /// Asking about thousands of files takes a moment, so a later click must not ask about all of them again.
+    @Test func asksOnlyAboutNewPicks() async throws {
+        try await TestHome.run { home in
+            for name in ["a", "b", "c", "keep"] { try home.file("Documents/" + name) }
+            var asked: [[String]] = []
+            func names(_ paths: some Sequence<String>) -> [String] { paths.map { URL(filePath: $0).lastPathComponent }.sorted() }
+            let model = DiskModel(folder: home.support, analyze: { try list($0) }) { paths in
+                asked.append(names(paths))
+                return Set(paths.filter { !$0.hasSuffix("/keep") })
+            }
+            model.start(at: home.home.appending(path: "Documents"))
+            await wait { !model.isScanning }
+            let all = model.entries, paths = Set(all.map(\.path))
+            @MainActor func pick(_ picked: Set<String>) { model.select(picked, among: all) }
+            let a = try entry("a", in: model).path
+
+            pick(paths)
+            #expect(names(model.selection.paths) == ["a", "b", "c"])
+            pick(model.selection.paths.subtracting([a]))
+            #expect(names(model.selection.paths) == ["b", "c"])
+            pick(paths)
+            #expect(names(model.selection.paths) == ["a", "b", "c"], "The protected one stays out each time")
+            #expect(asked.filter { !$0.isEmpty } == [["a", "b", "c", "keep"], ["a", "keep"]])
+        }
+    }
+
     @Test func showsTheLastFolderAgainWhenAScanFails() async throws {
         struct Failed: Error {}
         try await TestHome.run { home in

@@ -479,6 +479,22 @@ struct DuplicateCloneTests {
         #expect(result.kept == [original.path])
         #expect(DuplicateFinder.cloneID("/nonexistent") == nil)
     }
+
+    /// Both have to go before their space is free, and then it is free once.
+    @Test func extraCopiesThatShareTheirSpaceCountOnce() throws {
+        let sandbox = try Sandbox(), files = FileManager.default
+        let paths = ["original.mov", "copy.mov", "copy 2.mov", "other.mov"].map { sandbox.home.path + "/" + $0 }
+        let content = Data((0..<200_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        for path in [paths[0], paths[1], paths[3]] { try content.write(to: URL(filePath: path)) }
+        try files.setAttributes([.creationDate: Date(timeIntervalSince1970: 1000)], ofItemAtPath: paths[0])
+        guard clonefile(paths[1], paths[2], 0) == 0 else { return }
+
+        let result = DuplicateFinder(home: sandbox.home.path).group(paths)
+
+        #expect(result.kept == [paths[0]])
+        #expect(Set(result.items.map(\.location)) == Set(paths.dropFirst()), "Each one can still be picked by itself")
+        #expect(result.items.totalSize == 2 * FileSize.allocated(at: URL(filePath: paths[1])))
+    }
 }
 
 struct RemovedCaskTests {

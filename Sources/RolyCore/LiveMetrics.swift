@@ -44,10 +44,21 @@ enum SampleGap {
     }
 }
 
+/// What a network adapter has counted in one direction since it started.
+struct TrafficCounter: Equatable {
+    let bytes: UInt32, packets: UInt32
+
+    /// Bytes since an earlier reading. macOS gives apps only 32 bits, so the bytes run over every 4 GB while the
+    /// packets go on. When those went back too, the adapter started again, and what passed since is not known.
+    func bytes(since last: TrafficCounter) -> UInt32 {
+        bytes >= last.bytes || packets >= last.packets ? bytes &- last.bytes : 0
+    }
+}
+
 public struct LiveSampler {
     private var previous: (busy: UInt64, total: UInt64)?
     private var lastPercent: Double?
-    private var previousTraffic: (counters: [String: (UInt32, UInt32)], time: ContinuousClock.Instant)?
+    private var previousTraffic: (counters: [String: (received: TrafficCounter, sent: TrafficCounter)], time: ContinuousClock.Instant)?
     private var lastDisk: (usage: LiveMetrics.Usage, time: ContinuousClock.Instant)?
     private let host = mach_host_self()
 
@@ -117,14 +128,14 @@ public struct LiveSampler {
         var list: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&list) == 0 else { return nil }
         defer { freeifaddrs(list) }
-        var counters: [String: (UInt32, UInt32)] = [:]
+        var counters: [String: (received: TrafficCounter, sent: TrafficCounter)] = [:]
         var next = list
         while let entry = next?.pointee {
             next = entry.ifa_next
             let name = String(cString: entry.ifa_name)
             guard name.hasPrefix("en"), entry.ifa_addr?.pointee.sa_family == UInt8(AF_LINK),
                   let data = entry.ifa_data?.assumingMemoryBound(to: if_data.self).pointee else { continue }
-            counters[name] = (data.ifi_ibytes, data.ifi_obytes)
+            counters[name] = (.init(bytes: data.ifi_ibytes, packets: data.ifi_ipackets), .init(bytes: data.ifi_obytes, packets: data.ifi_opackets))
         }
         let now = ContinuousClock.now
         defer { previousTraffic = (counters, now) }
@@ -133,9 +144,8 @@ public struct LiveSampler {
         var received = 0.0, sent = 0.0
         for (name, current) in counters {
             guard let old = last.counters[name] else { continue }
-            // Counters are 32-bit; wrapping subtraction survives one overflow.
-            received += Double(current.0 &- old.0)
-            sent += Double(current.1 &- old.1)
+            received += Double(current.received.bytes(since: old.received))
+            sent += Double(current.sent.bytes(since: old.sent))
         }
         return .init(bytesIn: received / elapsed, bytesOut: sent / elapsed)
     }
