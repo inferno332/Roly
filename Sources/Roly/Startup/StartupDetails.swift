@@ -10,6 +10,7 @@ struct StartupDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(item.displayName).font(.headline)
+            if let note = item.note { ProgramNoteText(note: note) }
             ForEach(starts, id: \.self) { Label($0, systemImage: "clock") }
             if !item.behavior.arguments.isEmpty {
                 section("Command", item.behavior.command)

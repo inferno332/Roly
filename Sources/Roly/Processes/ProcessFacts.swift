@@ -6,6 +6,8 @@ import RolyCore
 /// The detail lines under "Why is this running?", with a way to copy them.
 struct ProcessFacts: View {
     let details: ProcessDetails
+    /// The path that is shown below. A command without arguments only repeats it.
+    let path: String
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -14,7 +16,7 @@ struct ProcessFacts: View {
                 Label(warning.text, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Surface.warn(scheme))
             }
             ForEach(lines, id: \.self) { Text($0).foregroundStyle(Color.mutedInk) }
-            if let command = details.command {
+            if let command = details.command, command != path {
                 Text(command).font(.caption.monospaced()).lineLimit(4).textSelection(.enabled)
             }
             Button("Copy Summary") {
