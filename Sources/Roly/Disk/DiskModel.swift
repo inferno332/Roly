@@ -25,6 +25,8 @@ final class DiskModel {
     @ObservationIgnored private var restoredMeanwhile: Set<String> = []
     private let snapshots: JSONStore<ScanHistory>
     private let analyze: @Sendable (URL) async throws -> DiskReport
+    /// Opens a folder inside one that was scanned, without another scan.
+    private let memory: DiskMemory
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
 
     /// Those that the Trash would take.
@@ -34,13 +36,15 @@ final class DiskModel {
     private let appNames: @Sendable ([String]) async -> [String: String]
 
     init(
-        folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await DiskScanner().report(of: $0) },
+        folder: URL = AppSupport.folder, memory: DiskMemory = DiskMemory(), analyze: (@Sendable (URL) async throws -> DiskReport)? = nil,
         movable: @escaping ([String]) -> Set<String> = { TrashRefusal.movable($0) },
         appNames: @escaping @Sendable ([String]) async -> [String: String] = { await ContainerOwners.names(of: $0) }
     ) {
         // `scans.json` holds sizes measured by Mole, which counts less. Comparing with them would show growth that never was.
         snapshots = JSONStore(name: "disk-sizes.json", folder: folder)
-        (self.analyze, self.movable, self.appNames) = (analyze, movable, appNames)
+        self.memory = memory
+        self.analyze = analyze ?? { try await memory.report(of: $0) }
+        (self.movable, self.appNames) = (movable, appNames)
     }
 
     /// True when the last move went into a folder, false when it came back out.
@@ -57,6 +61,7 @@ final class DiskModel {
         remember()
         nav = FolderTrail(root: folder)
         scanned = [:]
+        memory.forgetAll()
         lastOpened = [:]
         recent.record(folder.path)
         UserDefaults.standard.set(recent.paths, forKey: "recentDiskFolders")
@@ -105,6 +110,7 @@ final class DiskModel {
         remember()
         result = nil
         scanned = [:]
+        memory.forgetAll()
         scan()
     }
 
@@ -212,6 +218,8 @@ final class DiskModel {
 
     /// The scans already made lose what moved, so nothing is scanned again and the list keeps its place.
     private func removeFromView(_ moved: [TrashedItem], picked: [DiskReport.Entry]) {
+        // A move that failed can have taken a part along.
+        memory.forget(picked.flatMap { [$0.path, PathGuard.place(of: $0.path)] } + moved.map(\.original.path))
         guard !moved.isEmpty else { return }
         // An item moves from its real place. In a folder scanned through a link the list has another path for it.
         let listed = Dictionary(picked.map { (PathGuard.place(of: $0.path), $0.path) }) { first, _ in first }

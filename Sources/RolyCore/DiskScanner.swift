@@ -24,7 +24,18 @@ public struct DiskScanner: Sendable {
 
     /// Sizes are the space used on disk. A file with several names counts once, and what exists only online counts as nothing.
     /// Links are not followed, except when `folder` itself is one. Other volumes are left out.
-    public func report(of folder: URL) async throws -> DiskReport {
+    public func report(of folder: URL) async throws -> DiskReport { try await scan(folder).report }
+
+    /// Nil when `index` does not know enough about the folder.
+    func report(of folder: URL, from index: DiskIndex) async -> DiskReport? {
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async {
+                done.resume(returning: index.report(of: folder.path, home: home, largeFileCount: largeFileCount))
+            }
+        }
+    }
+
+    func scan(_ folder: URL) async throws -> (report: DiskReport, index: DiskIndex) {
         let walk = DiskWalk(home: home)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { done in
@@ -35,7 +46,7 @@ public struct DiskScanner: Sendable {
         } onCancel: { walk.stop() }
     }
 
-    private static func scan(_ root: String, _ walk: DiskWalk, largeFileCount: Int) throws -> DiskReport {
+    private static func scan(_ root: String, _ walk: DiskWalk, largeFileCount: Int) throws -> (report: DiskReport, index: DiskIndex) {
         let base = root == "/" ? "/" : root + "/"
         let reader = FolderReader()
         var items: [FolderReader.Item] = []
@@ -44,7 +55,7 @@ public struct DiskScanner: Sendable {
         // Sorted, so a file with several names is counted in the same folder each time.
         items.sort { $0.name < $1.name }
         let isToolData = walk.isToolData(root)
-        walk.start(items, base: base, volumes: volumes(with: device), isToolData: isToolData)
+        walk.start(items, root: root, base: base, volumes: volumes(with: device), isToolData: isToolData)
 
         let count = items.count, parts = OSAllocatedUnfairLock(initialState: [DiskTally]())
         DispatchQueue.concurrentPerform(iterations: threads) { _ in
@@ -57,15 +68,11 @@ public struct DiskScanner: Sendable {
         for (index, item) in items.enumerated() where !item.isFolder {
             tally.add(item, path: base + item.name, owner: index, isToolData: isToolData)
         }
+        tally.close(DiskWalk.root, isItsOwn: true)
         for part in parts.withLock({ $0 }) { tally.merge(part) }
+        let index = tally.index(of: walk.nodes)
         tally.countLinkedFiles()
-
-        let entries = items.enumerated().map { index, item in
-            DiskReport.Entry(path: base + item.name, size: tally.sizes[index], isDir: item.isFolder, scanStatus: tally.status[index])
-        }
-        let large = tally.largest.map { DiskReport.Entry(path: $0.path, size: $0.size) }
-        return DiskReport(path: root, entries: entries, largeFiles: large, totalSize: tally.sizes.reduce(0, +),
-                          scanStatus: tally.status.allSatisfy { $0 == .complete } ? .complete : .partial)
+        return (tally.report(of: root, base: base, items: items), index)
     }
 
     /// The startup disk is two volumes that macOS shows as one: the system, and the data in `/Users`, `/Applications` and so on.
@@ -86,7 +93,7 @@ public struct DiskScanner: Sendable {
                         let path = folder.path + "/" + item.name
                         if walk.enters(path, item) { inside.append(walk.folder(path, item, in: folder)) }
                     } else {
-                        tally.add(item, path: folder.path + "/" + item.name, owner: folder.owner, isToolData: folder.isToolData)
+                        tally.add(item, path: folder.path + "/" + item.name, owner: folder.owner, node: folder.node, isToolData: folder.isToolData)
                     }
                 }
             } catch let error as POSIXError where error.code == .ENOENT {
@@ -94,6 +101,7 @@ public struct DiskScanner: Sendable {
             } catch {
                 tally.fail(folder.owner, isTop: folder.isTop)
             }
+            tally.close(folder.node, isItsOwn: folder.hasOwnNode)
             walk.finish(adding: inside)
         }
         return tally
@@ -101,19 +109,31 @@ public struct DiskScanner: Sendable {
 }
 
 /// The folders still to read, shared by all threads of a scan.
-private final class DiskWalk: @unchecked Sendable {
+final class DiskWalk: @unchecked Sendable {
     struct Folder {
         let path: String
         /// The item of the scanned folder that this one lies in.
         let owner: Int
         let isTop: Bool
         let isToolData: Bool
+        /// Its place in `nodes`, or that of the folder around it when it has none of its own.
+        var node: Int32
+        var hasOwnNode: Bool
     }
+
+    /// A folder that `DiskIndex` can remember. Those inside of tool data have none.
+    struct Node {
+        let parent: Int32
+        let key: UInt64
+    }
+    static let root: Int32 = 0
 
     /// Holds the same files as `/Users`, `/Applications` and so on, so a scan of the whole disk would count them twice.
     static let dataVolume = "/System/Volumes/Data"
 
     private(set) var volumes: Set<dev_t> = []
+    /// A folder comes after the one that it lies in. Complete when all threads are done.
+    private(set) var nodes: [Node] = []
     private let home: String
     private let changed = NSCondition()
     private var waiting: [Folder] = []
@@ -123,17 +143,26 @@ private final class DiskWalk: @unchecked Sendable {
     init(home: String) { self.home = home }
 
     /// Called before the threads start.
-    func start(_ items: [FolderReader.Item], base: String, volumes: Set<dev_t>, isToolData: Bool) {
+    func start(_ items: [FolderReader.Item], root: String, base: String, volumes: Set<dev_t>, isToolData: Bool) {
         self.volumes = volumes
+        nodes = [Node(parent: Self.root, key: DiskIndex.key(root))]
         waiting = items.enumerated().compactMap { index, item in
             let path = base + item.name
             guard item.isFolder, enters(path, item) else { return nil }
-            return Folder(path: path, owner: index, isTop: true, isToolData: isToolData || isManaged(item.name, path: path))
+            return Folder(path: path, owner: index, isTop: true, isToolData: isToolData || isManaged(item.name, path: path),
+                          node: Self.root, hasOwnNode: !isToolData)
         }
+        for index in waiting.indices where waiting[index].hasOwnNode { addNode(to: &waiting[index]) }
+    }
+
+    private func addNode(to folder: inout Folder) {
+        nodes.append(Node(parent: folder.node, key: DiskIndex.key(folder.path)))
+        folder.node = Int32(nodes.count - 1)
     }
 
     func folder(_ path: String, _ item: FolderReader.Item, in parent: Folder) -> Folder {
-        Folder(path: path, owner: parent.owner, isTop: false, isToolData: parent.isToolData || isManaged(item.name, path: path))
+        Folder(path: path, owner: parent.owner, isTop: false, isToolData: parent.isToolData || isManaged(item.name, path: path),
+               node: parent.node, hasOwnNode: !parent.isToolData)
     }
 
     /// Files in here belong together, and moving one breaks the rest: a Git repository, installed packages, build output.
@@ -169,7 +198,11 @@ private final class DiskWalk: @unchecked Sendable {
     func finish(adding inside: [Folder]) {
         changed.withLock {
             reading -= 1
-            waiting += inside
+            // By name, so that the first of two folders is the same one as in `scan`.
+            for var folder in inside.count > 1 ? inside.sorted(by: { $0.path < $1.path }) : inside {
+                if folder.hasOwnNode { addNode(to: &folder) }
+                waiting.append(folder)
+            }
             if inside.count > 1 || reading == 0 { changed.broadcast() } else if inside.count == 1 { changed.signal() }
         }
     }
@@ -185,7 +218,7 @@ private final class DiskWalk: @unchecked Sendable {
 }
 
 /// What one thread has counted.
-private struct DiskTally {
+struct DiskTally {
     struct File {
         let path: String
         let size: Int64
@@ -199,6 +232,10 @@ private struct DiskTally {
     private struct Linked {
         var owner: Int
         var file: File
+        /// Each folder it has a name in, once.
+        var nodes: [Int32]
+        /// All names of a large one.
+        var files: [File]
     }
     private struct FileID: Hashable {
         let volume: dev_t
@@ -209,7 +246,12 @@ private struct DiskTally {
     var status: [ScanStatus]
     private let largeFileCount: Int
     private var files: [File] = []
+    /// Not cut to the largest, for `DiskIndex`.
+    private var allLarge: [File] = []
     private var linked: [FileID: Linked] = [:]
+    /// What the files of each folder take, except those with several names.
+    private var own: [(node: Int32, size: Int64, isUnread: Bool, isPartial: Bool)] = []
+    private var open: Int64 = 0, hasFailed = false
 
     init(count: Int, largeFileCount: Int) {
         self.largeFileCount = largeFileCount
@@ -220,19 +262,100 @@ private struct DiskTally {
     var largest: [File] { Array(files.sorted(by: File.isLarger).prefix(largeFileCount)) }
 
     /// `path` is only put together for the few files that need it.
-    mutating func add(_ item: FolderReader.Item, path: @autoclosure () -> String, owner: Int, isToolData: Bool) {
+    mutating func add(_ item: FolderReader.Item, path: @autoclosure () -> String, owner: Int, node: Int32 = DiskWalk.root, isToolData: Bool) {
         guard item.size > 0 else { return }
         if item.names > 1 {
             let file = File(path: path(), size: item.size, isToolData: isToolData)
-            return keep(Linked(owner: owner, file: file), for: FileID(volume: item.volume, number: item.number))
+            return keep(Linked(owner: owner, file: file, nodes: [node], files: file.size >= DiskScanner.largeFileMinimum ? [file] : []), for: FileID(volume: item.volume, number: item.number))
         }
         sizes[owner] += item.size
-        if !isToolData, item.size >= DiskScanner.largeFileMinimum { keep(File(path: path(), size: item.size, isToolData: false)) }
+        open += item.size
+        guard !isToolData, item.size >= DiskScanner.largeFileMinimum else { return }
+        let file = File(path: path(), size: item.size, isToolData: false)
+        allLarge.append(file)
+        keep(file)
     }
 
     /// `isTop`: the item itself could not be read, not only something in it.
     mutating func fail(_ owner: Int, isTop: Bool) {
         status[owner] = isTop ? .unavailable : .partial
+        hasFailed = true
+    }
+
+    /// Ends the folder that was read. `isItsOwn`: the node stands for this folder, not for one around it.
+    mutating func close(_ node: Int32, isItsOwn: Bool) {
+        if open != 0 || hasFailed { own.append((node, open, hasFailed && isItsOwn, hasFailed && !isItsOwn)) }
+        (open, hasFailed) = (0, false)
+    }
+
+    /// A folder whose size is known from before.
+    mutating func set(_ known: DiskIndex.Known, at owner: Int) { (sizes[owner], status[owner]) = (known.size - known.shownElsewhere, known.status) }
+
+    mutating func keep(path: String, size: Int64) { keep(File(path: path, size: size, isToolData: false)) }
+
+    func report(of root: String, base: String, items: [FolderReader.Item], checksLargeFiles: Bool = false) -> DiskReport {
+        let entries = items.enumerated().map { index, item in
+            DiskReport.Entry(path: base + item.name, size: sizes[index], isDir: item.isFolder, scanStatus: status[index])
+        }
+        let large = largest.compactMap { file -> DiskReport.Entry? in
+            var info = stat()
+            guard checksLargeFiles else { return DiskReport.Entry(path: file.path, size: file.size) }
+            guard lstat(file.path, &info) == 0 else { return nil }
+            return DiskReport.Entry(path: file.path, size: Int64(info.st_blocks) * 512)
+        }
+        return DiskReport(path: root, entries: entries, largeFiles: large, totalSize: sizes.reduce(0, +),
+                          scanStatus: status.allSatisfy { $0 == .complete } ? .complete : .partial)
+    }
+
+    /// Before `countLinkedFiles`, as each folder counts a file with several names by its own.
+    func index(of nodes: [DiskWalk.Node]) -> DiskIndex {
+        var known = nodes.map { _ in DiskIndex.Known(size: 0, status: .complete) }
+        for part in own {
+            let node = Int(part.node)
+            known[node].size += part.size
+            if part.isUnread { known[node].status = .unavailable } else if part.isPartial { known[node].status = .partial }
+        }
+        for node in known.indices.dropFirst().reversed() {
+            let parent = Int(nodes[node].parent)
+            known[parent].size += known[node].size
+            if known[node].status != .complete, known[parent].status == .complete { known[parent].status = .partial }
+        }
+        for link in linked.values { count(link, in: &known, nodes) }
+        let single = linked.values.filter { $0.nodes.count == 1 }.map(\.file)
+        let large = (allLarge + single).filter { !$0.isToolData && $0.size >= DiskScanner.largeFileMinimum }.map { ($0.path, $0.size) }
+        let shared = linked.values.filter { $0.nodes.count > 1 && $0.files.contains { !$0.isToolData } }.map(\.files)
+        return DiskIndex(folders: Dictionary(zip(nodes, known).map { ($0.key, $1) }) { first, _ in first }, largeFiles: large, sharedFiles: shared)
+    }
+
+    /// Each folder counts the file once, whichever of its names lie in there. Where names from several folders meet,
+    /// the first of these folders shows it, like in a scan that starts there.
+    private func count(_ link: Linked, in known: inout [DiskIndex.Known], _ nodes: [DiskWalk.Node]) {
+        guard link.nodes.count > 1 else {
+            var node = link.nodes[0]
+            known[Int(node)].size += link.file.size
+            while node != DiskWalk.root {
+                node = nodes[Int(node)].parent
+                known[Int(node)].size += link.file.size
+            }
+            return
+        }
+        var inside: [Int32: [Int32]] = [:]
+        for node in link.nodes {
+            var node = node
+            if inside[node] == nil { inside[node] = [] } else { continue }
+            while node != DiskWalk.root {
+                let parent = nodes[Int(node)].parent, isKnown = inside[parent] != nil
+                inside[parent, default: []].append(node)
+                if isKnown { break }
+                node = parent
+            }
+        }
+        for (node, folders) in inside {
+            known[Int(node)].size += link.file.size
+            if !folders.isEmpty, link.nodes.contains(node) { known[Int(node)].needsScan = true }
+            guard folders.count > 1, let first = folders.min() else { continue }
+            for folder in folders where folder != first { known[Int(folder)].shownElsewhere += link.file.size }
+        }
     }
 
     mutating func merge(_ other: DiskTally) {
@@ -242,6 +365,8 @@ private struct DiskTally {
         }
         other.files.forEach { keep($0) }
         for (id, link) in other.linked { keep(link, for: id) }
+        own += other.own
+        allLarge += other.allLarge
     }
 
     /// Adds each file with several names once, to the first of the folders that hold it.
@@ -254,8 +379,11 @@ private struct DiskTally {
     }
 
     private mutating func keep(_ link: Linked, for id: FileID) {
-        guard let known = linked[id] else { return linked[id] = link }
-        if (link.owner, link.file.path) < (known.owner, known.file.path) { linked[id] = link }
+        guard var known = linked[id] else { return linked[id] = link }
+        for node in link.nodes where !known.nodes.contains(node) { known.nodes.append(node) }
+        known.files += link.files
+        if (link.owner, link.file.path) < (known.owner, known.file.path) { (known.owner, known.file) = (link.owner, link.file) }
+        linked[id] = known
     }
 
     /// Sorting only now and then is cheaper than keeping the list in order.
