@@ -75,7 +75,7 @@ public struct CacheFinder: Sendable {
         let known = CacheRules.appleCaches.flatMap { contents(of: root + "/" + $0) }.map { Candidate(section: Self.apps, path: $0) }
         return known + folders(in: root).flatMap { name -> [Candidate] in
             let path = root + "/" + name
-            guard !CacheRules.keeps(name), !tools.contains(path),
+            guard !CacheRules.keeps(name), !CacheRules.managedCaches.contains(name), !tools.contains(path),
                   !Self.names(in: path).contains(where: CacheRules.updateMarks.contains) else { return [] }
             let paths = CacheRules.sharedCaches.contains(name) ? profileCaches(in: path, depth: 4, needsMarks: false) : [path]
             return paths.map { Candidate(section: section(of: name), path: $0) }
@@ -111,13 +111,17 @@ public struct CacheFinder: Sendable {
 
     private func containers() -> [Candidate] {
         let library = home + "/Library"
-        let own = folders(in: library + "/Containers").filter { !CacheRules.keeps($0) }
-            .map { library + "/Containers/\($0)/Data/Library/Caches" }
+        let sandboxed = folders(in: library + "/Containers").filter { !CacheRules.keeps($0) }
+            .map { library + "/Containers/\($0)/Data/Library" }
+        let own = sandboxed.map { $0 + "/Caches" }
+        // Chromium and Electron apps from the App Store keep their profile in here.
+        let profiles = sandboxed.map { $0 + "/Application Support" }.filter(isRealFolder)
+            .flatMap { profileCaches(in: $0, depth: 5, needsMarks: true) }
         let shared = folders(in: library + "/Group Containers").filter { !CacheRules.keeps($0) }
             .map { library + "/Group Containers/\($0)/Library/Caches" }
         let maps = ["Library/Caches", "tmp"].map { library + "/Containers/\(CacheRules.mapsContainer)/Data/" + $0 }
         // macOS makes the folder itself, so only what is in it goes.
-        return (own + shared + maps).flatMap(contents).map { Candidate(section: Self.apps, path: $0) }
+        return ((own + shared + maps).flatMap(contents) + profiles).map { Candidate(section: Self.apps, path: $0) }
     }
 
     private func logs() -> [Candidate] {
