@@ -49,7 +49,7 @@ extension CleanScanner {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         let found = FolderReader.withoutDownloads {
             downloadFiles { Self.downloader(of: $0) != nil }.filter {
-                Self.isOnThisMac($0) && Self.isUnused($0, since: limit) && isMovable($0)
+                Self.isOnThisMac($0) && Self.isUnused($0, since: limit)
             }
         }
         let idle = await idleDownloads(found.map(\.path), idleFor: days, now: now)
@@ -104,7 +104,7 @@ extension CleanScanner {
             downloadFiles { $0.pathExtension.lowercased() == "zip" }.compactMap { archive -> CleanItem? in
                 // Taken before the archive is read, so a later change shows.
                 let stamp = FileStamp(path: archive.path), size = FileSize.allocated(at: archive)
-                guard size >= minimum, Self.isOnThisMac(archive), isMovable(archive),
+                guard size >= minimum, Self.isOnThisMac(archive),
                       let copies = ZipList(archive)?.copies(beside: archive) else { return nil }
                 return CleanItem(
                     category: .downloadRemains, title: String(localized: "Already unpacked: \(archive.lastPathComponent)"), location: archive.path,
@@ -118,8 +118,13 @@ extension CleanScanner {
 
     // MARK: Shared rules
 
-    private func downloadFiles(where matches: (URL) -> Bool) -> [URL] {
-        ["Downloads", "Desktop"].flatMap { files(in: URL(filePath: home).appending(path: $0), depth: 2, where: matches) }
+    /// Files that may move. The folders themselves can be links, which are not followed when a folder is listed, and two of them
+    /// can lead to the same files.
+    func downloadFiles(in folders: [String] = ["Downloads", "Desktop"], depth: Int = 2, where matches: (URL) -> Bool) -> [URL] {
+        var seen = Set<String>()
+        return folders.compactMap { PathGuard.canonical(home + "/" + $0) }
+            .flatMap { files(in: URL(filePath: $0), depth: depth, where: matches) }
+            .filter { seen.insert($0.path).inserted && isMovable($0) }
     }
 
     /// False for a file that is only in iCloud. Its content would have to be downloaded to look at it, and moving it frees nothing.

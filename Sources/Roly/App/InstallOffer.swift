@@ -7,8 +7,8 @@ import RolyCore
 enum InstallOffer {
     private static let declinedKey = "declinedInstall"
 
-    /// True when Roly quits, because the installed copy takes over. `isFirstStart`: the copy shows the welcome sheet instead.
-    static func ask(isFirstStart: Bool) async -> Bool {
+    /// True when Roly quits, because the installed copy takes over. The welcome sheet has not been shown by then, so that one shows it.
+    static func ask() async -> Bool {
         let install = SelfInstall()
         guard !UserDefaults.standard.bool(forKey: declinedKey), !isOpenElsewhere, install.isUseful else { return false }
         let alert = NSAlert()
@@ -25,7 +25,6 @@ enum InstallOffer {
         }
         do {
             let app = try await Task.detached { try install.install() }.value
-            if isFirstStart { UserDefaults.standard.removeObject(forKey: "welcomeShown") }
             let start = NSWorkspace.OpenConfiguration()
             start.createsNewApplicationInstance = true
             _ = try await NSWorkspace.shared.openApplication(at: app, configuration: start)

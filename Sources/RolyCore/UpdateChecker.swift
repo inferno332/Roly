@@ -188,7 +188,7 @@ public struct UpdateChecker: Sendable {
     }
 
     private func sparkleUpdate(_ app: InstalledApp, feed: URL) async throws -> AppUpdate? {
-        let (release, isComplete) = Appcast.read(try await fetch(feed))
+        let (release, isComplete) = Appcast.read(try await fetch(feed), installed: app.build)
         guard let latest = release, Version.isNewer(latest.build, than: app.build) else {
             // What could not be read may name a newer version.
             guard isComplete else { throw URLError(.cannotParseResponse) }
@@ -207,7 +207,8 @@ public struct UpdateChecker: Sendable {
             answer = try await fetch(other)
         }
         guard let latest = feed.latest(in: answer) else { throw URLError(.cannotParseResponse) }
-        guard Version.isNewer(latest.version, than: app.version) else { return nil }
+        guard Version.isNewer(latest.version, than: app.version), latest.kernel.map({ !Version.isNewer($0, than: ElectronFeed.kernelVersion) }) ?? true
+        else { return nil }
         return .init(name: app.name, current: app.version, latest: latest.version, source: .electron(app: app.url), app: app.url,
                      notes: latest.notes)
     }

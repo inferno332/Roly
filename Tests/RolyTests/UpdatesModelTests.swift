@@ -31,6 +31,12 @@ struct UpdatesModelTests {
         }
     }
 
+    /// Command line tools come only from Homebrew.
+    @Test func offersToolsOnlyWithHomebrew() {
+        #expect(UpdatesView.Filter.offered(hasHomebrew: true) == [.all, .apps, .cli])
+        #expect(UpdatesView.Filter.offered(hasHomebrew: false) == [.all, .apps])
+    }
+
     @Test func readsARecordWithoutFailures() throws {
         let old = Data(#"{"date":0,"updates":[]}"#.utf8)
         #expect(try JSONDecoder().decode(UpdateRecord.self, from: old).failed == nil)

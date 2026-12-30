@@ -36,4 +36,20 @@ struct AppIconTests {
         for _ in stuck { isHeld.signal() }
         for icon in stuck + [other] { _ = await icon.value }
     }
+
+    /// The process list asks for its icons again with each reading.
+    @Test(.timeLimit(.minutes(1))) func aStuckIconIsWaitedForOnce() async {
+        let isHeld = DispatchSemaphore(value: 0), paths = (0..<10).map { "/Applications/\($0).app" }
+        let store = AppIconStore { _ in
+            isHeld.wait()
+            return nil
+        }
+        #expect(store.prewarm(paths) == paths)
+        for _ in 0..<3 { #expect(store.prewarm(paths + ["/Applications/0.app"]).isEmpty) }
+        #expect(store.prewarm(["/Applications/new.app"]) == ["/Applications/new.app"])
+        for _ in 0...paths.count { isHeld.signal() }
+        // Without an answer it can be asked for again.
+        while store.prewarm(["/Applications/0.app"]).isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
+        isHeld.signal()
+    }
 }

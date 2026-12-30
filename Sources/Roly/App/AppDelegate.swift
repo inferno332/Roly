@@ -38,12 +38,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             cleanReminder.applySetting()
             removedApps.applySetting()
         }
+        let keepsClosed = MenuBarItem.isShown && Self.isLoginStart
         // One turn later, when the window is open.
-        let isFirstStart = !UserDefaults.standard.bool(forKey: "welcomeShown")
         Task {
-            if await !InstallOffer.ask(isFirstStart: isFirstStart) { Updater.shared.start() }
+            if await !InstallOffer.ask() { StartQuestions.shared.offerAnswered(opensWindow: !keepsClosed) }
         }
-        WindowWatcher.shared.start(keepsClosed: MenuBarItem.isShown && Self.isLoginStart)
+        WindowWatcher.shared.start(keepsClosed: keepsClosed)
         HotKeyCenter.shared.start(handlers: [
             .openWindow: { PageRequest.shared.show() },
             .keepAwake: { [tools] in if tools.awake.isOn { tools.awake.stop() } else { tools.awake.start(minutes: nil) } },

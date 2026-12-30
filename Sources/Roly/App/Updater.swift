@@ -19,7 +19,7 @@ final class Updater {
     }
 
     /// On the second start Sparkle asks whether it may check for updates. A question on screen before
-    /// the main window keeps SwiftUI from opening that window, so this waits for the app to be up.
+    /// the main window keeps SwiftUI from opening that window, so `StartQuestions` waits for the app to be up.
     func start() {
         guard isAvailable, observation == nil else { return }
         controller.startUpdater()
