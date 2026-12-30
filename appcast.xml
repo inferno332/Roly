@@ -3,22 +3,52 @@
   <channel>
     <title>Roly</title>
     <item>
-      <title>Roly 0.6.0</title>
-      <pubDate>Wed, 23 Dec 2026 14:30:12 +0000</pubDate>
-      <sparkle:version>8</sparkle:version>
-      <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
+      <title>Roly 0.7.0</title>
+      <pubDate>Wed, 30 Dec 2026 21:19:01 +0000</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/inferno332/Roly/releases</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[<p><strong>Roly 0.6.0</strong> connects the artwork to real data, makes the cleaning total honest, and fixes a crash on the Apps page.</p>
+      <description><![CDATA[<p><strong>Roly 0.7.0</strong> scans on its own, finds more, and no longer needs Mole for anything on the Clean Up and Disk pages.</p>
 <ul>
-  <li><strong>Live paper maps</strong>: Overview and Processes show your apps as pieces of torn paper, as large as the memory or CPU they use. Click a piece to find the app in the list, or click CPU, Memory or Disk on Overview to change the map. The Disk page has a paper map of its folders.</li>
-  <li><strong>Scenes that show real data</strong>: The artwork on Clean Up, Apps, Updates, System and History follows the scan, the selection and the numbers on the page, and most of it can be clicked.</li>
-  <li><strong>An honest Clean Up total</strong>: The headline counts only what can be cleaned now. What open apps are using, and what needs a look first, is listed apart.</li>
-  <li><strong>Safer cleaning and restoring</strong>: Roly checks files again right before moving them, keeps the data of apps that were moved or installed again, never restores the wrong file, and asks before quitting during an operation.</li>
-  <li><strong>Steadier and easier to use</strong>: Fixes a crash on the Apps page. The app list no longer moves while sizes are measured. Small controls are larger and named for VoiceOver, and pages fit small windows.</li>
-  <li><strong>More private</strong>: Secrets in command lines are hidden in process details.</li>
+  <li><strong>Its own search</strong>: Roly now finds caches, logs and project build folders itself, and shows results while it still searches. If you have Mole, you can still ask it to look for more.</li>
+  <li><strong>More to clean up</strong>: Downloads you have not used for three months, old device files of Xcode, iPhone and iPad system files, old updates of Microsoft Edge, and downloaded updates that are already installed.</li>
+  <li><strong>Forgotten files</strong>: Clean Up lists screenshots and screen recordings you have not used for three months, downloads that never finished, and .zip files you have already unpacked. An archive counts as unpacked only when every file in it is still beside it with the same content.</li>
+  <li><strong>Works without Spotlight</strong>: Large and duplicate files are found even when Spotlight is off or does not cover a folder.</li>
+  <li><strong>Where the rest went</strong>: Large data that belongs in another app's care is listed with how to free it: local AI models, Steam games, virtual machines, chat files, editor extensions, sounds of GarageBand and Logic, render files of iMovie and Final Cut Pro, and the Trash.</li>
+  <li><strong>What System Data is</strong>: Disk Usage explains what the used space of your disk consists of: your data, macOS, startup and recovery, swap, and updates. Simulator systems, models of local AI and other large hidden folders are listed by name in Clean Up.</li>
+  <li><strong>Undo</strong>: ⌘Z puts back what you just moved, from any page. History still has everything older.</li>
+  <li><strong>In Finder</strong>: Right-click an app and choose Uninstall with Roly, or a folder and choose Show in Roly Disk Usage.</li>
+  <li><strong>What apps may use</strong>: Tools lists which apps have access to your screen, files, camera and more, as far as macOS lets Roly read it, with a link to the right place in System Settings.</li>
+  <li><strong>Search a folder</strong>: ⌘F on the Disk page finds a file or folder in the one that is open.</li>
+  <li><strong>Names you know</strong>: Caches and startup items show the name of their app instead of an ID such as com.tinyspeck.slackmacgap.</li>
+  <li><strong>Drop it on Roly</strong>: Drop an app on the window or the Dock icon to see what uninstalling it removes, or a folder to see what fills it.</li>
+  <li><strong>Folders open at once</strong>: After a scan, the folders inside open on the Disk page without another scan. Scanning a folder again shows the last result at once, until the new one is there.</li>
+  <li><strong>Lighter</strong>: Roly uses about half the memory. The app is a little smaller too, although it now also runs on Intel Macs.</li>
+  <li><strong>Safer updates</strong>: Roly notices an open app too when Homebrew installs several apps together or the app runs from a download, and tells you to save your work first.</li>
+  <li><strong>More large files</strong>: Disk Usage lists the 200 largest files instead of 20, so the filter by kind has something to show.</li>
+  <li><strong>Cleaner uninstalls</strong>: Finds data that is stored under another name than the app, such as that of Visual Studio Code, Chrome and Zalo, what an app's updater leaves behind, and background jobs that say they belong to the app.</li>
+  <li><strong>Careful with your work</strong>: Build folders are left alone when something in them is in use, new, or part of a repository. Copies of a file that share their space are not offered as duplicates, because removing them frees nothing.</li>
+  <li><strong>macOS updates</strong>: Updates also shows what waits in System Settings. App updates that your Mac cannot install are left out.</li>
+  <li><strong>Startup items</strong>: Reports items whose script is gone.</li>
+  <li><strong>What a folder is for</strong>: Disk Usage says what well-known large folders hold, and whether to leave them alone, free the space in their app, or remove them. It does not move folders that hold your browser profiles, iPhone backups or Zalo chats.</li>
+  <li><strong>What is chronod?</strong>: Processes and Startup now say in plain words what over 60 parts of macOS and the background helpers of widely used apps do.</li>
+  <li><strong>Chrome and Edge in Processes</strong>: Fixed the browser showing up twice, with Quit going to one of its helpers instead of the browser.</li>
+  <li><strong>Needs nothing else</strong>: Roly no longer asks you to install the Mole tool. The command that turns on Touch ID for administrator passwords also works without it.</li>
+  <li><strong>More from removed apps</strong>: With Full Disk Access, Clean Up also finds the containers that App Store apps leave behind. It leaves out containers that hold documents.</li>
+  <li><strong>A weekly reminder</strong>: If you turn it on in Settings &gt; Notifications, Roly looks once a week and tells you when more than 1 GB is safe to clean.</li>
+  <li><strong>Moves in by itself</strong>: Opened right from a download, Roly offers to copy itself to the Applications folder, so it can update itself.</li>
+  <li><strong>Window at the second start</strong>: Fixed the window not opening when Roly asks whether it may check for updates.</li>
+  <li><strong>Says why it asks</strong>: When macOS asks whether Roly may read a folder, the question now says what for.</li>
+  <li><strong>Restores only what it moved</strong>: If another file has taken the name of an item in the Trash since, History leaves that file alone.</li>
+  <li><strong>Honest about updates</strong>: An app whose update address does not answer properly, or that the App Store of your region does not have, is no longer listed as up to date, and Homebrew updates that change only a revision are shown.</li>
+  <li><strong>More passwords hidden</strong>: Command lines in Processes hide passwords in more forms, also inside scripts.</li>
+  <li><strong>One copy at a time</strong>: Opening a second copy of Roly shows the one that is open, so neither loses its history.</li>
+  <li><strong>For Intel Macs too</strong>: The download is now built for Apple silicon and Intel.</li>
+  <li><strong>Easier to read and to use</strong>: Small text has more contrast. Roly follows Increase Contrast, Differentiate Without Color and Keyboard navigation, and VoiceOver reads each row as one item and says how work ended.</li>
+  <li><strong>Calmer in the background</strong>: While no window, panel or menu bar item shows a value, Roly measures nothing. Fixed two ways in which it could stop responding, and the microphone and camera alert no longer uses more and more of the processor.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.6.0/Roly-0.6.0.zip" type="application/octet-stream" sparkle:edSignature="mCdHIN++sHEzRSOEcKw7//qh60HS+TcZA9aHAnjkNr71pQ2f+WXgfXFq8AOZLmQ8wIVSMZRfZmnmLkO5MM6+CA==" length="13955835"/>
+      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.7.0/Roly-0.7.0.zip" type="application/octet-stream" sparkle:edSignature="e0bLHGfgKIhlq33WFzskeDm9hx0T8uuxZs8lkrjgslYhuhC+kzU8MRDf0yyFCjEETztJY3x4eHAgRB4gtHygAg==" length="14428941"/>
     </item>
   </channel>
 </rss>
