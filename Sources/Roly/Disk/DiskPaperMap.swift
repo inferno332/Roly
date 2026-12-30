@@ -36,6 +36,8 @@ struct DiskPaperMap: View {
                     .zIndex(highlighted == slot.id ? 1 : 0)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(MapSummary.text(model.entries.map { ($0.name, $0.sizeText, Double($0.size)) }))
         .overlay(alignment: .topLeading) { if showsRoly { roly(on: slots) } }
         .overlay {
             if slots.isEmpty { ContentUnavailableView("Empty Folder", systemImage: "folder") }
@@ -84,13 +86,15 @@ struct DiskPaperMap: View {
                             Text(bytes(bytesUsed)).font(.system(size: 10.5, design: .monospaced))
                         }
                         .minimumScaleFactor(0.8)
+                        .foregroundStyle(Surface.ink(scheme))
                         .padding(6)
                     }
                 }
                 .frame(width: size.width, height: size.height)
                 .help("\(count) smaller items, \(bytes(bytesUsed))")
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(count) smaller items")
+                .accessibilityLabel("\(count) smaller items, \(bytes(bytesUsed))")
+                .accessibilityAddTraits(.isStaticText)
         }
     }
 }
@@ -118,6 +122,7 @@ private struct DiskPaperTile: View {
     let trash: () -> Void
     let preview: () -> Void
     let toggle: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let isLit = highlighted == entry.path
@@ -138,6 +143,7 @@ private struct DiskPaperTile: View {
         }
         .help("\(entry.name), \(entry.sizeText), \(DiskShare.percentText(entry.size, of: total))")
         .accessibilityLabel("\(entry.name), \(entry.sizeText)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu { DiskEntryMenu(entry: entry, isSelected: isSelected, open: open, trash: trash, preview: preview, toggle: toggle) }
     }
 
@@ -156,12 +162,11 @@ private struct DiskPaperTile: View {
                         Text(DiskShare.percentText(entry.size, of: total))
                         if size.width > 150, let growth, growth > 0 { Text(verbatim: "+\(bytes(growth))") }
                     }
-                    .opacity(0.9)
                 }
             }
             .font(.system(size: 11, design: .monospaced))
             .monospacedDigit()
-            .foregroundStyle(.primary)
+            .foregroundStyle(Surface.ink(scheme))
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
         }

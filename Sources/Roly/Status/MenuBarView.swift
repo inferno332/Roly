@@ -86,6 +86,7 @@ struct MenuBarView: View {
 
             // 3. Full-bleed top processes band
             TopProcessesCard(model: processes)
+                .announces(processes.stopResult?.spoken)
 
             // 4. Full-bleed quick utilities band
             VStack(spacing: 0) {
@@ -141,7 +142,7 @@ struct MenuBarView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(Color.black.opacity(scheme == .dark ? 0.16 : 0.032))
+            .background(Surface.strip(scheme))
         }
         .frame(width: 388)
         .fixedSize(horizontal: false, vertical: true)

@@ -82,13 +82,10 @@ public struct CottonPackingStage: View {
                 light(in: rect, size: geo.size)
 
                 if let onBox {
-                    Button(action: onBox) {
-                        Color.clear.frame(width: rect.width * 0.26, height: rect.height * 0.3).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(boxHelp)
-                    .position(boxPoint)
-                    .accessibilityHidden(true)
+                    ArtHitArea(action: onBox)
+                        .frame(width: rect.width * 0.26, height: rect.height * 0.3)
+                        .help(boxHelp)
+                        .position(boxPoint)
                 }
                 if let boxLabel {
                     // On the front flap, so the inside of the parcel stays in view.
@@ -235,9 +232,12 @@ struct SceneTag: View {
     /// The colour that the same thing has in the page.
     var dot: Color?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let isOn = item.selected > 0
+        let isSolid = reduceTransparency || contrast == .increased
         HStack(spacing: 5) {
             if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if isOn {
@@ -249,6 +249,7 @@ struct SceneTag: View {
                 // A long name would cover the objects beside it.
                 Text(item.title.count > 20 ? item.title.prefix(18) + "…" : item.title)
                     .font(.system(size: 10, weight: .semibold)).opacity(0.95)
+                    .accessibilityLabel(item.title)
                 if !item.detail.isEmpty {
                     Text(item.detail).font(.system(size: 11, weight: .bold, design: .monospaced)).monospacedDigit()
                 }
@@ -258,7 +259,7 @@ struct SceneTag: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .foregroundStyle(isOn ? tagInk : .white)
-        .background(isOn ? tagPaper : .black.opacity(isHighlighted ? 0.86 : 0.74), in: .rect(cornerRadius: 6, style: .continuous))
+        .background(isOn ? tagPaper : .black.opacity(isSolid ? 1 : isHighlighted ? 0.86 : 0.74), in: .rect(cornerRadius: 6, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(Color(.sRGB, red: 1, green: 0.82, blue: 0.48, opacity: isHighlighted ? 0.95 : 0), lineWidth: 1.5)

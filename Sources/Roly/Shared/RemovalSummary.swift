@@ -29,6 +29,7 @@ struct RemovalSummary: View {
                 Image(systemName: result.moved.isEmpty ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(accent)
+                    .accessibilityHidden(true)
                 Text("Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash")
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(ink)

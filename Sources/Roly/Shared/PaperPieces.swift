@@ -24,6 +24,15 @@ struct MapPiece: Identifiable {
     var canOpen = true
 }
 
+/// A map in one sentence, for VoiceOver.
+enum MapSummary {
+    static func text(_ pieces: [(title: String, detail: String, weight: Double)]) -> String {
+        let largest = pieces.filter { $0.weight > 0 }.sorted { $0.weight > $1.weight }.prefix(3)
+        guard !largest.isEmpty else { return String(localized: "Map") }
+        return String(localized: "Map. Largest: \(largest.map { "\($0.title) (\($0.detail))" }.formatted(.list(type: .and)))")
+    }
+}
+
 /// Pieces of paper as large as their share. The caller keeps their order steady.
 struct PaperPieces<Actions: View>: View {
     let pieces: [MapPiece]
@@ -32,6 +41,7 @@ struct PaperPieces<Actions: View>: View {
     let rolyOn: String?
     let open: (String) -> Void
     @ViewBuilder let actions: (String) -> Actions
+    @Environment(\.colorScheme) private var scheme
 
     /// Smaller pieces could not be seen or clicked.
     private static var smallestShare: Double { 0.03 }
@@ -51,19 +61,25 @@ struct PaperPieces<Actions: View>: View {
             // Only the numbers move the pieces. A resized window takes them along at once.
             .movement(Motion.settle, value: shown.map { "\($0.id) \(Int(($0.weight / max(total, 1) * 200).rounded()))" })
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(MapSummary.text(pieces.map { ($0.title, $0.detail, $0.weight) }))
     }
 
     private func tileView(_ piece: MapPiece, size: CGSize) -> some View {
         let isLit = focus.highlighted == piece.id
         let seed = TornPaper.seed(for: piece.id)
-        return Button { open(piece.id) } label: {
-            PaperPiece(color: piece.color ?? .clear, seed: seed, isLifted: isLit && piece.canOpen)
-                .overlay(alignment: .bottomTrailing) { if piece.id == rolyOn { roly(in: size) } }
-                .overlay(alignment: .topLeading) { label(piece, size: size) }
-                .contentShape(.rect)
+        let paper = PaperPiece(color: piece.color ?? .clear, seed: seed, isLifted: isLit && piece.canOpen)
+            .overlay(alignment: .bottomTrailing) { if piece.id == rolyOn { roly(in: size) } }
+            .overlay(alignment: .topLeading) { label(piece, size: size) }
+            .contentShape(.rect)
+        return Group {
+            if piece.canOpen {
+                Button { open(piece.id) } label: { paper }.buttonStyle(.plain)
+            } else {
+                // Not a button, so neither the keyboard nor VoiceOver stops here for an action that does nothing.
+                paper.allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
+            }
         }
-        .buttonStyle(.plain)
-        .allowsHitTesting(piece.canOpen)
         .frame(width: size.width, height: size.height)
         // Laid down by hand, so never quite straight.
         .rotationEffect(.degrees(min(size.width, size.height) > 70 ? Double(seed % 9) / 10 - 0.4 : 0))
@@ -86,11 +102,11 @@ struct PaperPieces<Actions: View>: View {
                     .minimumScaleFactor(0.8)
                     .truncationMode(.tail)
                 if size.height > 48 { Text(piece.detail).lineLimit(1).minimumScaleFactor(0.75) }
-                if size.height > 72, let share = piece.share { Text(share).opacity(0.9) }
+                if size.height > 72, let share = piece.share { Text(share) }
             }
             .font(.system(size: 11, design: .monospaced))
             .monospacedDigit()
-            .foregroundStyle(.primary)
+            .foregroundStyle(Surface.ink(scheme))
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 9)
             .padding(.vertical, 7)

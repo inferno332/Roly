@@ -14,7 +14,7 @@ struct PageHeader<Actions: View, Content: View>: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).figure(title).lineLimit(1)
-                    Text(message).foregroundStyle(.secondary).lineLimit(2)
+                    Text(message).foregroundStyle(Color.mutedInk).lineLimit(2)
                 }
                 Spacer()
                 actions

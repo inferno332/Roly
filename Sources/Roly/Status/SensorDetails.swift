@@ -17,7 +17,7 @@ struct CPUDetails: View {
                 legend(String(localized: "Performance"), .softBlue)
                 if efficiency > 0 { legend(String(localized: "Efficiency"), .softBlue.opacity(0.45)) }
             }
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(Color.mutedInk)
             Divider()
         }
         DetailRow(name: String(localized: "Cores"), value: efficiency > 0

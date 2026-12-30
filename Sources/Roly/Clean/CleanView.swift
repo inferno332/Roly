@@ -200,7 +200,7 @@ struct CleanView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(scope.title)
                     .font(.system(size: 13.5, weight: .bold))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(isQuiet ? muted : ink)
                 Spacer(minLength: 8)
                 if model.isScanning {
                     scopeStatus(scope)
@@ -216,7 +216,6 @@ struct CleanView: View {
                 .foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .opacity(isQuiet ? 0.6 : 1)
         .padding(.horizontal, 28)
         .padding(.vertical, 13)
         .background(isHighlighted ? Surface.tintWash(.brand, scheme) : .clear)

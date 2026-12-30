@@ -132,7 +132,7 @@ struct DiskView: View {
                         .help("Go to the folder that holds this one (⌘↑)").keyboardShortcut(.upArrow).disabled(!model.canGoBack)
                 }
                 .background(Surface.card(scheme), in: navShape)
-                .overlay { navShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.42), lineWidth: 1) }
+                .overlay { navShape.strokeBorder(Surface.controlEdge(Surface.strongEdge(scheme).opacity(0.42), scheme), lineWidth: 1) }
 
                 if showsWideTable && !model.isScanning {
                     LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)

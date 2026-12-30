@@ -57,10 +57,7 @@ private struct StartupGroupHeaderRow: View {
 
         Button(action: toggle) {
             HStack(spacing: 12) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(muted)
-                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                DisclosureChevron(isOpen: isOpen).foregroundStyle(muted)
                     .frame(width: 12)
                 AppIcon(url: group.items.lazy.compactMap(\.appURL).first, fallback: "gearshape.2", size: 24)
                 VStack(alignment: .leading, spacing: 2) {
@@ -81,6 +78,7 @@ private struct StartupGroupHeaderRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .expandedValue(isOpen)
         .onHover { isHovered = $0 }
     }
 }

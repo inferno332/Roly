@@ -32,6 +32,11 @@ struct CleanRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.title)
+            .accessibilityValue(Text(verbatim: "\(bytes(item.size)), \(place)"))
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityActions { menu }
             // The path is what tells two items apart, so the badge gives way first. The Quit button also names the app.
             .layoutPriority(1)
             if let owner {
@@ -67,8 +72,10 @@ struct CleanRow: View {
                     .help("Look at this file (Space)")
                     .accessibilityLabel(Text(verbatim: item.title), action: "Quick Look")
             }
+            RowMenuButton(row: item.title) { menu }
             // Last, so the sizes line up whatever buttons a row has.
             Text(bytes(item.size))
+                .accessibilityHidden(true)
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(ink)
@@ -85,16 +92,18 @@ struct CleanRow: View {
             if owner == nil { isSelected.toggle() }
         }
         .help(item.location)
-        .contextMenu {
-            if let url = item.previewURL {
-                Button("Open") { NSWorkspace.shared.open(url) }
-                Button("Quick Look") { preview(url) }
-            }
-            Button("Show in Finder") {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: item.requests[0].path)])
-            }
-            Button("Always Skip This Item", action: protect)
+        .contextMenu { menu }
+    }
+
+    @ViewBuilder private var menu: some View {
+        if let url = item.previewURL {
+            Button("Open") { NSWorkspace.shared.open(url) }
+            Button("Quick Look") { preview(url) }
         }
+        Button("Show in Finder") {
+            NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: item.requests[0].path)])
+        }
+        Button("Always Skip This Item", action: protect)
     }
 
     private var place: String {

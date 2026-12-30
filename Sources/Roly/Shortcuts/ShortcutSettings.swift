@@ -6,6 +6,7 @@ import RolyCore
 struct ShortcutSettings: View {
     @State private var shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, ShortcutStore().shortcut(for: $0)) })
     @State private var message: String?
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Section {
@@ -24,7 +25,7 @@ struct ShortcutSettings: View {
             Text("Global Shortcuts")
         } footer: {
             Text(message ?? String(localized: "Work in any app. Use at least two of Control, Option, Shift and Command."))
-                .foregroundStyle(message == nil ? Color.secondary : Color.red)
+                .foregroundStyle(message == nil ? Surface.muted(scheme) : Surface.warn(scheme))
         }
     }
 

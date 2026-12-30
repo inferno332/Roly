@@ -18,10 +18,7 @@ struct CoverageSections: View {
             VStack(alignment: .leading, spacing: 0) {
                 Button { withMotion(Motion.settle) { showUpToDate.toggle() } } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(muted)
-                            .rotationEffect(.degrees(showUpToDate ? 90 : 0))
+                        DisclosureChevron(isOpen: showUpToDate).foregroundStyle(muted)
                         Text("Up to date (\(upToDate.count))")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(ink)
@@ -32,6 +29,7 @@ struct CoverageSections: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .expandedValue(showUpToDate)
                 .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showUpToDate {
@@ -44,10 +42,7 @@ struct CoverageSections: View {
             VStack(alignment: .leading, spacing: 0) {
                 Button { withMotion(Motion.settle) { showWithoutSource.toggle() } } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(muted)
-                            .rotationEffect(.degrees(showWithoutSource ? 90 : 0))
+                        DisclosureChevron(isOpen: showWithoutSource).foregroundStyle(muted)
                         Text("No update source (\(withoutSource.count))")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(ink)
@@ -58,6 +53,7 @@ struct CoverageSections: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .expandedValue(showWithoutSource)
                 .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showWithoutSource {
@@ -91,6 +87,7 @@ struct CoverageSections: View {
                     .monospacedDigit()
                     .foregroundStyle(muted)
             }
+            .accessibilityElement(children: .combine)
             .padding(.leading, 42)
             .padding(.trailing, 24)
             .padding(.vertical, 8)

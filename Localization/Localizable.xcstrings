@@ -3693,16 +3693,6 @@
         }
       }
     },
-    "Expand": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở rộng"
-          }
-        }
-      }
-    },
     "Expand Table": {
       "localizations": {
         "vi": {
@@ -12899,6 +12889,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Firefox hoặc ứng dụng khác"
+          }
+        }
+      }
+    },
+    "Warning: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cảnh báo: %@"
+          }
+        }
+      }
+    },
+    "Map": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản đồ"
+          }
+        }
+      }
+    },
+    "Map. Largest: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản đồ. Lớn nhất: %@"
+          }
+        }
+      }
+    },
+    "Working…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xử lý…"
           }
         }
       }

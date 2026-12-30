@@ -32,24 +32,31 @@ struct AppRow: View {
                 .foregroundStyle(muted)
                 .lineLimit(1)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(size.map(bytes) ?? "")
+            .accessibilityActions { menu }
             Spacer(minLength: 8)
             if let size {
                 Text(bytes(size))
                     .font(.system(size: 11.5, weight: isHeavy ? .bold : .medium, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(isHeavy ? ink : muted)
+                    .accessibilityHidden(true)
             }
+            RowMenuButton(row: app.displayName) { menu }
         }
         .padding(.vertical, 4)
-        .contextMenu {
-            Button("Open") { NSWorkspace.shared.open(app.url) }
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
-            Divider()
-            Button("Clear Data Only…", action: clearData)
-            Divider()
-            Button("Copy Name") { Clipboard.copy(app.displayName) }
-            Button("Copy Identifier") { Clipboard.copy(app.bundleID) }
-        }
+        .contextMenu { menu }
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Open") { NSWorkspace.shared.open(app.url) }
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+        Divider()
+        Button("Clear Data Only…", action: clearData)
+        Divider()
+        Button("Copy Name") { Clipboard.copy(app.displayName) }
+        Button("Copy Identifier") { Clipboard.copy(app.bundleID) }
     }
 
     private var source: String? {
@@ -83,6 +90,7 @@ struct AppRow: View {
             HStack(spacing: 4) {
                 Image(systemName: "clock.badge.exclamationmark")
                     .font(.system(size: 10, weight: .semibold))
+                    .accessibilityHidden(true)
                 text()
             }
             .foregroundStyle(Surface.warn(scheme))

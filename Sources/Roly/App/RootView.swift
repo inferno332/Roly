@@ -80,6 +80,7 @@ struct RootView: View {
         .background { DotGridBackdrop() }
         .background { WindowChromeConfigurator() }
         .background { MoveUndo() }
+        .modifier(Announcements(clean: clean, apps: apps, disk: disk, updates: updates, maintenance: maintenance, startup: startup, processes: processes))
         .dropDestination(for: URL.self) { urls, _ in open(urls) } isTargeted: { isDropTarget = $0 }
         .overlay { if isDropTarget { DropHint() } }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
@@ -211,12 +212,12 @@ private struct WorkshopTopNav: View {
                     bar(compactTabs: compactTabs, showSize: false, showStamp: true, pageBg: pageBg)
                     bar(compactTabs: compactTabs, showSize: false, showStamp: false, pageBg: pageBg)
                 }
-                .opacity(appearsActive ? 1.0 : 0.72)
+                .opacity(appearsActive || DisplayContrast.shared.isIncreased ? 1.0 : 0.85)
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .background {
                 ZStack(alignment: .bottom) {
-                    Color.black.opacity(scheme == .dark ? 0.24 : 0.042)
+                    Surface.topBar(scheme)
                     Rectangle().fill(rule).frame(height: 1)
                 }
             }
@@ -426,6 +427,7 @@ private struct WorkshopTopNav: View {
         .buttonStyle(FocusablePlainButtonStyle())
         .help(Page.history.title)
         .accessibilityLabel(Page.history.title)
+        .accessibilityValue(hasUnseenHistory ? Text("New") : Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -477,11 +479,14 @@ private struct LiveCornerStamp: View {
                 Circle()
                     .fill(alert ? warnFg : Surface.ok(scheme))
                     .frame(width: 6, height: 6)
+                WarningSign(isShown: alert).foregroundStyle(warnFg)
             }
+            .accessibilityLabel(alert ? Text("Warning: \(loadText)") : Text(verbatim: loadText))
             if let freeText {
                 half(.disk, text: freeText, color: alert ? warnFg : hovered == .disk ? ink : muted) {
                     Text(verbatim: "·").foregroundStyle(alert ? warnFg : muted)
                 }
+                .accessibilityLabel(Text(verbatim: freeText))
             }
         }
         .font(.system(size: 10.5, weight: alert ? .bold : .semibold, design: .monospaced))
@@ -509,6 +514,7 @@ private struct LiveCornerStamp: View {
             if inside { hovered = page } else if hovered == page { hovered = nil }
         }
         .help(page == .disk ? "Open Disk Usage" : "Open Processes")
+        .accessibilityAddTraits(.updatesFrequently)
     }
 
     /// Matches `HealthAdvice` memory pressure so the top rail never contradicts `OverviewHero`.
@@ -630,7 +636,10 @@ private struct FolderTab: View {
         }
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
+        .accessibilityLabel(label)
+        .accessibilityValue(Text(verbatim: [badgeText, isBusy ? String(localized: "Working…") : nil].compactMap(\.self).joined(separator: ", ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityActions { if let onBadgeTap, badgeText != nil { Button(badgeHelp ?? label, action: onBadgeTap) } }
     }
 
     private var spinner: some View {

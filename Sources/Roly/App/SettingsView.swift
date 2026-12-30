@@ -79,14 +79,14 @@ private struct GeneralSettings: View {
             Section {
                 LabeledContent("Full Disk Access") {
                     HStack {
-                        Text(access.status.title).foregroundStyle(.secondary)
+                        Text(access.status.title).foregroundStyle(Color.mutedInk)
                         Link("Open System Settings", destination: FullDiskAccess.settingsURL)
                     }
                 }
             } footer: {
                 Text(access.status.consequence)
             }
-            Section("Credits") { Text(Credit.text).foregroundStyle(.secondary) }
+            Section("Credits") { Text(Credit.text).foregroundStyle(Color.mutedInk) }
         }
         .formStyle(.grouped)
         // The user can also change this in System Settings.

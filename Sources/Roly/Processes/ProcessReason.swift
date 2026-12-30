@@ -21,14 +21,14 @@ struct ProcessReason: View {
                     ForEach(group.members.sorted { $0.memory > $1.memory }.prefix(5)) { process in
                         GridRow {
                             Text(process.name).lineLimit(1).truncationMode(.middle)
-                            Text(memoryBytes(process.memory)).monospacedDigit().foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                            Text(memoryBytes(process.memory)).monospacedDigit().foregroundStyle(Color.mutedInk).gridColumnAlignment(.trailing)
                         }
                     }
                 }
                 .font(.callout)
             }
             Divider()
-            Text(group.appURL?.path ?? group.main.path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(group.appURL?.path ?? group.main.path).font(.caption).foregroundStyle(Color.mutedInk).textSelection(.enabled)
         }
         .padding(16)
         .frame(width: 340, alignment: .leading)

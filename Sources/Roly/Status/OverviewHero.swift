@@ -133,6 +133,7 @@ struct OverviewHero: View {
             Circle()
                 .fill(serious ? warn : muted)
                 .frame(width: 5.5, height: 5.5)
+            WarningSign(isShown: serious).foregroundStyle(warn)
             Text(item.title)
                 .font(.system(size: 12, weight: item.page != nil ? .semibold : .medium))
                 .foregroundStyle(item.page != nil ? ink : muted)
@@ -141,6 +142,7 @@ struct OverviewHero: View {
                 Text(verbatim: "→")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(muted)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 9)
@@ -148,7 +150,7 @@ struct OverviewHero: View {
         .background(Surface.card(scheme), in: shape)
         .overlay {
             shape.strokeBorder(
-                serious ? warn.opacity(0.55) : Surface.strongEdge(scheme).opacity(0.38),
+                Surface.controlEdge(serious ? warn.opacity(0.55) : Surface.strongEdge(scheme).opacity(0.38), scheme),
                 lineWidth: 1
             )
         }

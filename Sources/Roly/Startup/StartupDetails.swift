@@ -40,7 +40,7 @@ struct StartupDetails: View {
 
     private func section(_ title: LocalizedStringKey, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(Color.mutedInk)
             Text(text).font(.callout.monospaced()).textSelection(.enabled)
         }
     }

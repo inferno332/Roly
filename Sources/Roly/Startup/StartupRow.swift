@@ -49,6 +49,8 @@ struct StartupRow: View {
                     .truncationMode(.middle)
                 notes
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityActions { menu }
             .help(item.program)
 
             Spacer(minLength: 12)
@@ -61,6 +63,7 @@ struct StartupRow: View {
                 .help("What it is and when it starts")
                 .accessibilityLabel(Text(verbatim: item.displayName), action: "Details")
                 .popover(isPresented: $showsDetails) { StartupDetails(item: item).paperPopover() }
+            RowMenuButton(row: item.displayName) { menu }
 
             if let remove {
                 Button("Move to Trash…", action: remove)
@@ -87,16 +90,16 @@ struct StartupRow: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
-        .contextMenu {
-            Button("Show Details") { showsDetails = true }
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
-            if let program = item.programURL {
-                Button("Show Program in Finder") { NSWorkspace.shared.activateFileViewerSelecting([program]) }
-            }
-            Button("Copy Label") {
-                Clipboard.copy(item.label)
-            }
+        .contextMenu { menu }
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Show Details") { showsDetails = true }
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
+        if let program = item.programURL {
+            Button("Show Program in Finder") { NSWorkspace.shared.activateFileViewerSelecting([program]) }
         }
+        Button("Copy Label") { Clipboard.copy(item.label) }
     }
 
     private var subtitle: String {
@@ -129,6 +132,7 @@ extension StartupRow {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(text)
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(color)

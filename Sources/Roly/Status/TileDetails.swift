@@ -25,7 +25,7 @@ struct TileButton<Label: View, Details: View>: View {
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 8.5, weight: .bold))
-                        .foregroundStyle(Surface.muted(scheme).opacity(isHovered || isOpen ? 0.95 : 0.34))
+                        .foregroundStyle(Surface.muted(scheme).opacity(isHovered || isOpen || DisplayContrast.shared.isIncreased ? 0.95 : 0.34))
                         .padding(.trailing, 8)
                         .padding(.bottom, 6)
                 }
@@ -62,7 +62,7 @@ struct DetailRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(name).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(name).foregroundStyle(Color.mutedInk).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Text(value).monospacedDigit()
         }
@@ -205,7 +205,7 @@ struct AccessoryDetails: View {
         ForEach(charged) { DetailRow(name: $0.name, value: "\($0.percent)%") }
         ForEach(Array(silent.enumerated()), id: \.offset) { DetailRow(name: $1.name, value: "–") }
         if charged.isEmpty, silent.isEmpty {
-            Text("No connected accessory reports its charge.").font(.callout).foregroundStyle(.secondary)
+            Text("No connected accessory reports its charge.").font(.callout).foregroundStyle(Color.mutedInk)
         }
     }
 }

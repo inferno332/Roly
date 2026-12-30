@@ -15,11 +15,16 @@ private struct SelectionWash: ViewModifier {
     let isSelected: Bool
     let color: Color
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     func body(content: Content) -> some View {
         content
             .background { SystemHighlightRemover() }
-            .listRowBackground(isSelected ? Surface.tintWash(color, scheme) : Color.clear)
+            .listRowBackground(
+                (isSelected ? Surface.tintWash(color, scheme) : Color.clear).overlay(alignment: .leading) {
+                    // The wash is faint, so whoever asks for more than a tone gets a bar as well.
+                    if isSelected, withoutColor || DisplayContrast.shared.isIncreased { Rectangle().fill(color).frame(width: 3) }
+                })
     }
 }
 

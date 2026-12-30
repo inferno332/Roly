@@ -10,20 +10,17 @@ struct CleanBadge: View {
 
     var body: some View {
         let tint = isWarning ? Surface.warn(scheme) : Surface.muted(scheme)
-        let shape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         // Not a Label: list rows tint its icon with the accent colour.
         HStack(spacing: 4) {
             Image(systemName: symbol)
-                .foregroundStyle(tint)
                 .accessibilityHidden(true)
             Text(title)
-                .foregroundStyle(isWarning ? tint : Surface.muted(scheme))
         }
+        .foregroundStyle(tint)
         .font(.system(size: 10.5, weight: .semibold))
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .background(Surface.tintWash(tint, scheme), in: shape)
-        .overlay { shape.strokeBorder(tint.opacity(0.28), lineWidth: 1) }
+        .stampGround(tint, edge: 0.28)
     }
 }

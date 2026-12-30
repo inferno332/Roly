@@ -18,7 +18,7 @@ struct LedgerOutlineButtonStyle: ButtonStyle {
 
         configuration.label
             .font(.system(size: compact ? 11.5 : 12.5, weight: .semibold))
-            .foregroundStyle(ink.opacity(isEnabled ? 1.0 : 0.45))
+            .foregroundStyle(ink.opacity(isEnabled ? 1.0 : Surface.disabledOpacity(0.45)))
             .padding(.horizontal, compact ? 10 : 14)
             .frame(height: compact ? 26 : 34)
             .background {
@@ -33,7 +33,8 @@ struct LedgerOutlineButtonStyle: ButtonStyle {
                 }
             }
             .overlay {
-                shape.strokeBorder(rule.opacity(isEnabled ? (isHovered ? 0.65 : 0.45) : 0.22), lineWidth: 1)
+                shape.strokeBorder(Surface.controlEdge(rule.opacity(isEnabled ? (isHovered ? 0.65 : 0.45) : 0.22), scheme), lineWidth: 1)
+                    .opacity(isEnabled ? 1 : Surface.disabledOpacity(1))
             }
             .offset(y: pressed ? 0.5 : 0)
             .contentShape(shape)
@@ -53,7 +54,7 @@ struct LedgerPrimaryButtonStyle: ButtonStyle {
         let paper = Surface.page(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
         let pressed = configuration.isPressed && isEnabled
-        let opacity: Double = !isEnabled ? 0.38 : pressed ? 0.80 : isHovered ? 0.90 : 1.0
+        let opacity: Double = !isEnabled ? Surface.disabledOpacity(0.38) : pressed ? 0.80 : isHovered ? 0.90 : 1.0
 
         configuration.label
             .font(.system(size: compact ? 11.5 : 13, weight: .bold))
@@ -89,7 +90,7 @@ struct LedgerGhostButtonStyle: ButtonStyle {
 
         configuration.label
             .font(.system(size: compact ? 11.5 : 12.5, weight: .medium))
-            .foregroundStyle((isHovered && isEnabled ? ink : muted).opacity(isEnabled ? 1.0 : 0.4))
+            .foregroundStyle((isHovered && isEnabled ? ink : muted).opacity(isEnabled ? 1.0 : Surface.disabledOpacity(0.4)))
             .padding(.horizontal, compact ? 8 : 11)
             .padding(.vertical, compact ? 5 : 7)
             .background {
@@ -191,17 +192,21 @@ struct LedgerSearchField: View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-        let border = isFocused ? pageTint : Surface.strongEdge(scheme).opacity(0.38)
+        let border = isFocused ? pageTint : Surface.controlEdge(Surface.strongEdge(scheme).opacity(0.38), scheme)
 
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(isFocused ? pageTint : muted)
-            TextField(prompt, text: $text)
+                .accessibilityHidden(true)
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(muted))
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .foregroundStyle(ink)
                 .focused($isFocused)
+                .accessibilityLabel(prompt)
+                // Escape clears the search first, and leaves the field when there is nothing to clear.
+                .onExitCommand { if text.isEmpty { isFocused = false } else { text = "" } }
             if !text.isEmpty {
                 Button {
                     text = ""
@@ -274,7 +279,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
 
     var body: some View {
         let outerShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-        let border = Surface.strongEdge(scheme).opacity(0.38)
+        let border = Surface.controlEdge(Surface.strongEdge(scheme).opacity(0.38), scheme)
 
         HStack(spacing: 2) {
             ForEach(options) { option in
@@ -295,7 +300,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
         .movement(Motion.press, value: selection)
         .padding(2)
         .frame(height: compact ? 26 : 30)
-        .background(Surface.tabRail(scheme).opacity(scheme == .dark ? 0.9 : 0.72), in: outerShape)
+        .background(Surface.groove(scheme), in: outerShape)
         .overlay { outerShape.strokeBorder(border, lineWidth: 1) }
         .fixedSize()
         // Keeps a label set on the control off the segments, which have their own names.
@@ -376,7 +381,7 @@ struct LedgerToggle: View {
         let muted = Surface.muted(scheme)
         // Off, the track is a groove in the paper, so it still reads as a switch.
         let groove = Surface.ink(scheme).opacity(isHovered ? 0.13 : 0.09)
-        let border = isOn ? active : Surface.strongEdge(scheme)
+        let border = isOn ? active : Surface.controlEdge(Surface.strongEdge(scheme), scheme)
         let trackShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
         let thumbShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
@@ -396,14 +401,14 @@ struct LedgerToggle: View {
             .frame(width: 36, height: 20)
             .background(isOn ? active : groove, in: trackShape)
             .overlay { trackShape.strokeBorder(border, lineWidth: 1) }
-            .opacity(isEnabled ? 1.0 : 0.42)
+            .opacity(isEnabled ? 1.0 : Surface.disabledOpacity(0.42))
             .contentShape(trackShape)
         }
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? Text("On") : Text("Off"))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -438,7 +443,7 @@ struct LedgerMenuButton<Content: View>: View {
                 }
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(ink.opacity(isEnabled ? 0.78 : 0.35))
+                    .foregroundStyle(ink.opacity(isEnabled ? 0.78 : Surface.disabledOpacity(0.35)))
                     .accessibilityHidden(true)
             }
             .foregroundStyle(ink)
@@ -454,7 +459,7 @@ struct LedgerMenuButton<Content: View>: View {
                 }
             }
             .overlay {
-                shape.strokeBorder(rule.opacity(isEnabled ? (isHovered ? 0.65 : 0.45) : 0.22), lineWidth: 1)
+                shape.strokeBorder(Surface.controlEdge(rule.opacity(isEnabled ? (isHovered ? 0.65 : 0.45) : 0.22), scheme), lineWidth: 1)
             }
             .contentShape(shape)
         }
@@ -463,7 +468,7 @@ struct LedgerMenuButton<Content: View>: View {
         .buttonStyle(FocusablePlainButtonStyle())
         .menuIndicator(.hidden)
         .fixedSize()
-        .opacity(isEnabled ? 1.0 : 0.45)
+        .opacity(isEnabled ? 1.0 : Surface.disabledOpacity(0.45))
         .onHover { isHovered = $0 }
     }
 }
@@ -524,8 +529,8 @@ struct LedgerCheckbox: View {
         let ink = Surface.ink(scheme)
         let isFilled = state != .none
         let activeFill = pageTint
-        let checkColor = scheme == .dark ? Surface.page(scheme) : Color(red: 0.98, green: 0.96, blue: 0.92)
-        let border = isFilled ? activeFill : ink.opacity(isHovered && isEnabled ? 0.55 : 0.34)
+        let checkColor = Surface.check(scheme)
+        let border = isFilled ? activeFill : Surface.controlEdge(ink.opacity(isHovered && isEnabled ? 0.55 : 0.34), scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         Button {
@@ -547,14 +552,14 @@ struct LedgerCheckbox: View {
                 }
             }
             .frame(width: 16, height: 16)
-            .opacity(isEnabled ? 1.0 : 0.4)
+            .opacity(isEnabled ? 1.0 : Surface.disabledOpacity(0.4))
             .contentShape(shape)
         }
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(label.isEmpty ? Text("Select") : Text(label))
         .accessibilityValue(Self.spoken(state))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -591,6 +596,9 @@ struct LedgerSectionHeader: View {
         .padding(.top, 16)
         .padding(.bottom, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [title, detail].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

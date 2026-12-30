@@ -44,7 +44,7 @@ struct AccessNotice: View {
                             btnShape.fill(Surface.card(scheme))
                         }
                     }
-                    .overlay { btnShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.48), lineWidth: 1) }
+                    .overlay { btnShape.strokeBorder(Surface.controlEdge(Surface.strongEdge(scheme).opacity(0.48), scheme), lineWidth: 1) }
                     .padding(.trailing, 12)
             }
             .paperSheet()

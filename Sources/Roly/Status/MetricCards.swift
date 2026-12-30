@@ -142,6 +142,7 @@ struct MetricCards: View {
                     HStack(spacing: 4) {
                         Image(systemName: bat.isCharging ? "bolt.fill" : "battery.75percent")
                             .font(.system(size: 10, weight: .semibold))
+                            .accessibilityLabel(bat.isCharging ? Text("Charging") : Text("Battery"))
                         Text(verbatim: "\(bat.percent)%")
                     }
                     .foregroundStyle(isLowBattery ? warn : (bat.isCharging ? Surface.ok(scheme) : muted))

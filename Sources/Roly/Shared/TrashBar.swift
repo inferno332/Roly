@@ -35,6 +35,7 @@ struct TrashBar: View {
                 Image(systemName: "trash.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(warn)
+                    .accessibilityHidden(true)
             }
             Text(count == 0 ? "Nothing selected" : "\(count) items selected, \(bytes(size))")
                 .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
@@ -70,7 +71,7 @@ struct TrashBar: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 11)
-        .background(Color.black.opacity(scheme == .dark ? 0.16 : 0.032))
+        .background(Surface.strip(scheme))
         .overlay(alignment: .top) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
         .focusedSceneValue(\.trash, PageCommand(title: String(localized: "Move to Trash…"), isEnabled: count > 0 && !isWorking) {
             isConfirming = true

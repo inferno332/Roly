@@ -6,13 +6,14 @@ import RolyCore
 /// The detail lines under "Why is this running?", with a way to copy them.
 struct ProcessFacts: View {
     let details: ProcessDetails
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(details.warnings, id: \.self) { warning in
-                Label(warning.text, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label(warning.text, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Surface.warn(scheme))
             }
-            ForEach(lines, id: \.self) { Text($0).foregroundStyle(.secondary) }
+            ForEach(lines, id: \.self) { Text($0).foregroundStyle(Color.mutedInk) }
             if let command = details.command {
                 Text(command).font(.caption.monospaced()).lineLimit(4).textSelection(.enabled)
             }

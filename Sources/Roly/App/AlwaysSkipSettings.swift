@@ -11,7 +11,7 @@ struct AlwaysSkipSettings: View {
     var body: some View {
         Form {
             Section {
-                if paths.isEmpty { Text("Nothing here yet. Drop files or folders here, or add them below.").foregroundStyle(.secondary) }
+                if paths.isEmpty { Text("Nothing here yet. Drop files or folders here, or add them below.").foregroundStyle(Color.mutedInk) }
                 ForEach(paths, id: \.self) { path in
                     SavedPathRow(path: path) { save(store.load().filter { $0 != path }) }
                 }

@@ -114,15 +114,13 @@ struct UpkeepSection: View {
 
     private func statusStamp(_ text: String) -> some View {
         let ok = Surface.ok(scheme)
-        let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
         return Text(text.uppercased())
             .font(.system(size: 10, weight: .heavy, design: .monospaced))
             .tracking(0.5)
             .foregroundStyle(ok)
             .padding(.horizontal, 6.5)
             .padding(.vertical, 2.5)
-            .background(Surface.tintWash(ok, scheme), in: badgeShape)
-            .overlay { badgeShape.strokeBorder(ok.opacity(0.65), lineWidth: 1) }
+            .stampGround(ok)
     }
 
     private func refresh() async {

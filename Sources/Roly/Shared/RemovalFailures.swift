@@ -48,7 +48,7 @@ private struct FailureRow: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(failure.path).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle).help(failure.path)
-                Text(failure.reason).font(.caption).foregroundStyle(.secondary)
+                Text(failure.reason).font(.caption).foregroundStyle(Color.mutedInk)
             }
             Spacer()
             Group {

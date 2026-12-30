@@ -60,6 +60,7 @@ public struct PaperPiece: View {
     let isLifted: Bool
     let isSelected: Bool
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(color: Color, seed: UInt64, isLifted: Bool = false, isSelected: Bool = false) {
         self.color = color
@@ -68,16 +69,22 @@ public struct PaperPiece: View {
         self.isSelected = isSelected
     }
 
+    /// How much of the colour lies on the paper. A label on it has to stay readable, also on a lifted piece.
+    private var strength: Double {
+        if contrast == .increased { return isLifted ? 0.42 : 0.34 }
+        return scheme == .dark ? (isLifted ? 0.52 : 0.47) : (isLifted ? 0.74 : 0.68)
+    }
+
     public var body: some View {
         let dark = scheme == .dark
         let sheet = CottonStudioArt.paperColor(scheme)
         ZStack {
             TornPaper(seed: seed)
-                .fill(isSelected ? Color.primary : Color(.sRGB, white: dark ? 0.62 : 0.99, opacity: 1))
+                .fill(isSelected ? Color.primary : contrast == .increased ? .gray : Color(.sRGB, white: dark ? 0.62 : 0.99, opacity: 1))
                 .shadow(color: .black.opacity(dark ? 0.55 : 0.28), radius: isLifted ? 7 : 2.5, y: isLifted ? 5 : 1.5)
             TornPaper(seed: seed &* 31 &+ 7)
                 .fill(sheet)
-                .overlay { TornPaper(seed: seed &* 31 &+ 7).fill(color.opacity(dark ? (isLifted ? 0.64 : 0.47) : (isLifted ? 0.84 : 0.68))) }
+                .overlay { TornPaper(seed: seed &* 31 &+ 7).fill(color.opacity(strength)) }
                 .overlay {
                     if let grain = CottonStudioArt.paperSheet(dark: false) {
                         Image(decorative: grain, scale: 1).resizable(resizingMode: .tile)

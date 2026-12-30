@@ -12,7 +12,7 @@ struct ProjectFoldersSection: View {
 
     var body: some View {
         Section {
-            if paths.isEmpty { Text("None chosen. Roly looks for project folders by itself.").foregroundStyle(.secondary) }
+            if paths.isEmpty { Text("None chosen. Roly looks for project folders by itself.").foregroundStyle(Color.mutedInk) }
             ForEach(paths, id: \.self) { path in
                 SavedPathRow(path: path) { save(store.read().filter { $0 != path }) }
             }

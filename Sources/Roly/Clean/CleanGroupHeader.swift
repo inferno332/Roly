@@ -22,12 +22,19 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
         let muted = Surface.muted(scheme)
 
         HStack(spacing: 12) {
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(muted)
-                .rotationEffect(.degrees(isOpen ? 90 : 0))
-                .frame(width: 12)
-                .accessibilityHidden(true)
+            // A button of its own, so the keyboard can open the group. VoiceOver reads the whole row here.
+            Button { withMotion(Motion.settle) { toggle() } } label: {
+                DisclosureChevron(isOpen: isOpen, weight: .semibold)
+                    .foregroundStyle(muted)
+                    .frame(width: 12, height: 24)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(FocusablePlainButtonStyle())
+            .accessibilityLabel(title)
+            .accessibilityValue(Text(verbatim: spoken))
+            .accessibilityHint(note)
+            // VoiceOver can jump between groups by heading.
+            .accessibilityAddTraits(.isHeader)
             selector
             RowSymbol(name: symbol, color: color)
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
@@ -36,16 +43,14 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
                     Text(title)
                         .font(.headline)
                         .foregroundStyle(ink)
-                        // VoiceOver can jump between groups by heading, and open one with a press.
-                        .accessibilityAddTraits([.isHeader, .isButton])
-                        .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
-                        .accessibilityAction { toggle() }
+                        .accessibilityHidden(true)
                     accessory
                 }
                 Text(note)
                     .font(.callout)
                     .foregroundStyle(muted)
                     .lineLimit(2)
+                    .accessibilityHidden(true)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
@@ -56,6 +61,7 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
                     .foregroundStyle(muted)
             }
             .monospacedDigit()
+            .accessibilityHidden(true)
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 6)
@@ -64,6 +70,9 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
         .onHover { isHovered = $0 }
         // The whole row opens the group; the checkbox keeps its own click.
         .onTapGesture { withMotion(Motion.settle) { toggle() } }
-        .accessibilityAction(named: isOpen ? Text("Collapse") : Text("Expand")) { toggle() }
+    }
+
+    private var spoken: String {
+        [isOpen ? String(localized: "Expanded") : String(localized: "Collapsed"), bytes(size), count].joined(separator: ", ")
     }
 }

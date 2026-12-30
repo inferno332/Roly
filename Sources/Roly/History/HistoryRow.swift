@@ -25,10 +25,7 @@ struct HistoryRow: View {
             HStack(spacing: 12) {
                 Button { withMotion(Motion.settle) { isExpanded.toggle() } } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(muted)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        DisclosureChevron(isOpen: isExpanded).foregroundStyle(muted)
                             .frame(width: 12)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(batch.title)
@@ -45,7 +42,7 @@ struct HistoryRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+                .expandedValue(isExpanded)
 
                 if isRestoring { ProgressView().controlSize(.small) }
                 if isEmptied {
