@@ -653,6 +653,9 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
     final class ChromeView: NSView {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            // macOS keeps a still picture of the window, to show it for a moment when it starts Roly again. Roly is there
+            // as fast, and each of these pictures takes 15 MB for a while.
+            window?.disableSnapshotRestoration()
             configure(window)
         }
 

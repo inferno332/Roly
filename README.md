@@ -213,6 +213,8 @@ Roly updates itself with [Sparkle](https://sparkle-project.org). Each release ne
 
    This writes `Roly-<version>.dmg`, `Roly-<version>.zip` and `Roly-<version>.sha256` to `dist/`, and rewrites `appcast.xml`. The script signs the zip with the private key that Sparkle's `generate_keys` stored in your login Keychain.
 
+   It also leaves `Roly-<version>-names` there, a copy of the program with the names of its functions, which the released one does without to be half as large. Keep it, but do not publish it: `atos` needs it to read crash reports of this release.
+
 3. Publish the files, so the download link in the appcast works:
 
    ```bash

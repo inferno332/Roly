@@ -125,32 +125,19 @@ public enum CottonStudioArt {
     }
 }
 
-/// Tiles the pure photographic cotton / Charcoal Rag paper texture across any surface using the exact
-/// `CGImage` color pipeline so `AppsView` split panes and `RootView` backdrops match 100% seamlessly.
+/// Tiles the pure photographic cotton / Charcoal Rag paper texture across any surface. The screen repeats the one
+/// tile: a drawing of a whole window of paper would take 11 MB, and the app lays several sheets over each other.
 public struct CottonPaperFill: View {
     @Environment(\.colorScheme) private var scheme
 
     public init() {}
 
     public var body: some View {
-        let dark = scheme == .dark
-        Canvas(opaque: true, rendersAsynchronously: false) { context, size in
-            let W = max(1, size.width)
-            let H = max(1, size.height)
-            guard let tile = CottonStudioArt.paperSheet(dark: dark) else {
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(CottonStudioArt.paperColor(scheme)))
-                return
-            }
-            let tileSize: CGFloat = 512
-            let resolved = context.resolve(Image(decorative: tile, scale: 1))
-            var curY: CGFloat = 0
-            while curY < H {
-                var curX: CGFloat = 0
-                while curX < W {
-                    context.draw(resolved, in: CGRect(x: curX, y: curY, width: tileSize, height: tileSize))
-                    curX += tileSize
-                }
-                curY += tileSize
+        Group {
+            if let tile = CottonStudioArt.paperSheet(dark: scheme == .dark) {
+                Image(decorative: tile, scale: 1).resizable(resizingMode: .tile)
+            } else {
+                CottonStudioArt.paperColor(scheme)
             }
         }
         .accessibilityHidden(true)
@@ -267,104 +254,69 @@ public struct CottonSeamlessBackdrop: View {
     public var body: some View {
         let dark = scheme == .dark
 
-        Canvas(opaque: true, rendersAsynchronously: false) { context, size in
-            let W = max(1, size.width)
-            let H = max(1, size.height)
-            guard let cg = CottonStudioArt.plate(plate, dark: dark) else {
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(CottonStudioArt.paperColor(scheme)))
-                return
-            }
+        // Pictures that the screen puts together. One drawing of the whole window would take 11 MB, and the
+        // packing table lies three of them over each other.
+        GeometryReader { geo in
+            if let art = CottonStudioArt.plate(plate, dark: dark) {
+                let size = geo.size
+                let rect = Self.artRect(plate: plate, dark: dark, in: size, reservedLeftWidth: reservedLeftWidth, scale: scale)
+                let showsPaper = rect.minX > 0 || rect.minY > 0 || rect.maxY < size.height
 
-            let rect = Self.artRect(
-                plate: plate,
-                dark: dark,
-                in: size,
-                reservedLeftWidth: reservedLeftWidth,
-                scale: scale
-            )
-            let artMinX = rect.minX
-            let drawY = rect.minY
-            let drawW = rect.width
-            let drawH = rect.height
-            let needsBackdropFill = artMinX > 0 || drawY > 0 || (drawY + drawH) < H
-
-            // Fill any exposed paper margin around the plate using the unified periodic master paper sheet
-            // so every split pane, header, and studio stage across the entire app shares one unbroken sheet.
-            if needsBackdropFill, let tile = CottonStudioArt.paperSheet(dark: dark) {
-                let resolvedTile = context.resolve(Image(decorative: tile, scale: 1))
-                let tileSize: CGFloat = 512
-                var curY: CGFloat = 0
-                while curY < H {
-                    var curX: CGFloat = 0
-                    while curX < W {
-                        context.draw(resolvedTile, in: CGRect(x: curX, y: curY, width: tileSize, height: tileSize))
-                        curX += tileSize
-                    }
-                    curY += tileSize
+                ZStack(alignment: .topLeading) {
+                    // Any margin around the plate shows the same periodic paper sheet,
+                    // so every split pane, header and studio stage across the app shares one unbroken sheet.
+                    if showsPaper { CottonPaperFill() }
+                    Image(decorative: art, scale: 1)
+                        .resizable()
+                        .modifier(EdgeFade(plate: plate, rect: rect, height: size.height, isOn: showsPaper))
+                        .frame(width: rect.width, height: rect.height)
+                        .offset(x: rect.minX, y: rect.minY)
                 }
-            }
-
-            let resolvedArt = context.resolve(Image(decorative: cg, scale: 1))
-            if needsBackdropFill {
-                context.drawLayer { layer in
-                    layer.draw(resolvedArt, in: rect)
-                    let feather = min(26, min(drawW, drawH) * 0.05)
-                    // The paper under the cut-out scenes is lit darker than the sheet. A longer fade, still
-                    // inside their empty margin, keeps the plate from showing as a box.
-                    let edgeFeather = plate.isIsland ? drawH * 0.1 : feather
-                    layer.blendMode = .destinationOut
-                    if artMinX > 0 {
-                        let leftFade = CGRect(x: artMinX - 1, y: drawY - 1, width: feather, height: drawH + 2)
-                        layer.fill(
-                            Path(leftFade),
-                            with: .linearGradient(
-                                Gradient(colors: [.white, .white.opacity(0)]),
-                                startPoint: CGPoint(x: leftFade.minX, y: leftFade.midY),
-                                endPoint: CGPoint(x: leftFade.maxX, y: leftFade.midY)
-                            )
-                        )
-                    }
-                    if plate.isIsland {
-                        // The tape on the packing table comes closer to the edge than the well does.
-                        let width = drawW * (plate == .cenote ? 0.1 : 0.04)
-                        let rightFade = CGRect(x: rect.maxX - width, y: drawY - 1, width: width + 1, height: drawH + 2)
-                        layer.fill(
-                            Path(rightFade),
-                            with: .linearGradient(
-                                Gradient(colors: [.white.opacity(0), .white]),
-                                startPoint: CGPoint(x: rightFade.minX, y: rightFade.midY),
-                                endPoint: CGPoint(x: rightFade.maxX, y: rightFade.midY)
-                            )
-                        )
-                    }
-                    if drawY > 0 {
-                        let topFade = CGRect(x: artMinX - 1, y: drawY - 1, width: drawW + 2, height: edgeFeather)
-                        layer.fill(
-                            Path(topFade),
-                            with: .linearGradient(
-                                Gradient(colors: [.white, .white.opacity(0)]),
-                                startPoint: CGPoint(x: topFade.midX, y: topFade.minY),
-                                endPoint: CGPoint(x: topFade.midX, y: topFade.maxY)
-                            )
-                        )
-                    }
-                    if (drawY + drawH) < H {
-                        let botFade = CGRect(x: artMinX - 1, y: rect.maxY - edgeFeather + 1, width: drawW + 2, height: edgeFeather)
-                        layer.fill(
-                            Path(botFade),
-                            with: .linearGradient(
-                                Gradient(colors: [.white.opacity(0), .white]),
-                                startPoint: CGPoint(x: botFade.midX, y: botFade.minY),
-                                endPoint: CGPoint(x: botFade.midX, y: botFade.maxY)
-                            )
-                        )
-                    }
-                }
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .clipped()
+                // The plate jumps to its new place, as a drawing would.
+                .animation(nil, value: rect)
             } else {
-                context.draw(resolvedArt, in: rect)
+                CottonStudioArt.paperColor(scheme)
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Lets a plate fade into the paper on each side where paper shows beside it.
+private struct EdgeFade: ViewModifier {
+    let plate: CottonPlate
+    let rect: CGRect
+    let height: CGFloat
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        let feather = min(26, min(rect.width, rect.height) * 0.05)
+        // The paper under the cut-out scenes is lit darker than the sheet. A longer fade, still
+        // inside their empty margin, keeps the plate from showing as a box.
+        let edge = plate.isIsland ? rect.height * 0.1 : feather
+        // The tape on the packing table comes closer to the edge than the well does.
+        let trailing = plate.isIsland ? rect.width * (plate == .cenote ? 0.1 : 0.04) + 1 : 0
+        let across = Self.fade(from: rect.minX > 0 ? feather : 0, to: trailing, along: rect.width)
+        let down = Self.fade(from: rect.minY > 0 ? edge : 0, to: rect.maxY < height ? edge : 0, along: rect.height)
+        if isOn {
+            content
+                .mask { LinearGradient(gradient: across, startPoint: .leading, endPoint: .trailing) }
+                .mask { LinearGradient(gradient: down, startPoint: .top, endPoint: .bottom) }
+        } else {
+            content
+        }
+    }
+
+    /// Solid, except for `start` and `end` points at the two ends. A fade begins one point outside the plate.
+    private static func fade(from start: CGFloat, to end: CGFloat, along length: CGFloat) -> Gradient {
+        Gradient(stops: [
+            .init(color: .black.opacity(start > 1 ? 1 / start : 1), location: 0),
+            .init(color: .black, location: max(0, start - 1) / length),
+            .init(color: .black, location: 1 - max(0, end - 1) / length),
+            .init(color: .black.opacity(end > 1 ? 1 / end : 1), location: 1),
+        ])
     }
 }
 
