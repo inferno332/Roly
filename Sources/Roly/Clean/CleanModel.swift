@@ -18,6 +18,8 @@ final class CleanModel {
     private(set) var isScanning = false
     /// The user ended the last scan. What it found stays until they scan again.
     private(set) var isStopped = false
+    /// One of Roly's own searches gave up, so the list can lack something.
+    private(set) var hasFailedSearch = false
     private(set) var isMoving = false
     private(set) var warnings: [String] = []
     private(set) var progress = ScanProgress(steps: [])
@@ -120,6 +122,7 @@ final class CleanModel {
         kept = []
         items = [:]
         hasScanned = false
+        hasFailedSearch = false
         hasSearchedDeeper = false
         selection = []
         warnings = []
@@ -215,6 +218,7 @@ final class CleanModel {
     func fail(_ step: ScanProgress.Step, _ error: any Error) {
         let message = error.localizedDescription
         if !warnings.contains(message) { warnings.append(message) }
+        if step != .moreCaches { hasFailedSearch = true }
         progress.finish(step)
     }
 

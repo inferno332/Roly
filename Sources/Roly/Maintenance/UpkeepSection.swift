@@ -13,6 +13,8 @@ struct UpkeepSection: View {
     @State private var clearError: String?
     @State private var compaction: [SystemUpkeep.Compaction]?
     @State private var isCompacting = false
+    @Environment(AccessModel.self) private var access
+    @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -38,11 +40,15 @@ struct UpkeepSection: View {
                 Button("Clear…") { isAskingClear = true }.ledgerButton()
                     .disabled(isClearing || (downloads ?? 0) == 0)
             }
-            row("cylinder.split.1x2", title: "Compact Mail, Messages and Safari data", note: compactionNote) {
+            row("cylinder.split.1x2", title: "Compact Mail, Messages and Safari data", note: Self.compactionNote(compaction, access: access.status)) {
                 if isCompacting { ProgressView().controlSize(.small) }
-                Button("Run") { Task { await compact() } }.ledgerButton()
-                    .disabled(isCompacting)
-                    .accessibilityLabel("Run Compact Mail, Messages and Safari data")
+                if access.status == .denied {
+                    Button("Allow…") { openURL(FullDiskAccess.settingsURL) }.ledgerButton()
+                } else {
+                    Button("Run") { Task { await compact() } }.ledgerButton()
+                        .disabled(isCompacting)
+                        .accessibilityLabel("Run Compact Mail, Messages and Safari data")
+                }
             }
         }
         .task { await refresh() }
@@ -75,7 +81,9 @@ struct UpkeepSection: View {
         return String(localized: "macOS remembers where \(downloads) downloaded files came from.")
     }
 
-    private var compactionNote: String {
+    /// Without Full Disk Access these files look as if they were not there, which must not read as "nothing to do".
+    static func compactionNote(_ compaction: [SystemUpkeep.Compaction]?, access: FullDiskAccess.Status) -> String {
+        if access == .denied { return String(localized: "Roly needs Full Disk Access to open these apps' databases.") }
         guard let compaction else { return String(localized: "Frees unused space inside these apps' databases. Close the apps first.") }
         let open = Set(compaction.compactMap { if case let .appOpen(name) = $0 { name } else { nil } }).sorted()
         let done = compaction.filter { $0 == .compacted }.count

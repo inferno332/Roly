@@ -3,6 +3,17 @@ import AppKit
 import SwiftUI
 import RolyCore
 
+/// Says why data of an app shows no size. Only there when some of it does not.
+struct HiddenSizeNotice: View {
+    let items: [Leftover]
+
+    var body: some View {
+        if items.contains(where: \.isSizeHidden) {
+            AccessNotice(message: String(localized: "macOS hides the size of some of this data."))
+        }
+    }
+}
+
 struct LeftoverSection: View {
     let title: String
     let note: String?

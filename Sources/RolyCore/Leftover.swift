@@ -22,6 +22,8 @@ public struct Leftover: Identifiable, Equatable, Sendable {
     /// Ticked without asking. Sensitive and very large data waits for the user.
     public var startsTicked: Bool { isCertain && caution == nil }
     public var kind: LibraryKind? { LibraryKind(path: path) }
+    /// macOS keeps other apps out of a container, so an empty one is most likely one that Roly may not read.
+    public var isSizeHidden: Bool { size == 0 && (kind == .container || kind == .sharedContainer) }
 }
 
 /// What an item is, told by the Library folder that holds it.

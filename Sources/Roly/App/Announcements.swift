@@ -61,8 +61,7 @@ struct Announcements: ViewModifier {
     }
 
     static func spoken(_ result: RemovalResult) -> String {
-        let moved = String(localized: "Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash")
-        return result.failures.isEmpty ? moved : moved + ". " + String(localized: "\(result.failures.count) items could not be moved")
+        result.failures.isEmpty ? result.summary : result.summary + ". " + String(localized: "\(result.failures.count) items could not be moved")
     }
 
     static func spoken(_ outcome: MaintenanceModel.Outcome, of task: MaintenanceTask) -> String? {

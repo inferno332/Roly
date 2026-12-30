@@ -27,11 +27,11 @@ extension CleanScope {
 
     var note: String {
         switch self {
-        case .caches: String(localized: "Browser, Xcode and app caches that rebuild safely on next launch.")
-        case .builds: String(localized: "DerivedData, SwiftPM caches and stale project build artifacts.")
+        case .caches: String(localized: "Temporary files of browsers and other apps, which make them again when needed.")
+        case .builds: String(localized: "Files that coding tools such as Xcode and npm can make or download again.")
         case .leftovers: String(localized: "Support folders and preferences left behind by deleted apps.")
         case .files: String(localized: "Exact copies, leftover downloads, and big files and screenshots you have not opened in 3 months.")
-        case .installers: String(localized: "Old disk images, package installers and aged AI coding sessions.")
+        case .installers: String(localized: "Installer files, and old conversations with AI coding tools.")
         }
     }
 

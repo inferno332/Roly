@@ -2047,12 +2047,12 @@
         }
       }
     },
-    "Browser, Xcode and app caches that rebuild safely on next launch.": {
+    "Temporary files of browsers and other apps, which make them again when needed.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bộ nhớ đệm của trình duyệt, Xcode và ứng dụng sẽ tự tạo lại an toàn khi mở lại."
+            "value": "Tệp tạm của trình duyệt và các ứng dụng khác. Ứng dụng tự tạo lại khi cần."
           }
         }
       }
@@ -2207,12 +2207,12 @@
         }
       }
     },
-    "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.": {
+    "Files that apps make again, old installers, data from removed apps, duplicates and large files. Scanning only looks. Nothing moves to the Trash until you select it.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bộ nhớ đệm, thư mục build, tệp cài đặt, dữ liệu của ứng dụng đã gỡ và phiên AI cũ. Quét chỉ để xem, bạn chọn rồi ứng dụng mới chuyển vào Thùng rác."
+            "value": "Tệp mà ứng dụng tự tạo lại được, bộ cài cũ, dữ liệu của ứng dụng đã gỡ, tệp trùng và tệp lớn. Quét chỉ để xem. Không có gì vào Thùng rác cho đến khi bạn chọn."
           }
         }
       }
@@ -3235,12 +3235,12 @@
         }
       }
     },
-    "DerivedData, SwiftPM caches and stale project build artifacts.": {
+    "Files that coding tools such as Xcode and npm can make or download again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "DerivedData, bộ nhớ đệm SwiftPM và sản phẩm build cũ của dự án."
+            "value": "Tệp mà các công cụ lập trình như Xcode và npm có thể tạo hoặc tải lại."
           }
         }
       }
@@ -3683,12 +3683,12 @@
         }
       }
     },
-    "Everything looks clear right now. Scan again anytime to check caches and build folders.": {
+    "Everything looks clear right now. You can scan again anytime.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mọi thứ lúc này đã gọn gàng. Bạn có thể quét lại bất cứ lúc nào để kiểm tra bộ nhớ đệm và thư mục build."
+            "value": "Mọi thứ lúc này đã gọn gàng. Bạn có thể quét lại bất cứ lúc nào."
           }
         }
       }
@@ -5233,12 +5233,12 @@
         }
       }
     },
-    "Looking for installer files. If macOS asks, allow access to Downloads and Desktop…": {
+    "Looking for installer files…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm tệp cài đặt. Nếu macOS hỏi, hãy cho phép đọc thư mục Tải về và Màn hình nền…"
+            "value": "Đang tìm tệp cài đặt…"
           }
         }
       }
@@ -6125,12 +6125,12 @@
         }
       }
     },
-    "Not allowed. Some folders cannot be read or cleaned. You can allow it now or later in Settings.": {
+    "Roly works without it, but macOS then hides some folders and asks before Roly looks in others. You can allow it now or later in Settings.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa cho phép. Một số thư mục không đọc hoặc dọn được. Bạn có thể cho phép bây giờ hoặc sau trong Cài đặt."
+            "value": "Không có quyền này Roly vẫn dùng được, nhưng macOS sẽ ẩn một số thư mục và hỏi trước khi Roly xem các thư mục khác. Bạn có thể cho phép bây giờ hoặc sau trong Cài đặt."
           }
         }
       }
@@ -6435,12 +6435,12 @@
         }
       }
     },
-    "Old disk images, package installers and aged AI coding sessions.": {
+    "Installer files, and old conversations with AI coding tools.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tệp ảnh đĩa cũ, gói cài đặt và các phiên lập trình AI đã lâu."
+            "value": "Tệp cài đặt và những cuộc trò chuyện cũ với công cụ lập trình AI."
           }
         }
       }
@@ -8576,12 +8576,12 @@
         }
       }
     },
-    "Scanning only looks. Files move to the Trash after you select them, and History can put them back.": {
+    "Scanning only looks. Files move to the Trash after you select them. Until you empty the Trash, History can put them back.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quét chỉ để xem. Tệp chỉ được chuyển vào Thùng rác sau khi bạn chọn, và Lịch sử có thể khôi phục chúng."
+            "value": "Quét chỉ để xem. Tệp chỉ vào Thùng rác sau khi bạn chọn. Khi bạn chưa dọn sạch Thùng rác, Lịch sử vẫn khôi phục được chúng."
           }
         }
       }
@@ -11492,12 +11492,12 @@
         }
       }
     },
-    "macOS limits what Roly can see, so some caches may be missing from the results.": {
+    "macOS hides some apps' data and any folder you said no to, so something may be missing here.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS giới hạn những gì Roly nhìn thấy, nên một số bộ nhớ đệm có thể không có trong kết quả."
+            "value": "macOS ẩn dữ liệu của một số ứng dụng và những thư mục bạn đã từ chối, nên danh sách này có thể còn thiếu."
           }
         }
       }
@@ -12929,6 +12929,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang xử lý…"
+          }
+        }
+      }
+    },
+    "Nothing to clean up in the folders Roly could read.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì cần dọn trong các thư mục Roly đọc được."
+          }
+        }
+      }
+    },
+    "There may be more in folders that Roly could not read. You can scan again anytime.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có thể vẫn còn thứ cần dọn trong những thư mục Roly không đọc được. Bạn có thể quét lại bất cứ lúc nào."
+          }
+        }
+      }
+    },
+    "During the scan, macOS may ask about your Desktop, Documents and Downloads folders. With Full Disk Access it does not ask, and Roly finds more.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi quét, macOS có thể hỏi về các thư mục Màn hình nền, Tài liệu và Tải về. Nếu có Quyền truy cập đầy đủ vào ổ đĩa, macOS không hỏi nữa và Roly tìm được nhiều hơn."
+          }
+        }
+      }
+    },
+    "Asking the App Store and each app's website…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang hỏi App Store và trang của từng ứng dụng…"
+          }
+        }
+      }
+    },
+    "No app has added anything here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có ứng dụng nào thêm gì vào đây."
+          }
+        }
+      }
+    },
+    "Nothing was moved to the Trash": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì được chuyển vào Thùng rác"
+          }
+        }
+      }
+    },
+    "Nothing was restored": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khôi phục được mục nào"
+          }
+        }
+      }
+    },
+    "Roly needs Full Disk Access to open these apps' databases.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly cần Quyền truy cập đầy đủ vào ổ đĩa để mở cơ sở dữ liệu của các ứng dụng này."
+          }
+        }
+      }
+    },
+    "macOS hides the size of some of this data.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ẩn dung lượng của một số dữ liệu này."
           }
         }
       }

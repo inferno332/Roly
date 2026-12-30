@@ -73,6 +73,7 @@ struct StartupView: View {
                                 horizontalPadding: 24
                             )
                             StartupGroupList(items: toggleable, model: model, pending: $pending)
+                            if toggleable.isEmpty, model.hasLoaded { note("No app has added anything here.") }
                         }
 
                         if !viewOnly.isEmpty || !isNarrowed {
@@ -83,7 +84,11 @@ struct StartupView: View {
                             )
                             .padding(.top, 8)
                             StartupGroupList(items: viewOnly, model: model, pending: $pending)
-                            note("View only. System services need administrator rights. Security software is left to its vendor.")
+                            if !viewOnly.isEmpty {
+                                note("View only. System services need administrator rights. Security software is left to its vendor.")
+                            } else if model.hasLoaded {
+                                note("No app has added anything here.")
+                            }
                         }
 
                         if !embedded.isEmpty {

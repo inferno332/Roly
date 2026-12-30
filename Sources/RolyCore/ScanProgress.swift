@@ -62,7 +62,7 @@ public struct ScanProgress: Sendable, Equatable {
         guard let step = steps.first(where: { !finished.contains($0) }) else { return String(localized: "Finishing…") }
         switch step {
         case .duplicates, .largeFiles: return String(localized: "Looking for duplicates and large files…")
-        case .installers: return String(localized: "Looking for installer files. If macOS asks, allow access to Downloads and Desktop…")
+        case .installers: return String(localized: "Looking for installer files…")
         case .sessions: return String(localized: "Looking for AI sessions…")
         case .orphans: return String(localized: "Looking for data from removed apps…")
         case .caches: return String(localized: "Looking for caches…")

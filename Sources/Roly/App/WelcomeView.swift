@@ -31,7 +31,7 @@ struct WelcomeView: View {
             VStack(spacing: 22) {
                 VStack(alignment: .leading, spacing: 16) {
                     WelcomeRow(symbol: "trash", color: .softRose, title: "You stay in control",
-                               detail: "Scanning only looks. Files move to the Trash after you select them, and History can put them back.")
+                               detail: "Scanning only looks. Files move to the Trash after you select them. Until you empty the Trash, History can put them back.")
                     WelcomeRow(symbol: "hand.raised", color: .softBlue, title: "It stays on your Mac",
                                detail: "No account and no tracking. The names and contents of your files never leave your Mac.")
                     WelcomeRow(symbol: "lock.open", color: .softGreen, title: "Full Disk Access (optional)", detail: accessDetail) {
@@ -55,7 +55,7 @@ struct WelcomeView: View {
     private var accessDetail: LocalizedStringKey {
         switch access.status {
         case .granted: "Allowed. Roly can read protected folders."
-        case .denied: "Not allowed. Some folders cannot be read or cleaned. You can allow it now or later in Settings."
+        case .denied: "Roly works without it, but macOS then hides some folders and asks before Roly looks in others. You can allow it now or later in Settings."
         case .unknown: "Roly cannot tell. You can allow it in System Settings if some folders show as unreadable."
         }
     }
