@@ -99,7 +99,7 @@ final class UpdatesModel {
         progress = [:]
         let apps = await AppCatalog().installedApps()
         async let online = checker.online(for: apps)
-        var homebrew: [AppUpdate] = []
+        var homebrew = HomebrewAnswer()
         var homebrewFailed = false
         do { homebrew = try await checker.homebrew() } catch { homebrewFailed = true }
         var result = await online
@@ -107,11 +107,12 @@ final class UpdatesModel {
             result.asked += 1
             if homebrewFailed { result.failed.append("Homebrew") }
         }
-        result.updates = UpdateChecker.merge(online: result.updates, homebrew: homebrew, apps: apps).filter { !UpdateChecker.isSettled($0) }
+        result.pinnedCasks = homebrew.pinnedCasks
+        result.updates = UpdateChecker.merge(online: result.updates, homebrew: homebrew.updates, apps: apps).filter { !UpdateChecker.isSettled($0) }
         lastCheck = result
         if !result.isOffline {
             upToDate = UpdateCoverage.upToDate(apps: apps, check: result, homebrewAnswered: !homebrewFailed)
-            withoutSource = UpdateCoverage.withoutSource(apps: apps)
+            withoutSource = UpdateCoverage.withoutSource(apps: apps, check: result)
         }
         // Without a connection the old list is still the best there is.
         if !result.isOffline {

@@ -23,6 +23,16 @@ struct UpdateBehaviourTests {
         #expect(try UpdateChecker.parseAppStore(lookup(kind: "mac-software", version: "1.0"), for: demo, system: "14.0") == nil)
     }
 
+    /// The store of each region has its own list, and Apple takes apps off it.
+    @Test func anAppThatTheStoreDoesNotKnowIsNotUpToDate() async {
+        let apps = [app("A", store: true)]
+        let check = await UpdateChecker { _ in Data(#"{"resultCount":0,"results":[]}"#.utf8) }.online(for: apps)
+        #expect(check.updates.isEmpty)
+        #expect(check.failed.isEmpty && !check.isOffline, "The store did answer")
+        #expect(UpdateCoverage.upToDate(apps: apps, check: check, homebrewAnswered: true).isEmpty)
+        #expect(UpdateCoverage.withoutSource(apps: apps, check: check).map(\.name) == ["A"])
+    }
+
     @Test func offlineIsNotUpToDate() async {
         let checker = UpdateChecker { _ in throw URLError(.notConnectedToInternet) }
         let check = await checker.online(for: [app("A", store: true), app("B", feed: true), app("C")])

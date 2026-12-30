@@ -7,7 +7,7 @@ import RolyCore
 final class RemovedAppsModel {
     static let enabledKey = "tellsLeftovers"
     /// An update takes the app away for a moment, so wait before believing it is gone.
-    private static let patience = Duration.seconds(10)
+    private let patience: Duration
 
     struct Removed: Identifiable {
         let app: InstalledApp
@@ -22,16 +22,21 @@ final class RemovedAppsModel {
     private(set) var result: RemovalResult?
     private(set) var message: String?
 
-    @ObservationIgnored private var found: [Removed.ID: Removed] = [:]
+    @ObservationIgnored private(set) var found: [Removed.ID: Removed] = [:]
+    @ObservationIgnored private var waiting: [Removed.ID] = []
     @ObservationIgnored private var watcher: FolderWatcher?
-    @ObservationIgnored private var roster: AppRoster?
+    @ObservationIgnored var roster: AppRoster?
     @ObservationIgnored private var check: Task<Void, Never>?
     private let history: HistoryStore
-    private let catalog = AppCatalog()
+    private let catalog: AppCatalog
+    private let home: URL
 
-    init(history: HistoryStore) {
-        self.history = history
-        Notifier.shared.onClick(.leftovers) { [weak self] id, _ in self?.review(id) }
+    init(history: HistoryStore, catalog: AppCatalog = AppCatalog(), home: URL = .homeDirectory, patience: Duration = .seconds(10)) {
+        (self.history, self.catalog, self.home, self.patience) = (history, catalog, home, patience)
+        Notifier.shared.onClick(.leftovers) { [weak self] id, _ in
+            PageRequest.shared.show(.apps)
+            self?.review(id)
+        }
         applySetting()
     }
 
@@ -50,20 +55,26 @@ final class RemovedAppsModel {
         }
     }
 
-    private func foldersChanged() {
+    func foldersChanged() {
         // Without a first list there is nothing to compare with.
         guard roster != nil else { return }
         check?.cancel()
         check = Task {
-            try? await Task.sleep(for: Self.patience)
+            try? await Task.sleep(for: patience)
             let now = await catalog.installedApps()
             guard !Task.isCancelled, let gone = roster?.update(to: now) else { return }
             let removed = gone.filter { !wasRemovedHere($0) }
             guard !removed.isEmpty else { return }
-            // An app dragged to the desktop or another folder still needs its data.
-            let all = now + (await catalog.appsElsewhere())
-            for app in removed where !Self.contains(app, in: all) { await tell(app, installed: all) }
+            // The roster names each app once, so the next change must not stop this. A search that is cut short
+            // misses apps in other folders and finds no sizes.
+            Task { await tell(removed, installed: now) }
         }
+    }
+
+    private func tell(_ removed: [InstalledApp], installed: [InstalledApp]) async {
+        // An app dragged to the desktop or another folder still needs its data.
+        let all = installed + (await catalog.appsElsewhere(home: home))
+        for app in removed where !Self.contains(app, in: all) { await tell(app, installed: all) }
     }
 
     private static func contains(_ app: InstalledApp, in apps: [InstalledApp]) -> Bool {
@@ -84,11 +95,20 @@ final class RemovedAppsModel {
                              body: String(localized: "\(bytes(certain.reduce(0) { $0 + $1.size })) in your Library. Review it to decide what goes."), subject: app.id)
     }
 
-    private func review(_ id: Removed.ID) {
-        PageRequest.shared.show(.apps)
-        guard let removed = found[id] else { return }
+    /// An app whose notification was clicked while another one is on screen waits until that one is closed.
+    func review(_ id: Removed.ID) {
+        guard let removed = found[id], reviewing?.id != id else { return }
+        guard reviewing == nil else {
+            if !waiting.contains(id) { waiting.append(id) }
+            return
+        }
         (chosen, result, message) = ([], nil, nil)
         reviewing = removed
+    }
+
+    /// Call when the sheet is gone.
+    func reviewNext() {
+        while reviewing == nil, !waiting.isEmpty { review(waiting.removeFirst()) }
     }
 
     func trash(_ removed: Removed) async {
@@ -98,7 +118,7 @@ final class RemovedAppsModel {
         let title = String(localized: "Data of \(removed.app.displayName)")
         await OperationGate.shared.run(title) {
             // It may have been installed again since the notification, or be in another folder.
-            let apps = await catalog.installedApps() + catalog.appsElsewhere()
+            let apps = await catalog.installedApps() + catalog.appsElsewhere(home: home)
             guard !Self.contains(removed.app, in: apps) else {
                 message = String(localized: "\(removed.app.displayName) is installed again, so its data was not moved.")
                 return

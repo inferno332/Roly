@@ -56,6 +56,57 @@ struct FileSafetyTests {
         #expect(ProtectedPaths.blocks(keep, [film.path]))
     }
 
+    /// "ự" can be one letter or a "u" with two marks. The disk takes both for the same name.
+    @Test(arguments: [true, false], [true, false])
+    func alwaysSkipKnowsANameInEveryForm(isSplitOnDisk: Bool, isSplitInList: Bool) async throws {
+        func form(_ text: String, _ isSplit: Bool) -> String {
+            isSplit ? text.decomposedStringWithCanonicalMapping : text.precomposedStringWithCanonicalMapping
+        }
+        let movies = try sandbox.file("Movies/x").deletingLastPathComponent().path, name = "Dự án RolyTest-\(UUID().uuidString)"
+        // `FileManager` would write the name in its own form.
+        let folder = movies + "/" + form(name, isSplitOnDisk), film = folder + "/" + form("Hè.mov", isSplitOnDisk)
+        #expect(mkdir(folder, 0o700) == 0)
+        close(open(film, O_CREAT | O_WRONLY, 0o600))
+        let listed = movies + "/" + form(name, isSplitInList)
+
+        #expect(ProtectedPaths.blocks(film, [listed]) && ProtectedPaths.blocks(folder, [listed + "/" + form("Hè.mov", isSplitInList)]))
+        #expect(!ProtectedPaths.blocks(folder + " 2", [listed]))
+        #expect(TrashRefusal.reason(for: film, pathGuard: sandbox.pathGuard, protected: [listed]) == .excluded)
+        for protected in [listed, listed + "/" + form("Hè.mov", isSplitInList)] {
+            let result = await Trasher(pathGuard: sandbox.pathGuard, protected: [protected])
+                .move([film, folder].map { .init(path: $0, size: 1, purpose: .userFile) })
+            for item in result.moved { try? files.removeItem(at: item.trashed) }
+            #expect(result.moved.isEmpty && files.fileExists(atPath: film))
+        }
+    }
+
+    /// Many at once must give the same answers as one by one.
+    @Test func manyPicksAreCheckedLikeOne() throws {
+        var paths = try (0..<300).map { try sandbox.file("Movies/\($0).mov").path }
+        paths += try [".ssh/id", "Movies/Keep/a.mov", "Library/Mail/x", "Pictures/A.photoslibrary/b"].map { try sandbox.file($0).path }
+        paths += [sandbox.home.path + "/Movies", sandbox.home.path + "/Movies/gone/x", "/etc/hosts", "relative"]
+        let protected = [sandbox.home.path + "/Movies/Keep", paths[7]]
+        let movable = TrashRefusal.movable(paths, pathGuard: sandbox.pathGuard, protected: protected)
+        #expect(movable == Set(paths.filter { TrashRefusal.reason(for: $0, pathGuard: sandbox.pathGuard, protected: protected) == nil }))
+        #expect(movable.count == 299)
+        #expect(TrashRefusal.movable([], pathGuard: sandbox.pathGuard, protected: []).isEmpty)
+    }
+
+    @Test func theSavedListsKnowANameInEveryForm() throws {
+        let composed = "/u/Dự án".precomposedStringWithCanonicalMapping, split = composed.decomposedStringWithCanonicalMapping
+        #expect(Array(composed.utf8) != Array(split.utf8))
+        let list = ProtectedPaths(store: JSONStore(name: "protected.json", folder: sandbox.home))
+        try list.save([composed, split])
+        #expect(list.load().count == 1 && list.load().filter { $0 != split }.isEmpty)
+
+        func batch(_ path: String, _ date: Double) -> HistoryBatch {
+            .init(title: "", items: [.init(original: URL(filePath: "/u/a"), trashed: URL(filePath: path), size: 1)], date: Date(timeIntervalSince1970: date))
+        }
+        // The later move has the place in the Trash.
+        let old = batch(composed, 1), new = batch(split, 2)
+        #expect(HistoryBatch.withoutReplaced([new, old]) == [new])
+    }
+
     /// The folder around the copy that stays must not be offered.
     @Test func aFolderWithTheKeptCopyIsFoundWhateverItsName() {
         let kept = "/u/app/dist/\u{FE0F}film.mov"

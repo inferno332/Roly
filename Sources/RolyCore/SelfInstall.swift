@@ -18,16 +18,19 @@ public struct SelfInstall: Sendable {
     private let home: URL
     /// Where it can go, the best place first.
     private let folders: [URL]
-    private let trash: @Sendable (URL) throws -> Void
+    /// Returns the place in the Trash.
+    private let trash: @Sendable (URL) throws -> URL?
 
     public init() {
         self.init(bundle: Bundle.main.bundleURL, home: .homeDirectory,
                   folders: [URL(filePath: "/Applications"), .homeDirectory.appending(path: "Applications")]) {
-            try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
+            var trashed: NSURL?
+            try FileManager.default.trashItem(at: $0, resultingItemURL: &trashed)
+            return trashed as URL?
         }
     }
 
-    init(bundle: URL, home: URL, folders: [URL], trash: @escaping @Sendable (URL) throws -> Void) {
+    init(bundle: URL, home: URL, folders: [URL], trash: @escaping @Sendable (URL) throws -> URL?) {
         (self.bundle, self.home, self.folders, self.trash) = (bundle, home, folders, trash)
     }
 
@@ -48,15 +51,18 @@ public struct SelfInstall: Sendable {
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         // Whole before it gets its name, so a full disk cannot leave half an app.
         let copy = folder.appending(path: ".\(UUID().uuidString).app")
+        var older: URL?
         do {
             try files.copyItem(at: bundle, to: copy)
             Self.clearDownloadMark(copy)
             if files.fileExists(atPath: place.path) {
                 guard info(place)?.id == info(bundle)?.id else { throw Failure.nameTaken(place.path) }
-                try trash(place)
+                older = try trash(place)
             }
             try files.moveItem(at: copy, to: place)
         } catch {
+            // Never leaves the folder without an app. This does nothing when another one took the place.
+            if let older { try? files.moveItem(at: older, to: place) }
             try? files.removeItem(at: copy)
             throw error
         }

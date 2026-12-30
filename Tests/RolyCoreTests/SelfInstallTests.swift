@@ -29,7 +29,9 @@ struct SelfInstallTests {
         func install(_ bundle: URL) -> SelfInstall {
             let trash = trash
             return SelfInstall(bundle: bundle, home: home, folders: [URL(filePath: "/System"), apps]) {
-                try FileManager.default.moveItem(at: $0, to: trash.appending(path: $0.lastPathComponent))
+                let trashed = trash.appending(path: $0.lastPathComponent)
+                try FileManager.default.moveItem(at: $0, to: trashed)
+                return trashed
             }
         }
 
@@ -67,6 +69,24 @@ struct SelfInstallTests {
 
         #expect(place.build(try install.install()) == "7")
         #expect(place.build(place.trash.appending(path: old.lastPathComponent)) == "6")
+    }
+
+    @Test func putsTheOlderCopyBackWhenTheNewOneCannotTakeItsPlace() throws {
+        let place = try Place()
+        defer { place.remove() }
+        let old = try place.app("Roly.app", in: place.apps, build: "6")
+        let download = try place.app("Roly.app", in: place.downloads, build: "7")
+        let (apps, trash) = (place.apps, place.trash)
+        let install = SelfInstall(bundle: download, home: place.home, folders: [apps]) { app in
+            let trashed = trash.appending(path: app.lastPathComponent)
+            try FileManager.default.moveItem(at: app, to: trashed)
+            // Takes the new copy away, so the last step fails.
+            for name in try FileManager.default.contentsOfDirectory(atPath: apps.path) { try FileManager.default.removeItem(at: apps.appending(path: name)) }
+            return trashed
+        }
+
+        #expect(throws: (any Error).self) { try install.install() }
+        #expect(place.build(old) == "6" && place.names(place.apps) == ["Roly.app"] && place.names(place.trash).isEmpty)
     }
 
     @Test func leavesAnotherAppAlone() throws {

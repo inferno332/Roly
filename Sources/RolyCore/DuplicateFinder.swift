@@ -42,14 +42,17 @@ public struct DuplicateFinder: Sendable {
             for copies in Self.alike(files, upTo: Self.start).flatMap({ Self.alike($0) }) {
                 let sorted = copies.sorted { ($0.created, $0.path) < ($1.created, $1.path) }
                 let clone = Self.cloneID(sorted[0].path)
-                let extra = sorted.dropFirst().filter { clone == nil || Self.cloneID($0.path) != clone }
+                let extra = sorted.dropFirst().map { (file: $0, clone: Self.cloneID($0.path)) }.filter { clone == nil || $0.clone != clone }
                 guard !extra.isEmpty else { continue }
+                // Extra copies can share their space with each other. The first of them counts it for all.
+                var counted = Set<UInt64>()
                 let original = sorted[0].path, kept = KeptCopy(path: original, stamp: sorted[0].stamp)
                 result.kept.insert(original)
                 let shown = original.hasPrefix(home) ? "~" + original.dropFirst(home.count) : original
-                result.items += extra.map { file in
-                    CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
-                              location: file.path, requests: [.init(path: file.path, size: file.size, purpose: .userFile, stamp: file.stamp, kept: kept)])
+                result.items += extra.map { file, clone in
+                    let size = clone.map { counted.insert($0).inserted } == false ? 0 : file.size
+                    return CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
+                                     location: file.path, requests: [.init(path: file.path, size: size, purpose: .userFile, stamp: file.stamp, kept: kept)])
                 }
             }
         }

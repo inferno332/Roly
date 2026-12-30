@@ -170,8 +170,24 @@ struct UpdateTests {
 
     @Test func parsesBrewOutdated() throws {
         let json = #"{"formulae":[{"name":"a","installed_versions":["1"],"current_version":"2","pinned":true}],"casks":[{"name":"c","installed_versions":["1.0,abc"],"current_version":"1.1,def"}]}"#
-        let updates = try UpdateChecker.parseBrew(Data(json.utf8))
-        #expect(updates == [.init(name: "c", current: "1.0", latest: "1.1", source: .homebrew(name: "c", isCask: true))])
+        let answer = try UpdateChecker.parseBrew(Data(json.utf8))
+        #expect(answer.updates == [.init(name: "c", current: "1.0", latest: "1.1", source: .homebrew(name: "c", isCask: true))])
+        #expect(answer.pinnedCasks.isEmpty)
+    }
+
+    /// Homebrew says that there is a newer version, but will not install it.
+    @Test func aPinnedCaskIsNeitherOfferedNorUpToDate() throws {
+        let json = #"{"formulae":[],"casks":[{"name":"held","installed_versions":["1.0"],"current_version":"2.0","pinned":true,"pinned_version":"1.0"}]}"#
+        let answer = try UpdateChecker.parseBrew(Data(json.utf8))
+        #expect(answer.updates.isEmpty)
+        var check = UpdateCheck(), apps = ["held", "free"].map { name in
+            InstalledApp(url: URL(filePath: "/Applications/\(name).app"), name: name, bundleID: "x.\(name)", version: "1.0", build: "1",
+                         feedURL: nil, isAppStore: false, lastUsed: nil)
+        }
+        for index in apps.indices { apps[index].cask = apps[index].name }
+        check.pinnedCasks = answer.pinnedCasks
+        #expect(UpdateCoverage.upToDate(apps: apps, check: check, homebrewAnswered: true).map(\.name) == ["free"])
+        #expect(UpdateCoverage.withoutSource(apps: apps, check: check).map(\.name) == ["held"])
     }
 }
 

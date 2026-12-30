@@ -33,21 +33,43 @@ struct UpdateCoverageTests {
         #expect(UpdateCoverage.withoutSource(apps: apps).map(\.name) == ["Bare"])
     }
 
+    /// Installs an app the way Homebrew does, and Homebrew itself. Returns the folder with the casks.
+    private func brew(_ name: String, _ version: String, in prefix: String, of sandbox: Sandbox) throws -> URL {
+        let files = FileManager.default, prefix = sandbox.root.appending(path: prefix), room = prefix.appending(path: "Caskroom")
+        let contents = sandbox.apps.appending(path: name + ".app/Contents"), folder = room.appending(path: "\(name.lowercased())/\(version)")
+        for folder in [contents, folder, prefix.appending(path: "bin")] { try files.createDirectory(at: folder, withIntermediateDirectories: true) }
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.acme.\(name)"], format: .xml, options: 0)
+            .write(to: contents.appending(path: "Info.plist"))
+        try files.createSymbolicLink(atPath: folder.path + "/\(name).app", withDestinationPath: sandbox.apps.path + "/\(name).app")
+        files.createFile(atPath: prefix.path + "/bin/brew", contents: Data(), attributes: [.posixPermissions: 0o755])
+        return room
+    }
+
+    private func installed(_ rooms: [URL], in sandbox: Sandbox) async -> [InstalledApp] {
+        await AppCatalog(folders: [sandbox.apps], library: sandbox.home, homebrew: HomebrewRecord(caskrooms: rooms)).installedApps()
+    }
+
     /// Homebrew never lists a cask without a version as outdated, so its silence says nothing.
     @Test func aCaskWithoutAVersionIsNotUpToDate() async throws {
-        let sandbox = try Sandbox(), files = FileManager.default, room = sandbox.root.appending(path: "Caskroom")
-        for (name, version) in [("Nightly", "latest"), ("Stable", "1.0")] {
-            let contents = sandbox.apps.appending(path: name + ".app/Contents"), folder = room.appending(path: "\(name.lowercased())/\(version)")
-            try files.createDirectory(at: contents, withIntermediateDirectories: true)
-            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.acme.\(name)"], format: .xml, options: 0)
-                .write(to: contents.appending(path: "Info.plist"))
-            try files.createDirectory(at: folder, withIntermediateDirectories: true)
-            try files.createSymbolicLink(atPath: folder.path + "/\(name).app", withDestinationPath: sandbox.apps.path + "/\(name).app")
-        }
-        let apps = await AppCatalog(folders: [sandbox.apps], library: sandbox.home, homebrew: HomebrewRecord(caskrooms: [room])).installedApps()
+        let sandbox = try Sandbox(), room = try brew("Nightly", "latest", in: "brew", of: sandbox)
+        _ = try brew("Stable", "1.0", in: "brew", of: sandbox)
+        let apps = await installed([room], in: sandbox)
         #expect(apps.map(\.isHomebrew) == [true, true])
         #expect(UpdateCoverage.upToDate(apps: apps, check: UpdateCheck(), homebrewAnswered: true).map(\.name) == ["Stable"])
         #expect(UpdateCoverage.withoutSource(apps: apps).map(\.name) == ["Nightly"])
+    }
+
+    /// A Mac with an Apple chip can still have the Homebrew of its Intel days. Only the first one is asked.
+    @Test func aCaskOfASecondHomebrewIsNotUpToDate() async throws {
+        let sandbox = try Sandbox()
+        let first = try brew("Stable", "1.0", in: "opt", of: sandbox), second = try brew("Old", "1.0", in: "usr", of: sandbox)
+        let apps = await installed([first, second], in: sandbox)
+        #expect(apps.map(\.isHomebrew) == [true, true])
+        #expect(UpdateCoverage.upToDate(apps: apps, check: UpdateCheck(), homebrewAnswered: true).map(\.name) == ["Stable"])
+        #expect(UpdateCoverage.withoutSource(apps: apps).map(\.name) == ["Old"])
+        // On its own it is the one that is asked.
+        try FileManager.default.removeItem(at: first.deletingLastPathComponent().appending(path: "bin/brew"))
+        #expect(UpdateCoverage.withoutSource(apps: await installed([first, second], in: sandbox)).map(\.name) == ["Stable"])
     }
 
     @Test func asksForTheFileOfThisChipWhenThereIsNoneForAll() async throws {

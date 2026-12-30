@@ -98,10 +98,13 @@ public struct AppCatalog: Sendable {
     public func appsElsewhere(home: URL = .homeDirectory) async -> [InstalledApp] {
         let paths = await Spotlight.paths("kMDItemContentType == 'com.apple.application-bundle'", in: home.path)
         let brewed = homebrew.casks()
-        return paths.filter { isElsewhere($0, home: home.path) }.compactMap { path in
-            var app = read(URL(filePath: path), brewed: brewed)
-            app?.isElsewhere = true
-            return app
+        // One that is stored only in iCloud cannot be read in here, so it is left out.
+        return FolderReader.withoutDownloads {
+            paths.filter { isElsewhere($0, home: home.path) }.compactMap { path in
+                var app = read(URL(filePath: path), brewed: brewed)
+                app?.isElsewhere = true
+                return app
+            }
         }
     }
 
@@ -165,7 +168,7 @@ public struct AppCatalog: Sendable {
         let dates = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey])
         app.installed = dates?.addedToDirectoryDate ?? dates?.creationDate
         app.cask = brewed[url.path] ?? brewed[url.resolvingSymlinksInPath().path]
-        app.hasCaskVersion = app.cask.map(homebrew.hasVersion) ?? true
+        app.hasCaskVersion = app.cask.map(homebrew.tellsUpdates) ?? true
         app.isExternal = url.resolvingSymlinksInPath().path.hasPrefix("/Volumes/")
         app.traits = Self.traits(of: url, info: info)
         if Self.providesDeveloperTools(url) { app.traits.insert(.developerTools) }

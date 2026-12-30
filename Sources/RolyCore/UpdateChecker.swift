@@ -38,9 +38,21 @@ public struct UpdateCheck: Equatable, Sendable {
     public var asked = 0
     /// Apps that have no way to be checked from here.
     public var unchecked = 0
+    /// Paths of the apps that the App Store of the user's region does not have.
+    var notInStore: Set<String> = []
+    /// Casks with a newer version that the user pinned, so Homebrew does not update them.
+    public var pinnedCasks: Set<String> = []
     public init() {}
     /// Nothing was reached, which usually means there is no connection.
     public var isOffline: Bool { asked > 0 && failed.count == asked }
+}
+
+/// What Homebrew says is outdated.
+public struct HomebrewAnswer: Equatable, Sendable {
+    /// Without what the user pinned.
+    public var updates: [AppUpdate] = []
+    public var pinnedCasks: Set<String> = []
+    public init() {}
 }
 
 /// The last result, kept so the page has something to show after a restart.
@@ -69,13 +81,15 @@ public struct UpdateChecker: Sendable {
             .first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(filePath: $0) }
     }
 
-    public func homebrew() async throws -> [AppUpdate] {
-        guard let brew = Self.brew else { return [] }
+    public func homebrew() async throws -> HomebrewAnswer {
+        guard let brew = Self.brew else { return HomebrewAnswer() }
         let casks = brew.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Caskroom")
-        return try Self.parseBrew(await CommandRunner.run(brew, ["outdated", "--json=v2"])).filter { update in
-            guard case let .homebrew(name, true) = update.source else { return true }
-            return !Self.isAppGone(cask: casks.appending(path: name))
+        var answer = try Self.parseBrew(await CommandRunner.run(brew, ["outdated", "--json=v2"]))
+        answer.updates.removeAll { update in
+            guard case let .homebrew(name, true) = update.source else { return false }
+            return Self.isAppGone(cask: casks.appending(path: name))
         }
+        return answer
     }
 
     /// True when Homebrew still lists a cask whose app was removed. Updating it
@@ -107,7 +121,7 @@ public struct UpdateChecker: Sendable {
     /// Asks Apple and each app's own update feed. One unreachable server does
     /// not hide the other results: it is reported in `failed`.
     public func online(for apps: [InstalledApp]) async -> UpdateCheck {
-        await withTaskGroup(of: (InstalledApp, AppUpdate?, Bool).self) { group in
+        await withTaskGroup(of: (InstalledApp, Result<AppUpdate?, any Error>).self) { group in
             var result = UpdateCheck()
             for app in apps {
                 if app.isAppStore {
@@ -120,10 +134,14 @@ public struct UpdateChecker: Sendable {
                     result.unchecked += 1
                 }
             }
-            for await (app, update, didFail) in group {
+            for await (app, answer) in group {
                 result.asked += 1
-                if didFail { result.failed.append(app.name) }
-                if let update { result.updates.append(update) }
+                switch answer {
+                case let .success(update): if let update { result.updates.append(update) }
+                // It did answer, and will say the same each time, so this is no failure to tell about.
+                case .failure(is NotInStore): result.notInStore.insert(app.url.path)
+                case .failure: result.failed.append(app.name)
+                }
             }
             result.updates.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             result.failed.sort { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -131,9 +149,12 @@ public struct UpdateChecker: Sendable {
         }
     }
 
-    private func attempt(_ app: InstalledApp, _ lookup: () async throws -> AppUpdate?) async -> (InstalledApp, AppUpdate?, Bool) {
-        do { return (app, try await lookup(), false) } catch { return (app, nil, true) }
+    private func attempt(_ app: InstalledApp, _ lookup: () async throws -> AppUpdate?) async -> (InstalledApp, Result<AppUpdate?, any Error>) {
+        do { return (app, .success(try await lookup())) } catch { return (app, .failure(error)) }
     }
+
+    /// The store of each region has its own list, and Apple takes apps off it. Nobody said whether there is a newer version.
+    private struct NotInStore: Error {}
 
     private func appStoreUpdate(_ app: InstalledApp) async throws -> AppUpdate? {
         var parts = URLComponents(string: "https://itunes.apple.com/lookup")!
@@ -157,8 +178,8 @@ public struct UpdateChecker: Sendable {
             }
             let results: [Result]
         }
-        guard let result = try JSONDecoder().decode(Response.self, from: data).results.first,
-              result.kind == "mac-software",
+        guard let result = try JSONDecoder().decode(Response.self, from: data).results.first else { throw NotInStore() }
+        guard result.kind == "mac-software",
               result.trackViewUrl.host() == "apps.apple.com",
               result.minimumOsVersion.map({ !Version.isNewer($0, than: system) }) ?? true,
               Version.isNewer(result.version, than: app.version) else { return nil }
@@ -198,7 +219,7 @@ public struct UpdateChecker: Sendable {
         return data
     }
 
-    static func parseBrew(_ data: Data) throws -> [AppUpdate] {
+    static func parseBrew(_ data: Data) throws -> HomebrewAnswer {
         struct Outdated: Decodable {
             struct Entry: Decodable {
                 let name: String
@@ -220,6 +241,9 @@ public struct UpdateChecker: Sendable {
                       source: .homebrew(name: $0.name, isCask: isCask))
             }
         }
-        return updates(outdated.casks, isCask: true) + updates(outdated.formulae, isCask: false)
+        var answer = HomebrewAnswer()
+        answer.updates = updates(outdated.casks, isCask: true) + updates(outdated.formulae, isCask: false)
+        answer.pinnedCasks = Set(outdated.casks.filter { $0.pinned == true }.map(\.name))
+        return answer
     }
 }

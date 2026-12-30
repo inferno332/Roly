@@ -28,9 +28,14 @@ public struct HomebrewRecord: Sendable {
         return casks
     }
 
-    /// False for a cask that always installs whatever is newest. Homebrew never lists one of those as outdated.
-    func hasVersion(_ cask: String) -> Bool {
-        !caskrooms.contains { FileManager.default.fileExists(atPath: $0.path + "/" + cask + "/latest") }
+    /// Whether the Homebrew that is asked for updates would list this cask as outdated. It says nothing about the casks of a
+    /// second Homebrew, and never lists one that always installs whatever is newest.
+    func tellsUpdates(of cask: String) -> Bool {
+        let files = FileManager.default
+        // As in `UpdateChecker.brew`: the first one that is there.
+        guard let asked = caskrooms.first(where: { files.isExecutableFile(atPath: $0.deletingLastPathComponent().path + "/bin/brew") }) else { return false }
+        let folder = asked.path + "/" + cask
+        return files.fileExists(atPath: folder) && !files.fileExists(atPath: folder + "/latest")
     }
 
     /// Those that Homebrew still lists although every app they installed is gone.
