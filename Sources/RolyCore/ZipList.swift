@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import zlib
 
 /// The files a zip archive holds, read from the list at its end. Nothing is unpacked.
 struct ZipList: Sendable {
     struct Entry: Equatable, Sendable {
         let path: String
         let size: UInt64
+        /// CRC-32 of the content.
+        let checksum: UInt64
         /// Finder writes only the lower half of a size from 4 GB on.
         var isCut = false
 
@@ -60,8 +63,9 @@ struct ZipList: Sendable {
     private static func files(in list: [UInt8]) -> [Entry]? {
         var files: [Entry] = [], at = 0
         while at < list.count {
-            guard list.number(at: at, 4) == 0x0201_4B50, let size = list.number(at: at + 24, 4), let nameLength = list.number(at: at + 28, 2),
-                  let extraLength = list.number(at: at + 30, 2), let commentLength = list.number(at: at + 32, 2) else { return nil }
+            guard list.number(at: at, 4) == 0x0201_4B50, let checksum = list.number(at: at + 16, 4), let size = list.number(at: at + 24, 4),
+                  let nameLength = list.number(at: at + 28, 2), let extraLength = list.number(at: at + 30, 2),
+                  let commentLength = list.number(at: at + 32, 2) else { return nil }
             let name = at + 46, extra = name + Int(nameLength), comment = extra + Int(extraLength)
             at = comment + Int(commentLength)
             guard at <= list.count, let path = String(bytes: list[name..<extra], encoding: .utf8), !path.contains("\0") else { return nil }
@@ -71,7 +75,7 @@ struct ZipList: Sendable {
             if parts.last == "" || parts[0] == "__MACOSX" || parts.last == ".DS_Store" || parts.last?.hasPrefix("._") == true { continue }
             guard files.count < mostFiles else { return nil }
             let long = size == 0xFFFF_FFFF ? longSize(in: list[extra..<comment]) : nil
-            files.append(.init(path: path, size: long ?? size, isCut: long == nil))
+            files.append(.init(path: path, size: long ?? size, checksum: checksum, isCut: long == nil))
         }
         return files
     }
@@ -89,30 +93,46 @@ struct ZipList: Sendable {
 }
 
 extension ZipList {
-    /// The files that came out of `archive`, when every one of them is still beside it with the size it has in the archive.
+    /// The files that came out of `archive`, when every one of them is still beside it with the content it has in the archive.
     /// Finder unpacks a single item beside the archive, and several into a folder with the archive's name.
     func copies(beside archive: URL) -> [KeptCopy]? {
         let folder = archive.deletingLastPathComponent().path
-        let arrived = FileStamp(path: archive.path).modified ?? .distantPast
-        return copies(in: folder, since: arrived) ?? copies(in: folder + "/" + archive.deletingPathExtension().lastPathComponent, since: arrived)
+        return copies(in: folder) ?? copies(in: folder + "/" + archive.deletingPathExtension().lastPathComponent)
     }
 
-    private func copies(in folder: String, since arrived: Date) -> [KeptCopy]? {
+    private func copies(in folder: String) -> [KeptCopy]? {
         var copies: [KeptCopy] = []
         for file in files {
             let path = folder + "/" + file.path
             var info = stat()
             guard lstat(path, &info) == 0, [S_IFREG, S_IFLNK].contains(info.st_mode & S_IFMT), info.st_flags & UInt32(SF_DATALESS) == 0,
-                  file.hasSize(info.st_size), !Self.wasEdited(info, since: arrived) else { return nil }
-            copies.append(.init(path: path, stamp: FileStamp(info)))
+                  file.hasSize(info.st_size) else { return nil }
+            // As the other searches name it: the archive can write it in other letters, and the folder can be a link.
+            guard let place = info.st_mode & S_IFMT == S_IFLNK ? PathGuard.place(of: path) : PathGuard.canonical(path) else { return nil }
+            copies.append(.init(path: place, stamp: FileStamp(info)))
         }
-        return copies
+        // Read only when all the names and sizes fit. Another version of a file can have the same of both.
+        return zip(files, copies).allSatisfy { $0.checksum == Self.checksum(of: $1.path) } ? copies : nil
     }
 
-    /// An edit can leave the size as it is. What was just unpacked is new as a whole, so there both dates are close.
-    private static func wasEdited(_ info: stat, since arrived: Date) -> Bool {
-        let day = 86_400
-        return info.st_mtimespec.tv_sec > Int(arrived.timeIntervalSince1970) && info.st_mtimespec.tv_sec - info.st_birthtimespec.tv_sec > day
+    /// Nil when it cannot be read or the search was cancelled. Of a link, an archive holds the path it leads to.
+    private static func checksum(of path: String) -> UInt64? {
+        if let target = try? FileManager.default.destinationOfSymbolicLink(atPath: path) { return UInt64(add(Data(target.utf8), to: 0)) }
+        guard let file = try? FileHandle(forReadingFrom: URL(filePath: path)) else { return nil }
+        defer { try? file.close() }
+        var sum: UInt = 0
+        do {
+            while try autoreleasepool(invoking: {
+                guard !Task.isCancelled, let part = try file.read(upToCount: 4 << 20), !part.isEmpty else { return false }
+                sum = add(part, to: sum)
+                return true
+            }) {}
+        } catch { return nil }
+        return Task.isCancelled ? nil : UInt64(sum)
+    }
+
+    private static func add(_ part: Data, to sum: UInt) -> UInt {
+        part.withUnsafeBytes { crc32(sum, $0.bindMemory(to: UInt8.self).baseAddress, UInt32($0.count)) }
     }
 }
 

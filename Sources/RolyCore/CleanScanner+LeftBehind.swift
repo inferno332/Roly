@@ -47,22 +47,31 @@ extension CleanScanner {
     /// What is left of downloads that stopped: nothing was written for a week, and no program has it open.
     public func unfinishedDownloads(idleFor days: Int = 7, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        let idle = FolderReader.withoutDownloads {
-            downloadFiles { Self.downloader(of: $0) != nil }.filter { file in
-                Self.isOnThisMac(file) && Self.isUnused(file, since: limit) && isMovable(file)
-                    // Safari's is a folder, whose own date does not show what is written inside.
-                    && FileSize.allocatedAndChanged(at: file).changed.map { $0 < limit } ?? false
+        let found = FolderReader.withoutDownloads {
+            downloadFiles { Self.downloader(of: $0) != nil }.filter {
+                Self.isOnThisMac($0) && Self.isUnused($0, since: limit) && isMovable($0)
             }
         }
-        // Takes most of a second, so only when there is something to ask about. Not `proc_listpidspath`, which passes over a
-        // program that closes any file at that moment.
-        guard !idle.isEmpty, let use = try? FolderUse.current(in: idle.map { PathGuard.place(of: $0.path) }, home: home) else { return [] }
-        return idle.filter { !use.isUsed(PathGuard.place(of: $0.path)) }
+        let idle = await idleDownloads(found.map(\.path), idleFor: days, now: now)
+        return found.filter { idle.contains($0.path) }
             .map { file in
                 single(file, category: .downloadRemains,
                        title: String(localized: "Unfinished download (\(Self.downloader(of: file) ?? "")): \(file.lastPathComponent)"))
             }
             .sorted { $0.size > $1.size }
+    }
+
+    /// Which of these downloads have still stopped. A move asks again, because one can go on after the scan.
+    public func idleDownloads(_ paths: [String], idleFor days: Int = 7, now: Date = .now) async -> Set<String> {
+        let limit = now.addingTimeInterval(-Double(days) * 86_400)
+        // Safari's is a folder, whose own date does not show what is written inside.
+        let idle = FolderReader.withoutDownloads {
+            paths.filter { FileSize.allocatedAndChanged(at: URL(filePath: $0)).changed.map { $0 < limit } ?? false }
+        }
+        // Takes most of a second, so only when there is something to ask about. Not `proc_listpidspath`, which passes over a
+        // program that closes any file at that moment.
+        guard !idle.isEmpty, let use = try? FolderUse.current(in: idle.map(PathGuard.place), home: home) else { return [] }
+        return Set(idle.filter { !use.isUsed(PathGuard.place(of: $0)) })
     }
 
     /// The program that adds this ending to a name until the download is complete.

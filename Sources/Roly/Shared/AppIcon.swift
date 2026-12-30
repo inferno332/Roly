@@ -18,13 +18,21 @@ final class AppIconStore: @unchecked Sendable {
     /// keeps its thread. On the threads of Swift's tasks, of which there is one for each core, a few would stop the whole app.
     private let questions: OperationQueue = {
         let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 4
+        queue.maxConcurrentOperationCount = AppIconStore.places
         queue.qualityOfService = .userInitiated
         return queue
     }()
+    private static let places = 4, mostPlaces = 16
+    /// An icon takes some milliseconds. A question that takes longer than this is stuck, and gives its place to another one.
+    private let patience: TimeInterval
+    /// The questions that are not answered yet and not stuck.
+    private var asked: Set<String> = []
+    private var stuck = 0 { didSet { questions.maxConcurrentOperationCount = min(Self.places + stuck, Self.mostPlaces) } }
     private let read: @Sendable (String) -> CGImage?
 
-    init(read: @escaping @Sendable (String) -> CGImage? = AppIconStore.finderIcon) { self.read = read }
+    init(patience: TimeInterval = 5, read: @escaping @Sendable (String) -> CGImage? = AppIconStore.finderIcon) {
+        (self.patience, self.read) = (patience, read)
+    }
 
     private static func finderIcon(_ path: String) -> CGImage? {
         var rect = NSRect(x: 0, y: 0, width: 64, height: 64)
@@ -44,7 +52,7 @@ final class AppIconStore: @unchecked Sendable {
             let created = Task.detached(priority: .userInitiated) { [self] in
                 await withCheckedContinuation { (answer: CheckedContinuation<CGImage?, Never>) in
                     questions.addOperation { [self] in
-                        let icon = read(path)
+                        let icon = ask(path)
                         if let icon { cache.setObject(icon, forKey: path as NSString) }
                         answer.resume(returning: icon)
                     }
@@ -56,6 +64,16 @@ final class AppIconStore: @unchecked Sendable {
         let result = await task.value
         lock.withLock { _ = inflight.removeValue(forKey: path) }
         return result
+    }
+
+    private func ask(_ path: String) -> CGImage? {
+        lock.withLock { _ = asked.insert(path) }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + patience) { [self] in
+            lock.withLock { if asked.remove(path) != nil { stuck += 1 } }
+        }
+        let icon = read(path)
+        lock.withLock { if asked.remove(path) == nil { stuck -= 1 } }
+        return icon
     }
 
     /// Pre-warms concrete icons in bounded background concurrency so scrolling feels instant.

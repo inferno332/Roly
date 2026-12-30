@@ -17,6 +17,8 @@ final class UpdatesModel {
     private(set) var upToDate: [InstalledApp] = []
     private(set) var withoutSource: [InstalledApp] = []
     private(set) var progress: [AppUpdate.ID: Progress] = [:]
+    /// How the last round ended.
+    private(set) var batchSummary: String?
     private(set) var batch: Batch?
     private(set) var isStopping = false
     private(set) var skipped = SkippedUpdates()
@@ -143,11 +145,13 @@ final class UpdatesModel {
             }
         }
         for update in queue where progress[update.id] == .queued { progress[update.id] = nil }
+        let updated = queue.count { progress[$0.id] == .updated }
+        let summary = String(localized: "\(updated) of \(queue.count) were installed.")
+        batchSummary = summary
         batch = nil
         isStopping = false
-        let updated = queue.count { progress[$0.id] == .updated }
         guard updated > 0 else { return }
-        Notifier.shared.finished(String(localized: "The updates are done"), body: String(localized: "\(updated) of \(queue.count) were installed."), on: .updates)
+        Notifier.shared.finished(String(localized: "The updates are done"), body: summary, on: .updates)
     }
 
     /// Lets the update that is running finish, and starts no other.

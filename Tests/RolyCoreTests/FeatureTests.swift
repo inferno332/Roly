@@ -398,7 +398,7 @@ struct LargeFileTests {
 
     /// Read from the folders, because Spotlight can be off or not know a folder.
     @Test func findsTheUsersOwnFilesInAnyFolder() async throws {
-        let sandbox = try Sandbox(), home = sandbox.home.path
+        let sandbox = try Sandbox(), home = try #require(PathGuard.canonical(sandbox.home.path))
         for path in ["Movies/trip.mov", "models/deep/er/x.gguf", "notes.txt", "Projects/Library/x.zip"] { try sandbox.file(path) }
         // Of tools and apps, hidden, or without an extension.
         for path in ["Library/x.zip", ".cache/x.zip", "Movies/.x.mov", "Pictures/P.photoslibrary/x.mov", "web/node_modules/a/x.zip", "db/25545"] {

@@ -34,15 +34,18 @@ final class CleanModel {
     private let buildFolders: BuildFolderFinder
     private let runningApps: @Sendable () -> OpenApps
     private let cachesInUse: @Sendable ([String]) async -> Set<String>
+    private let idleDownloads: @Sendable ([String]) async -> Set<String>
 
     init(
         skipList: ProtectedPaths = ProtectedPaths(), orphanScanner: OrphanScanner = OrphanScanner(),
         buildFolders: BuildFolderFinder = BuildFolderFinder(),
+        idleDownloads: @escaping @Sendable ([String]) async -> Set<String> = { await CleanScanner().idleDownloads($0) },
         cachesInUse: @escaping @Sendable ([String]) async -> Set<String> = { await CacheFinder().inUse($0) },
         runningApps: @escaping @Sendable () -> OpenApps = { OpenApps.running() }
     ) {
         (self.skipList, self.orphanScanner) = (skipList, orphanScanner)
         (self.buildFolders, self.cachesInUse, self.runningApps) = (buildFolders, cachesInUse, runningApps)
+        self.idleDownloads = idleDownloads
     }
 
     /// The last copy of each duplicate, and what came out of a listed archive. Never offered under another heading.
@@ -467,6 +470,14 @@ final class CleanModel {
         return leaveOut(caches.filter { $0.requests.contains { used.contains($0.path) } }, of: chosen)
     }
 
+    /// An unfinished download can have gone on since the scan. Archives keep what came out of them, and are checked by that.
+    private func withoutBusyDownloads(_ chosen: [CleanItem]) async -> [CleanItem] {
+        let downloads = chosen.filter { $0.category == .downloadRemains && $0.requests.allSatisfy(\.keptPaths.isEmpty) }
+        guard !downloads.isEmpty else { return chosen }
+        let idle = await idleDownloads(downloads.flatMap(\.requests).map(\.path))
+        return leaveOut(downloads.filter { !$0.requests.allSatisfy { idle.contains($0.path) } }, of: chosen)
+    }
+
     private func leaveOut(_ busy: [CleanItem], of chosen: [CleanItem]) -> [CleanItem] {
         drop(busy)
         warnings += busy.map { String(localized: "\($0.title) is in use or has changed since the scan, so it was not moved.") }
@@ -480,7 +491,7 @@ final class CleanModel {
         drop(back)
         if !back.isEmpty { warnings = back.map { String(localized: "\($0.title) is installed again, so its data was not moved.") } }
         let gone = Set(back.map(\.id))
-        return await withoutBusyCaches(withoutBusyBuilds(chosen.filter { !gone.contains($0.id) }))
+        return await withoutBusyDownloads(withoutBusyCaches(withoutBusyBuilds(chosen.filter { !gone.contains($0.id) })))
     }
 
     private static func title(of chosen: [CleanItem]) -> String {
@@ -531,7 +542,8 @@ final class CleanModel {
         // A row can have a path that leads through a link.
         let back = Set(movedRows.flatMap(\.requests).map(\.path).filter { restored.contains(PathGuard.place(of: $0)) })
         guard !back.isEmpty else { return }
-        let rows = movedRows.compactMap { $0.keeping { back.contains($0.path) } }
+        // A duplicate or an archive is no longer one when the copy it relies on went as well.
+        let rows = movedRows.compactMap { $0.keeping { back.contains($0.path) } }.filter(\.hasItsCopies)
         movedRows = movedRows.compactMap { $0.keeping { !back.contains($0.path) } }
         leftOut.subtract(back)
         keepOriginals(of: rows)

@@ -54,7 +54,7 @@ public struct TrashedItem: Codable, Equatable, Sendable, Identifiable {
     public var canComeBack: Bool { isInTrash || isOnDisconnectedDisk }
 }
 
-public struct RemovalResult: Sendable {
+public struct RemovalResult: Equatable, Sendable {
     public var moved: [TrashedItem] = []
     public var failures: [RemovalFailure] = []
     public init(failures: [RemovalFailure] = []) { self.failures = failures }

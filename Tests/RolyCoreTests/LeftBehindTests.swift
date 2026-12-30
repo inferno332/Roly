@@ -252,9 +252,9 @@ struct UnpackedArchiveTests {
         try sandbox.file("Downloads/disk.img", bytes: 100)
         try await pack("disk.img", to: "disk.zip")
         try set([.modificationDate: .now.addingTimeInterval(-5 * day)], "disk.zip")
-        try set([.creationDate: .now.addingTimeInterval(-20 * day), .modificationDate: .now.addingTimeInterval(-10 * day)], "disk.img")
-        #expect(await found().count == 1, "Changed before it was packed")
-        try set([.modificationDate: .now], "disk.img")
+        try set([.creationDate: .now.addingTimeInterval(-20 * day), .modificationDate: .now], "disk.img")
+        #expect(await found().count == 1, "Only the date is new")
+        try Data(repeating: 1, count: 100).write(to: downloads.appending(path: "disk.img"))
         #expect(await found().isEmpty)
     }
 
@@ -278,6 +278,41 @@ struct UnpackedArchiveTests {
         for item in moved { try? FileManager.default.removeItem(at: item.trashed) }
     }
 
+    /// Another version of a disk image or a firmware file often has the very same size.
+    @Test func filesWithOtherContentAreNotEnough() async throws {
+        let file = try sandbox.file("Downloads/firmware.bin", bytes: 5_000)
+        try await pack("firmware.bin", to: "firmware 2.zip")
+        #expect(await found().count == 1)
+        // The first version, from long before the archive came.
+        try Data(repeating: 1, count: 5_000).write(to: file)
+        try set([.creationDate: .now.addingTimeInterval(-20 * day), .modificationDate: .now.addingTimeInterval(-20 * day)], "firmware.bin")
+        #expect(await found().isEmpty)
+        // Changed on the day it was unpacked.
+        try set([.creationDate: .now, .modificationDate: .now.addingTimeInterval(3_600)], "firmware.bin")
+        #expect(await found().isEmpty)
+    }
+
+    /// The file that stays must have the name that every other search gives it, or both would be offered.
+    @Test func theFilesThatStayGoByTheirNameOnTheDisk() async throws {
+        try sandbox.file("Downloads/Film.mov", bytes: 5_000)
+        try await pack("Film.mov", to: "film.zip")
+        let files = FileManager.default
+        try files.moveItem(at: downloads.appending(path: "Film.mov"), to: downloads.appending(path: "x"))
+        try files.moveItem(at: downloads.appending(path: "x"), to: downloads.appending(path: "film.mov"))
+        // The folder with the unpacked files now lies in Pictures.
+        try sandbox.file("Downloads/Fotos/a.mov", bytes: 6_000)
+        try await pack("Fotos", to: "Fotos.zip")
+        let pictures = downloads.deletingLastPathComponent().appending(path: "Pictures")
+        try files.moveItem(at: downloads.appending(path: "Fotos"), to: pictures)
+        try files.createSymbolicLink(at: downloads.appending(path: "Fotos"), withDestinationURL: pictures)
+
+        let rows = await scanner.unpackedArchives(minimum: 1)
+        #expect(rows.count == 2)
+        #expect(rows.originals == [downloads.path + "/film.mov", pictures.path + "/a.mov"])
+        let listed = await PersonalFiles(home: downloads.deletingLastPathComponent().path).paths(over: 1).filter { $0.hasSuffix(".mov") }
+        #expect(Set(listed) == rows.originals)
+    }
+
     @Test func aRowGoesWhenTheCopyItReliesOnIsListed() async throws {
         try sandbox.file("Downloads/film.mov", bytes: 5_000)
         try await pack("film.mov", to: "film.zip")
@@ -285,5 +320,22 @@ struct UnpackedArchiveTests {
         #expect(rows.usable(listed: [], kept: [], protected: []).count == 1)
         #expect(rows.usable(listed: [downloads.path + "/film.mov"], kept: [], protected: []).isEmpty)
         #expect(rows.usable(listed: [], kept: [], protected: [downloads.path + "/film.zip"]).isEmpty, "Always Skip")
+    }
+}
+
+/// The home folder can be reached through a link. A file that two searches name differently would be listed twice.
+struct LinkedHomeTests {
+    @Test func everySearchNamesAFileTheSame() async throws {
+        let sandbox = try Sandbox(), link = sandbox.root.appending(path: "link"), later = Date.now.addingTimeInterval(100 * day)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: sandbox.home)
+        for name in ["a.zip", "b.zip"] { try sandbox.file("Downloads/" + name, bytes: 9_000) }
+        let place = try #require(PathGuard.canonical(sandbox.home.path)) + "/Downloads/"
+
+        let scanner = CleanScanner(home: link.path), personal = await PersonalFiles(home: link.path).paths(over: 1)
+        let duplicates = await DuplicateFinder(home: link.path).scan(personal)
+        #expect(Set(await scanner.oldDownloads(minimum: 1, now: later).map(\.location)) == [place + "a.zip", place + "b.zip"])
+        #expect(Set(await scanner.largeFiles(personal, minimum: 1, now: later).map(\.location)) == [place + "a.zip", place + "b.zip"])
+        #expect(duplicates.kept.union(duplicates.items.map(\.location)) == [place + "a.zip", place + "b.zip"])
+        #expect(duplicates.items.allSatisfy { $0.title.contains("~/Downloads/") })
     }
 }

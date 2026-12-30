@@ -28,7 +28,7 @@ struct Announcements: ViewModifier {
             }
             .announces(end: disk.isScanning) { disk.report.map { String(localized: "Found \(bytes($0.totalSize))") } }
             .announces(end: updates.isChecking) { updates.isEverythingCurrent ? String(localized: "Everything is up to date") : Page.updates.title + ": \(updates.pendingCount)" }
-            .announces(end: updates.batch != nil) { String(localized: "The updates are done") }
+            .announces(end: updates.batch != nil) { updates.batchSummary }
             .announces(tools.speed.map(Self.spoken))
             .onChange(of: maintenance.outcomes) { before, now in
                 for (task, outcome) in now where outcome != before[task] {
@@ -39,13 +39,13 @@ struct Announcements: ViewModifier {
 
     private var moves: some View {
         Color.clear
-            .announces(clean.result.map(Self.spoken))
-            .announces(apps.result.map(Self.spoken))
-            .announces(disk.result.map(Self.spoken))
-            .announces(maintenance.finds.result.map(Self.spoken))
+            .announces(clean.result, Self.spoken)
+            .announces(apps.result, Self.spoken)
+            .announces(disk.result, Self.spoken)
+            .announces(maintenance.finds.result, Self.spoken)
             .announces(processes.stopResult?.spoken)
-            .announces(history.restored.isEmpty ? nil : String(localized: "Restored \(history.restored.count) items"))
-            .announces(history.failures.isEmpty ? nil : String(localized: "\(history.failures.count) items could not be restored"))
+            .announces(history.restored) { $0.isEmpty ? nil : String(localized: "Restored \($0.count) items") }
+            .announces(history.failures) { $0.isEmpty ? nil : String(localized: "\($0.count) items could not be restored") }
     }
 
     private var problems: some View {

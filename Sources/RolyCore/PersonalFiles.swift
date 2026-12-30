@@ -6,7 +6,8 @@ import Foundation
 /// folders that were taken out of it, and nothing at all when it is off.
 public struct PersonalFiles: Sendable {
     private let home: String
-    public init(home: String = URL.homeDirectory.path) { self.home = home }
+    /// The home folder can be reached through a link, and the other searches name files by their real path.
+    public init(home: String = URL.homeDirectory.path) { self.home = PathGuard.canonical(home) ?? home }
 
     /// Files that take up `minimum` bytes or more on the disk. Without hidden folders, packages, the Library and other volumes.
     public func paths(over minimum: Int64 = 20_000_000) async -> [String] {
@@ -14,9 +15,7 @@ public struct PersonalFiles: Sendable {
         var volumes: Set<dev_t>?, found: [String] = [], waiting = [home]
         FolderReader.withoutDownloads {
             while let folder = waiting.popLast(), !Task.isCancelled {
-                // The home folder itself can be reached through a link.
-                let flags = folder == home ? O_DIRECTORY : O_DIRECTORY | O_NOFOLLOW
-                let volume = try? reader.read(folder, flags: flags, volumes: volumes) { item in
+                let volume = try? reader.read(folder, flags: O_DIRECTORY | O_NOFOLLOW, volumes: volumes) { item in
                     if item.isFolder {
                         if !item.isOnlineOnly, isEntered(item.name, in: folder) { waiting.append(folder + "/" + item.name) }
                     } else if item.size >= minimum, Self.isShown(item.name) {
