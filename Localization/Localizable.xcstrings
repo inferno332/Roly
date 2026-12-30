@@ -14532,6 +14532,16 @@
           }
         }
       }
+    },
+    "Sizes from %@. Measuring again…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kích thước lúc %@. Đang đo lại…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
