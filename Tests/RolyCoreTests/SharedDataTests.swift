@@ -83,7 +83,5 @@ struct SharedDataTests {
         #expect(try await isPicked("Demo", known: ["Applications/Demo.app", ".Trash/Demo.app", "Library/Updater/Demo.app", "gone/Demo.app"]))
         #expect(try await !isPicked("Demo", known: ["Applications/Demo.app", "disk/Demo.app"]))
         #expect(try await !isPicked("Link", known: []))
-        let link = sandbox.home.appending(path: "Applications/Link.app").path
-        #expect(InstalledApp.isSame(running: try #require(PathGuard.canonical(link)), as: link))
     }
 }

@@ -8,9 +8,10 @@ enum RunningApp {
     /// Those of `apps` that are open.
     static func find(_ apps: [URL]) -> [(url: URL, process: NSRunningApplication)] {
         guard !apps.isEmpty else { return [] }
-        let running = NSWorkspace.shared.runningApplications
+        let running = NSWorkspace.shared.runningApplications.map { (process: $0, path: $0.bundleURL?.standardizedFileURL.path ?? "") }
         return apps.flatMap { url in
-            running.filter { InstalledApp.isSame(running: $0.bundleURL?.standardizedFileURL.path ?? "", as: url.standardizedFileURL.path) }.map { (url, $0) }
+            let listed = url.standardizedFileURL.path, real = PathGuard.canonical(listed)
+            return running.filter { $0.path == real || InstalledApp.isSame(running: $0.path, as: listed) }.map { (url, $0.process) }
         }
     }
 

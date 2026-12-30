@@ -16,10 +16,10 @@ enum OtherCopy {
 
     /// Call before anything saved is read. Shows the copy that is open already and quits this one.
     static func quitIfOpen() {
-        guard !CommandLine.arguments.contains(takesOver), let other = running else { return }
+        guard !CommandLine.arguments.contains(takesOver), let other = running, !startedLater(other.processIdentifier) else { return }
         // It may be about to quit, such as when Roly is opened again right away.
         for _ in 0..<20 {
-            guard kill(other.processIdentifier, 0) == 0 else { return }
+            guard isOpen(other) else { return }
             usleep(100_000)
         }
         if let place = other.bundleURL {
@@ -29,10 +29,25 @@ enum OtherCopy {
                 alert.informativeText = String(localized: "Another copy is running from \(place.path). To use this one, quit that copy first.")
                 NSApplication.shared.activate()
                 alert.runModal()
+                // The user did as the text says.
+                guard isOpen(other) else { return }
             }
             // Also opens its window again.
             NSWorkspace.shared.open(place)
         }
         exit(0)
+    }
+
+    private static func isOpen(_ app: NSRunningApplication) -> Bool { kill(app.processIdentifier, 0) == 0 }
+
+    /// Of two that start together, as at login, only the later one quits.
+    private static func startedLater(_ other: pid_t) -> Bool {
+        func start(_ pid: pid_t) -> (UInt64, UInt64, pid_t)? {
+            var info = proc_bsdinfo()
+            let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+            return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? (info.pbi_start_tvsec, info.pbi_start_tvusec, pid) : nil
+        }
+        guard let its = start(other), let own = start(getpid()) else { return false }
+        return its > own
     }
 }

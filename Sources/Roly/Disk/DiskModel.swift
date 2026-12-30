@@ -25,8 +25,10 @@ final class DiskModel {
     @ObservationIgnored private var restoredMeanwhile: Set<String> = []
     /// What any page moved while a move of this one ran or waited.
     @ObservationIgnored private var movedMeanwhile: [String] = []
-    /// The folder on screen when another page moved files. It keeps its list, and is scanned again when it is opened the next time.
-    @ObservationIgnored private var outdated: Set<String> = []
+    /// Folders in which another page moved files, each with the number of that change. The one on screen keeps its list, and
+    /// all are scanned again when they are opened the next time.
+    @ObservationIgnored private var outdated: [String: Int] = [:]
+    @ObservationIgnored private var changes = 0
     /// What this page moved, where it was.
     @ObservationIgnored private var ownMoves: Set<String> = []
     private let snapshots: JSONStore<ScanHistory>
@@ -129,7 +131,8 @@ final class DiskModel {
         guard let folder = nav?.current else { return }
         task?.cancel()
         error = nil
-        if let known = scanned[folder.path], outdated.remove(folder.path) == nil {
+        let mark = outdated[folder.path]
+        if let known = scanned[folder.path], mark == nil {
             isScanning = false
             show(known.report, growth: known.growth)
             return
@@ -146,7 +149,8 @@ final class DiskModel {
                 show(found, growth: growth)
                 selection.removeMissing()
                 scanned[folder.path] = (found, growth)
-                outdated.remove(folder.path)
+                // Something can have moved while this scan ran.
+                if outdated[folder.path] == mark { outdated[folder.path] = nil }
                 keepAsLast(found)
             } catch {
                 guard !Task.isCancelled else { return }
@@ -257,7 +261,7 @@ final class DiskModel {
     private func removeFromView(_ moved: [TrashedItem], picked: [DiskReport.Entry]) {
         // A move that failed can have taken a part along.
         measureAgain(around: picked.map(\.path))
-        ownMoves.formUnion(moved.map(\.original.path))
+        ownMoves.formUnion(moved.map { PathGuard.place(of: $0.original.path) })
         guard !moved.isEmpty else { return }
         // An item moves from its real place. In a folder scanned through a link the list has another path for it.
         let listed = Dictionary(picked.map { (PathGuard.place(of: $0.path), $0.path) }) { first, _ in first }
@@ -282,11 +286,13 @@ final class DiskModel {
         }
         measureAgain(around: moved)
         // What this page moved is taken off its lists already.
-        let others = Set(moved.map { PathGuard.place(of: $0) }).subtracting(ownMoves)
         if isMoving { return movedMeanwhile += moved }
+        let places = Set(moved.map { PathGuard.place(of: $0) }), others = places.subtracting(ownMoves)
+        // The same place can be filled and emptied again.
+        ownMoves.subtract(places)
         guard !others.isEmpty else { return }
         // A folder that was opened while the move ran can show sizes from before it.
-        let around = Set(others.flatMap(\.pathAndFolders))
+        let around = Set(others.flatMap(\.pathAndFolders)).union(["/"])
         leaveOut { folder in
             let place = PathGuard.canonical(folder) ?? folder
             return around.contains(place) || place.pathAndFolders.contains(where: others.contains)
@@ -294,9 +300,9 @@ final class DiskModel {
     }
 
     private func leaveOut(_ isOld: (String) -> Bool) {
-        let old = Set(scanned.keys.filter(isOld)), current = nav?.current.path
-        scanned = scanned.filter { !old.contains($0.key) || $0.key == current }
-        if let current, old.contains(current) { outdated.insert(current) }
+        changes += 1
+        let known = Set(scanned.keys).union(before?.scanned.keys.map(\.self) ?? []).union([nav?.current.path].compactMap(\.self))
+        for folder in known where isOld(folder) { outdated[folder] = changes }
     }
 
     private func measureAgain(around moved: [String]) {
@@ -310,7 +316,7 @@ final class DiskModel {
     func relist(_ restored: Set<String>) {
         if isMoving { return restoredMeanwhile.formUnion(restored) }
         restoredMeanwhile = []
-        ownMoves.subtract(restored)
+        ownMoves.subtract(restored.map { PathGuard.place(of: $0) })
         guard let root = nav?.folders.first else { return }
         let folder = PathGuard.canonical(root.path) ?? root.path, start = folder == "/" ? folder : folder + "/"
         // By bytes: a name can start with a mark, which Swift joins with the slash to one character.

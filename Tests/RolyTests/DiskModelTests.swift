@@ -264,7 +264,10 @@ struct DiskModelTests {
             model.open(try entry("sub", in: model))
             await wait { !model.isScanning }
             #expect(try entry("deep", in: model).size < before)
-            // The list of the folder around it is from before the move.
+            // The list of the folder around it is from before the move. That stays so when its scan is cancelled.
+            model.back()
+            model.cancel()
+            _ = try entry("deep", in: model)
             model.back()
             await wait { !model.isScanning }
             #expect(try entry("sub", in: model).size < before)
