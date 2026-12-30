@@ -29,6 +29,7 @@ struct PathGuardTests {
         "Pictures/My.photoslibrary/originals/1.jpg", ".config/mole/whitelist", ".Trash/old",
         "Library/Application Support/AddressBook/Sources/x", "Library/Application Support/CloudDocs/session/db",
         "Library/Application Support/CallHistoryDB/x", "Library/Application Support/com.apple.sharedfilelist/x",
+        "Library/Application Support/FileProvider/x/wharf/a",
         // A case-insensitive disk treats these as the same folders.
         ".SSH/id_ed25519", "library/KEYCHAINS/login.keychain-db",
         // Swift joins a mark at the start of a name with the slash before it.

@@ -12,6 +12,13 @@ enum AppLookup {
         return parts.count < 3 ? [name] : (3...parts.count).reversed().map { parts.prefix($0).joined(separator: ".") }
     }
 
+    /// The app that a folder with a bundle ID in its name belongs to.
+    static func owner(ofFolder name: String, appName: (String) -> String? = AppLookup.name) -> String? {
+        name.contains(".") ? possibleIDs(in: name).lazy.compactMap(appName).first : nil
+    }
+
+    static func name(of id: String) -> String? { url(of: id)?.deletingPathExtension().lastPathComponent }
+
     /// Nil as well when only a copy in the Trash is left.
     static func url(of id: String) -> URL? {
         let copies = LSCopyApplicationURLsForBundleIdentifier(id as CFString, nil)?.takeRetainedValue() as? [URL] ?? []

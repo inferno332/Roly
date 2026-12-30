@@ -8,6 +8,7 @@ struct DiskRow: View {
     let entry: DiskReport.Entry
     let total: Int64
     let growth: Int64?
+    let note: FolderNote?
     /// The colour of its paper in the map.
     let color: Color
     var compact = false
@@ -28,6 +29,7 @@ struct DiskRow: View {
                 .foregroundStyle(ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .help(note?.summary ?? "")
             Spacer()
             if !compact, let growth {
                 Text("\(growth > 0 ? "+" : "−")\(bytes(abs(growth)))")

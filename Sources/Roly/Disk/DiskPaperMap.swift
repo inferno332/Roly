@@ -69,7 +69,7 @@ struct DiskPaperMap: View {
         switch slot {
         case .entry(let entry):
             DiskPaperTile(
-                entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path],
+                entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], note: model.note(for: entry.path),
                 color: Self.color(of: entry, rank: rank, scheme), size: size,
                 isSelected: model.selection.paths.contains(entry.path), highlighted: $highlighted,
                 open: { if entry.isDir { highlighted = nil; model.open(entry) } else { preview(entry) } },
@@ -114,6 +114,7 @@ private struct DiskPaperTile: View {
     let entry: DiskReport.Entry
     let total: Int64
     let growth: Int64?
+    let note: FolderNote?
     let color: Color
     let size: CGSize
     let isSelected: Bool
@@ -141,10 +142,15 @@ private struct DiskPaperTile: View {
         .onHover { inside in
             if inside { highlighted = entry.path } else if highlighted == entry.path { highlighted = nil }
         }
-        .help("\(entry.name), \(entry.sizeText), \(DiskShare.percentText(entry.size, of: total))")
+        .help(details)
         .accessibilityLabel("\(entry.name), \(entry.sizeText)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu { DiskEntryMenu(entry: entry, isSelected: isSelected, open: open, trash: trash, preview: preview, toggle: toggle) }
+    }
+
+    private var details: Text {
+        let size = Text("\(entry.name), \(entry.sizeText), \(DiskShare.percentText(entry.size, of: total))")
+        return if let note { size + Text(verbatim: "\n" + note.summary) } else { size }
     }
 
     @ViewBuilder private var label: some View {

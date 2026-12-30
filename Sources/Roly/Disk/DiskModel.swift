@@ -29,14 +29,18 @@ final class DiskModel {
 
     /// Those that the Trash would take.
     private let movable: ([String]) -> Set<String>
+    /// The apps that containers belong to, by path. They come after the list, as macOS has to be asked.
+    private var owners: [String: String] = [:]
+    private let appNames: @Sendable ([String]) async -> [String: String]
 
     init(
         folder: URL = AppSupport.folder, analyze: @escaping @Sendable (URL) async throws -> DiskReport = { try await DiskScanner().report(of: $0) },
-        movable: @escaping ([String]) -> Set<String> = { TrashRefusal.movable($0) }
+        movable: @escaping ([String]) -> Set<String> = { TrashRefusal.movable($0) },
+        appNames: @escaping @Sendable ([String]) async -> [String: String] = { await ContainerOwners.names(of: $0) }
     ) {
         // `scans.json` holds sizes measured by Mole, which counts less. Comparing with them would show growth that never was.
         snapshots = JSONStore(name: "disk-sizes.json", folder: folder)
-        (self.analyze, self.movable) = (analyze, movable)
+        (self.analyze, self.movable, self.appNames) = (analyze, movable, appNames)
     }
 
     /// True when the last move went into a folder, false when it came back out.
@@ -139,6 +143,19 @@ final class DiskModel {
         entries = found.entriesBySize
         report = found
         selection.refresh(with: entries + found.largeFilesBySize)
+        findOwners(of: [found.path] + entries.map(\.path))
+    }
+
+    /// What a folder is and what to do about it. Reads nothing, so each row can ask.
+    func note(for path: String) -> FolderNote? { FolderNote.at(path) ?? owners[path].map(FolderNote.container) }
+
+    private func findOwners(of paths: [String]) {
+        let unknown = paths.filter { owners[$0] == nil && ContainerOwners.isContainer($0) }
+        guard !unknown.isEmpty else { return }
+        Task {
+            let found = await appNames(unknown)
+            owners.merge(found) { _, new in new }
+        }
     }
 
     /// Compares with the baseline of this folder, then keeps this scan as the baseline if the old one is a day old.

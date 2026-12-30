@@ -6,6 +6,7 @@ struct DiskSummary<Actions: View>: View {
     let report: DiskReport
     let trail: [URL]
     let growth: ScanGrowth?
+    let note: FolderNote?
     let open: (Int) -> Void
     @ViewBuilder let actions: Actions
 
@@ -61,6 +62,7 @@ struct DiskSummary<Actions: View>: View {
             actions
         } content: {
             breadcrumbs
+            if let note { FolderNoteText(note: note) }
             if let growth { GrowthLine(growth: growth) }
             if report.path == "/", unlisted > 0 {
                 Text("About \(bytes(unlisted)) more is in system areas and snapshots that are not listed.")
@@ -76,6 +78,22 @@ struct DiskSummary<Actions: View>: View {
         .overlay(alignment: .bottom) {
             Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
+    }
+}
+
+/// What the open folder is, for someone who wonders whether it may go.
+private struct FolderNoteText: View {
+    let note: FolderNote
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(note.purpose).foregroundStyle(Surface.ink(scheme))
+            Text(note.advice).foregroundStyle(Surface.muted(scheme))
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
     }
 }
 
