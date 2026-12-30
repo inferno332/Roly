@@ -16,7 +16,7 @@ struct AnnouncementTests {
             let heard = Heard()
             let words = Announcements(
                 clean: CleanModel(skipList: home.skipList), apps: AppsModel(folder: home.support), disk: DiskModel(folder: home.support),
-                updates: UpdatesModel(folder: home.support), maintenance: MaintenanceModel(defaults: UserDefaults(suiteName: home.support.path)!),
+                updates: UpdatesModel(folder: home.support), maintenance: MaintenanceModel(defaults: UserDefaults(suiteName: TestSettings.file())!),
                 startup: StartupModel(), processes: ProcessesModel())
             let view = NSHostingView(rootView: Color.clear.modifier(words)
                 .environment(ToolsModel(volumes: { [] })).environment(home.history).environment(\.announce) { heard.words.append($0) })

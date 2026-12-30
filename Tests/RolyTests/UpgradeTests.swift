@@ -93,7 +93,7 @@ struct UpgradeTests {
     }
 
     @Test func settingsAreKept() throws {
-        let file = URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)").path
+        let file = TestSettings.file()
         let settings = try #require(UserDefaults(suiteName: file))
         defer { settings.removePersistentDomain(forName: file) }
         settings.setPersistentDomain([

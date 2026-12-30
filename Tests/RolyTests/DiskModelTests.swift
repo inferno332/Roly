@@ -264,6 +264,10 @@ struct DiskModelTests {
             model.open(try entry("sub", in: model))
             await wait { !model.isScanning }
             #expect(try entry("deep", in: model).size < before)
+            // The list of the folder around it is from before the move.
+            model.back()
+            await wait { !model.isScanning }
+            #expect(try entry("sub", in: model).size < before)
         }
     }
 
@@ -348,8 +352,10 @@ struct DiskModelTests {
     @Test func containersAreNamedAfterTheirApps() async throws {
         let library = URL.homeDirectory.path + "/Library", containers = library + "/Containers"
         let known = containers + "/com.acme.notes", unknown = containers + "/com.gone.app"
+        let folder = URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
         let model = DiskModel(
-            folder: URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)"),
+            folder: folder,
             analyze: { folder in
                 let paths = folder.path == containers ? [known, unknown] : [containers]
                 let entries = paths.map { DiskReport.Entry(path: $0, size: 100, isDir: true) }

@@ -6,8 +6,7 @@ import Testing
 /// Roly's questions at the start come one after the other.
 @MainActor
 struct StartQuestionsTests {
-    /// Settings in a temporary folder.
-    private let defaults = UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)").path)!
+    private let defaults = UserDefaults(suiteName: TestSettings.file())!
 
     private final class Updates { var starts = 0 }
     private let updates = Updates()

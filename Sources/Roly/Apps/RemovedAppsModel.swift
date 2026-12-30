@@ -52,10 +52,10 @@ final class RemovedAppsModel {
         }
         watcher = FolderWatcher(AppCatalog.defaultFolders) { [weak self] in MainActor.assumeIsolated { self?.foldersChanged() } }
         check = Task {
-            let apps = await catalog.installedApps()
+            let earlier = Set(history.batches.map(\.id)), apps = await catalog.installedApps()
             guard !Task.isCancelled else { return }
             roster = AppRoster(apps)
-            noteReturned(apps)
+            noteReturned(apps, since: earlier)
         }
     }
 
@@ -65,10 +65,10 @@ final class RemovedAppsModel {
         check?.cancel()
         check = Task {
             try? await Task.sleep(for: patience)
-            let now = await catalog.installedApps()
+            let earlier = Set(history.batches.map(\.id)), now = await catalog.installedApps()
             guard !Task.isCancelled, let gone = roster?.update(to: now) else { return }
             let removed = gone.filter { !wasRemovedHere($0) }
-            noteReturned(now)
+            noteReturned(now, since: earlier)
             guard !removed.isEmpty else { return }
             // The roster names each app once, so the next change must not stop this. A search that is cut short
             // misses apps in other folders and finds no sizes.
@@ -92,9 +92,10 @@ final class RemovedAppsModel {
         return history.batches.contains { !outdated.contains($0.id) && $0.items.contains { $0.original.path == place } }
     }
 
-    private func noteReturned(_ installed: [InstalledApp]) {
+    /// `earlier` are the moves from before the apps were listed. A later one can have taken an app that is still on the list.
+    private func noteReturned(_ installed: [InstalledApp], since earlier: Set<HistoryBatch.ID>) {
         let places = Set(installed.map { PathGuard.place(of: $0.url.path) })
-        outdated = Set(history.batches.filter { $0.items.contains { places.contains($0.original.path) } }.map(\.id)).union(outdated)
+        outdated = Set(history.batches.filter { earlier.contains($0.id) && $0.items.contains { places.contains($0.original.path) } }.map(\.id)).union(outdated)
     }
 
     private func tell(_ app: InstalledApp, installed: [InstalledApp]) async {

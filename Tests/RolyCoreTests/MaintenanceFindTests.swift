@@ -5,7 +5,7 @@ import Testing
 
 struct MaintenanceFindTests {
     @Test func dsStoreSettingTurnsOnAndOff() {
-        let setting = DSStoreSetting(domain: URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)").path)
+        let setting = DSStoreSetting(domain: TestSettings.file())
         #expect(!setting.preventsFiles)
         #expect(setting.setPreventsFiles(true))
         #expect(setting.preventsFiles)
