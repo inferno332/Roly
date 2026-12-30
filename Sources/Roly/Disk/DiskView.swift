@@ -21,6 +21,7 @@ struct DiskView: View {
     @State private var hoveredPath: String?
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
+    @State private var query = ""
     @AppStorage("largeFilesByAge") private var groupsByAge = false
     @AppStorage("diskSheetExpanded") private var isTableExpanded = false
     @Environment(\.cottonStageAvailable) private var hasStage
@@ -49,7 +50,9 @@ struct DiskView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         topStrip
                         notices
-                        DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
+                        DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go) {
+                            LedgerSearchField(text: $query, prompt: String(localized: "Search this folder"), width: showsWideTable ? 210 : 168)
+                        }
                         content(report)
                         let moving = model.selection.toMove
                         if !moving.isEmpty {
@@ -82,7 +85,10 @@ struct DiskView: View {
         .modifier(DiskSwipe(model: model))
         // Neither tells the tile or label under the pointer that the pointer left.
         .onDisappear { hoveredPath = nil }
-        .onChange(of: model.report?.path) { hoveredPath = nil }
+        .onChange(of: model.report?.path) {
+            hoveredPath = nil
+            query = ""
+        }
         .quickLookPreview($previewed)
         .sheet(isPresented: $isReviewing) { DiskReview(model: model) }
         .refreshCommand(String(localized: "Scan Again"), isEnabled: !model.trail.isEmpty && !model.isScanning, run: model.rescan)
@@ -194,7 +200,8 @@ struct DiskView: View {
                     .padding(.vertical, 12)
             }
             let ranks = Dictionary(model.entries.enumerated().map { ($0.element.path, $0.offset) }) { first, _ in first }
-            DiskEntryList(model: model, entries: model.entries, highlighted: hoveredPath, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
+            let found = report.matching(query, in: model.entries)
+            DiskEntryList(model: model, entries: found, highlighted: hoveredPath, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
                 DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path],
                         color: DiskPaperMap.color(of: entry, rank: ranks[entry.path] ?? 0, scheme), compact: !showsWideTable) {
                     hoveredPath = nil
@@ -209,18 +216,23 @@ struct DiskView: View {
                     }
                 }
             }
+            .overlay { if found.isEmpty, !model.entries.isEmpty { ContentUnavailableView.search(text: query) } }
         case .files:
-            let all = report.largeFilesBySize
+            let all = report.matching(query, in: report.largeFilesBySize)
             let shown = FileKind.shown(kind, in: all)
             let files = shown.map { kind in all.filter { FileKind(path: $0.path) == kind } } ?? all
             FileKindFilter(files: all, chosen: Binding { shown } set: { kind = $0 }, groupsByAge: $groupsByAge)
             DiskEntryList(model: model, entries: files, sections: groupsByAge ? ages(of: files) : [], scrollTarget: nil, pending: $pending, previewed: $previewed) { entry in
                 LargeFileRow(entry: entry, lastUsed: usage[entry.path])
             }
-            .overlay { if files.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } }
+            .overlay {
+                if files.isEmpty {
+                    if query.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } else { ContentUnavailableView.search(text: query) }
+                }
+            }
             .task(id: report.path) {
                 kind = nil
-                let found = await Self.lastUse(of: all)
+                let found = await Self.lastUse(of: report.largeFilesBySize)
                 // Another folder may be open by now, and its answer can be there already.
                 if !Task.isCancelled { usage = found }
             }

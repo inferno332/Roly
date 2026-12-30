@@ -2,11 +2,12 @@
 import SwiftUI
 import RolyCore
 
-struct DiskSummary: View {
+struct DiskSummary<Actions: View>: View {
     let report: DiskReport
     let trail: [URL]
     let growth: ScanGrowth?
     let open: (Int) -> Void
+    @ViewBuilder let actions: Actions
 
     private var folder: String {
         if report.path == "/" { return String(localized: "whole disk") }
@@ -57,7 +58,7 @@ struct DiskSummary: View {
 
     var body: some View {
         PageHeader(title: bytes(report.totalSize), message: String(localized: "in \(folder)")) {
-            EmptyView()
+            actions
         } content: {
             breadcrumbs
             if let growth { GrowthLine(growth: growth) }
