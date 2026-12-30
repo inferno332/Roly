@@ -6,6 +6,7 @@ import Testing
 struct FileSizeTests {
     private let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
 
+    @discardableResult
     private func file(_ path: String, bytes: Int) throws -> URL {
         let file = root.appending(path: path)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

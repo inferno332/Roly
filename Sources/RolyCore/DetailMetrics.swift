@@ -72,7 +72,7 @@ public struct DetailSampler {
     private var previousDisk: (read: UInt64, written: UInt64, time: ContinuousClock.Instant)?
     private let host = mach_host_self()
     private lazy var sensors = SensorReader()
-    private var systemPower = RecentAverage(), inputPower = RecentAverage(), batteryPower = RecentAverage()
+    private var systemPower = RecentAverage(), inputPower = RecentAverage(), batteryPower = RecentAverage(), batteryReport = BatteryReport()
     private let efficiencyCores = DetailSampler.findEfficiencyCores()
     public init() {}
 
@@ -197,7 +197,8 @@ public struct DetailSampler {
         // The battery refreshes its report once a minute; the controller is live.
         let system = systemPower.add(sensors?.systemWatts) ?? milliwatts("SystemLoad")
         let input = isPluggedIn ? inputPower.add(sensors?.inputWatts) ?? milliwatts("SystemPowerIn") : inputPower.add(nil)
-        let flow = batteryPower.add(BatteryPower.signed(sensors?.batteryWatts, reported: reported, isPluggedIn: isPluggedIn))
+        if batteryReport.cableChanged(isPluggedIn: isPluggedIn, reported: reported) { _ = batteryPower.add(nil) }
+        let flow = batteryPower.add(BatteryPower.signed(sensors?.batteryWatts, reported: batteryReport.current(reported), isPluggedIn: isPluggedIn))
         let details = SystemReading.internalBattery()
         // In steps, because older compilers give up on one long expression.
         let chargerWatts: Int? = charger.map(\.intValue).flatMap { $0 > 0 ? $0 : nil }

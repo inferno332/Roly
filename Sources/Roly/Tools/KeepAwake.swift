@@ -96,13 +96,14 @@ final class KeepAwake {
     }
 
     private func checkBattery() {
-        let low = AwakePower.battery().map { AwakePolicy.shouldPause(percent: $0.percent, onBattery: $0.isOnBattery) } ?? false
+        let battery = AwakePower.battery()
+        let low = battery.map { AwakePolicy.shouldPause(percent: $0.percent, onBattery: $0.isOnBattery) } ?? false
         guard low != isPaused else { return }
         isPaused = low
         if low {
             release()
             AwakeNotice.post(String(localized: "Keep Awake paused"),
-                             body: String(localized: "The battery is at \(AwakePolicy.lowBatteryPercent)%. It resumes when you plug in."))
+                             body: String(localized: "The battery is at \(battery?.percent ?? AwakePolicy.lowBatteryPercent)%. It resumes when you plug in."))
         } else {
             hold()
         }

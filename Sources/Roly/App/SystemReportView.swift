@@ -29,6 +29,8 @@ struct SystemReportView: View {
         .padding(20)
         .cottonSheetBackground()
         .frame(width: 480)
+        // The values are read only while a page shows them, so they can be hours old.
+        .onAppear { live.triggerReadNow() }
         .task { moleVersion = await Self.findMole() }
     }
 
@@ -43,7 +45,7 @@ struct SystemReportView: View {
             ("Homebrew", UpdateChecker.hasHomebrew ? String(localized: "Installed") : String(localized: "Not installed")),
             (String(localized: "Full Disk Access"), FullDiskAccess().status().title),
             (String(localized: "Free space"), disk.map { bytes($0.free) } ?? "–"),
-            (String(localized: "Condition"), advice.isEmpty ? String(localized: "No problems found") : advice.joined(separator: "; ")),
+            (String(localized: "Condition"), live.details == nil ? String(localized: "Checking…") : advice.isEmpty ? String(localized: "No problems found") : advice.joined(separator: "; ")),
         ]
     }
 

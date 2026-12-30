@@ -14590,6 +14590,46 @@
           }
         }
       }
+    },
+    "Roly was copied, but did not open": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép Roly nhưng không mở được"
+          }
+        }
+      }
+    },
+    "Open Roly from the Applications folder.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy mở Roly từ thư mục Ứng dụng."
+          }
+        }
+      }
+    },
+    "Roly is already open": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly đang mở sẵn"
+          }
+        }
+      }
+    },
+    "Another copy is running from %@. To use this one, quit that copy first.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một bản khác đang chạy từ %@. Muốn dùng bản này, hãy thoát bản kia trước."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

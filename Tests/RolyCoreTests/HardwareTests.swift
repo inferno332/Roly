@@ -36,6 +36,19 @@ import Testing
         #expect(BatteryPower.signed(nil, reported: -4, isPluggedIn: false) == -4)
     }
 
+    @Test func forgetsTheReportFromBeforeTheCableChanged() {
+        var report = BatteryReport()
+        func changed(_ isPluggedIn: Bool, _ reported: Double, at time: TimeInterval) -> Bool {
+            report.cableChanged(isPluggedIn: isPluggedIn, reported: reported, at: time)
+        }
+        #expect(!changed(false, -8, at: 0) && report.current(-8, at: 0) == -8)
+        #expect(changed(true, -8, at: 2) && report.current(-8, at: 2) == nil)
+        #expect(!changed(true, 30, at: 20) && report.current(30, at: 20) == 30)
+        // The same value may come again later.
+        #expect(report.current(-8, at: 22) == -8)
+        #expect(changed(false, 30, at: 30) && report.current(30, at: 89) == nil && report.current(30, at: 90) == 30)
+    }
+
     @Test func sensorNamesDependOnTheProcessor() {
         #expect(SensorKey.kind(of: "Tp01", isIntel: false) == .cpu)
         #expect(SensorKey.kind(of: "Tg05", isIntel: false) == .gpu)
