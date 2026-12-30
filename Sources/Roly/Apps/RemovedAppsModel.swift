@@ -27,6 +27,8 @@ final class RemovedAppsModel {
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored var roster: AppRoster?
     @ObservationIgnored private var check: Task<Void, Never>?
+    /// Moves whose app was installed again since. They do not explain why it is gone the next time.
+    @ObservationIgnored private var outdated: Set<HistoryBatch.ID> = []
     private let history: HistoryStore
     private let catalog: AppCatalog
     private let home: URL
@@ -51,7 +53,9 @@ final class RemovedAppsModel {
         watcher = FolderWatcher(AppCatalog.defaultFolders) { [weak self] in MainActor.assumeIsolated { self?.foldersChanged() } }
         check = Task {
             let apps = await catalog.installedApps()
-            if !Task.isCancelled { roster = AppRoster(apps) }
+            guard !Task.isCancelled else { return }
+            roster = AppRoster(apps)
+            noteReturned(apps)
         }
     }
 
@@ -64,6 +68,7 @@ final class RemovedAppsModel {
             let now = await catalog.installedApps()
             guard !Task.isCancelled, let gone = roster?.update(to: now) else { return }
             let removed = gone.filter { !wasRemovedHere($0) }
+            noteReturned(now)
             guard !removed.isEmpty else { return }
             // The roster names each app once, so the next change must not stop this. A search that is cut short
             // misses apps in other folders and finds no sizes.
@@ -84,7 +89,12 @@ final class RemovedAppsModel {
     /// Uninstalling with Roly already showed the data.
     private func wasRemovedHere(_ app: InstalledApp) -> Bool {
         let place = PathGuard.place(of: app.url.path)
-        return history.batches.contains { $0.items.contains { $0.original.path == place } }
+        return history.batches.contains { !outdated.contains($0.id) && $0.items.contains { $0.original.path == place } }
+    }
+
+    private func noteReturned(_ installed: [InstalledApp]) {
+        let places = Set(installed.map { PathGuard.place(of: $0.url.path) })
+        outdated = Set(history.batches.filter { $0.items.contains { places.contains($0.original.path) } }.map(\.id)).union(outdated)
     }
 
     private func tell(_ app: InstalledApp, installed: [InstalledApp]) async {
