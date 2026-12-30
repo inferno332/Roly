@@ -74,12 +74,36 @@ public final class CaptureMonitor {
 
     private func listen(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector, _ action: @escaping @MainActor (CaptureMonitor) -> Void) {
         var address = Self.audioAddress(selector)
-        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in MainActor.assumeIsolated { if let self { action(self) } } }
-        guard AudioObjectAddPropertyListenerBlock(id, &address, .main, block) == noErr else { return }
+        let number = register(action)
+        guard AudioObjectAddPropertyListener(id, &address, Self.audioChanged, number) == noErr else { return }
         removals.append {
             var address = Self.audioAddress(selector)
-            AudioObjectRemovePropertyListenerBlock(id, &address, .main, block)
+            AudioObjectRemovePropertyListener(id, &address, Self.audioChanged, number)
         }
+    }
+
+    // MARK: Listeners
+
+    // Functions, not blocks: Swift wraps a block anew for each call, so macOS did not find the one to remove, reported success
+    // and kept it. Each change then set up twice as many. The functions get a number, as an object could be gone by then.
+    private static let audioChanged: AudioObjectPropertyListenerProc = { _, _, _, number in CaptureMonitor.changed(number) }
+    private static let cameraChanged: CMIOObjectPropertyListenerProc = { _, _, _, number in CaptureMonitor.changed(number) }
+    private static var actions: [Int: () -> Void] = [:]
+    private static var lastNumber = 0
+
+    /// macOS calls from a thread of its own.
+    private nonisolated static func changed(_ number: UnsafeMutableRawPointer?) -> OSStatus {
+        let number = Int(bitPattern: number)
+        DispatchQueue.main.async { MainActor.assumeIsolated { actions[number]?() } }
+        return noErr
+    }
+
+    private func register(_ action: @escaping @MainActor (CaptureMonitor) -> Void) -> UnsafeMutableRawPointer? {
+        Self.lastNumber += 1
+        let number = Self.lastNumber
+        Self.actions[number] = { [weak self] in if let self { action(self) } }
+        removals.append { Self.actions[number] = nil }
+        return UnsafeMutableRawPointer(bitPattern: number)
     }
 
     // MARK: Camera
@@ -108,11 +132,11 @@ public final class CaptureMonitor {
 
     private func listenCamera(_ id: CMIOObjectID, _ selector: CMIOObjectPropertySelector, _ action: @escaping @MainActor (CaptureMonitor) -> Void) {
         var address = Self.cameraAddress(selector)
-        let block: CMIOObjectPropertyListenerBlock = { [weak self] _, _ in MainActor.assumeIsolated { if let self { action(self) } } }
-        guard CMIOObjectAddPropertyListenerBlock(id, &address, .main, block) == noErr else { return }
+        let number = register(action)
+        guard CMIOObjectAddPropertyListener(id, &address, Self.cameraChanged, number) == noErr else { return }
         removals.append {
             var address = Self.cameraAddress(selector)
-            CMIOObjectRemovePropertyListenerBlock(id, &address, .main, block)
+            CMIOObjectRemovePropertyListener(id, &address, Self.cameraChanged, number)
         }
     }
 }

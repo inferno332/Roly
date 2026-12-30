@@ -89,6 +89,16 @@ struct SelfInstallTests {
         #expect(place.build(old) == "6" && place.names(place.apps) == ["Roly.app"] && place.names(place.trash).isEmpty)
     }
 
+    /// Released copies had a placeholder ID.
+    @Test func replacesACopyWithTheEarlierID() throws {
+        let place = try Place()
+        defer { place.remove() }
+        try place.app("Roly.app", in: place.apps, id: SettingsMove.placeholder, build: "6")
+        let install = place.install(try place.app("Roly.app", in: place.downloads, id: "com.example.roly", build: "7"))
+        #expect(place.build(try install.install()) == "7")
+        #expect(SettingsMove.ownIDs("dev.local.rolycheck") == ["dev.local.rolycheck"], "A copy for a test is another app")
+    }
+
     @Test func leavesAnotherAppAlone() throws {
         let place = try Place()
         defer { place.remove() }

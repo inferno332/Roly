@@ -56,7 +56,7 @@ public struct SelfInstall: Sendable {
             try files.copyItem(at: bundle, to: copy)
             Self.clearDownloadMark(copy)
             if files.fileExists(atPath: place.path) {
-                guard info(place)?.id == info(bundle)?.id else { throw Failure.nameTaken(place.path) }
+                guard let old = info(place)?.id, let new = info(bundle)?.id, SettingsMove.ownIDs(new).contains(old) else { throw Failure.nameTaken(place.path) }
                 older = try trash(place)
             }
             try files.moveItem(at: copy, to: place)

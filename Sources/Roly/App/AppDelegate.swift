@@ -7,9 +7,9 @@ import RolyCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let history: HistoryStore
-    let live = LiveModel()
+    let live: LiveModel
     let tools: ToolsModel
-    let capture = CaptureModel()
+    let capture: CaptureModel
     private let accessories = AccessoryWatch()
     private let cleanReminder = CleanReminderWatch()
     private let finderServices = FinderServices(open: PageRequest.shared.open)
@@ -17,8 +17,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarItem?
 
     override init() {
+        OtherCopy.quitIfOpen()
+        // Before anything reads a setting.
         SettingsMove.runIfNeeded()
         AppSupport.migrateLegacyIfNeeded()
+        live = LiveModel()
+        capture = CaptureModel()
         history = HistoryStore()
         tools = ToolsModel()
         super.init()

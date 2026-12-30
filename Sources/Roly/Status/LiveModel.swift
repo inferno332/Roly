@@ -168,8 +168,8 @@ final class LiveModel {
         return reading.metrics.cpuPercent == nil
     }
 
-    /// So neither the page nor the panel judges the Mac by old values or none, without blocking the main thread.
-    private func triggerReadNow() {
+    /// So no page, report or panel judges the Mac by old values or none, without blocking the main thread.
+    func triggerReadNow() {
         immediateReadTask?.cancel()
         immediateReadTask = Task { [weak self] in
             guard let self else { return }

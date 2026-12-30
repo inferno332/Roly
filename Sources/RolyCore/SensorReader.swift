@@ -180,3 +180,24 @@ enum BatteryPower {
         return isPluggedIn && (reported ?? 0) >= 0 ? live : -live
     }
 }
+
+/// The battery reports once a minute, so right after the cable changed its report is from before.
+struct BatteryReport {
+    private var wasPluggedIn: Bool?
+    private var old: (value: Double, until: TimeInterval)?
+
+    /// True when the cable was plugged in or out since the last call.
+    mutating func cableChanged(isPluggedIn: Bool, reported: Double?, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        defer { wasPluggedIn = isPluggedIn }
+        guard let wasPluggedIn, wasPluggedIn != isPluggedIn else { return false }
+        old = reported.map { ($0, time + 60) }
+        return true
+    }
+
+    /// Nil while the report is the one from before the change.
+    mutating func current(_ reported: Double?, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Double? {
+        if let old, reported == old.value, time < old.until { return nil }
+        old = nil
+        return reported
+    }
+}

@@ -7,6 +7,9 @@ public enum SettingsMove {
     public static let placeholder = "dev.local.roly"
     private static let doneKey = "copiedOldSettings"
 
+    /// The bundle IDs a copy of Roly can have, seen from the one with `id`. A copy made for a test knows only its own.
+    public static func ownIDs(_ id: String) -> Set<String> { id.hasPrefix("dev.local.") ? [id] : [id, placeholder] }
+
     /// Call before anything reads a setting.
     public static func runIfNeeded(id: String? = Bundle.main.bundleIdentifier, from old: String = placeholder, to defaults: UserDefaults = .standard) {
         // Copies made for a test start with settings of their own.
