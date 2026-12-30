@@ -5,13 +5,13 @@ import RolyCore
 /// Asks before Homebrew updates apps that are open, which closes them.
 struct UpdateAllSheet: View {
     let count: Int
-    let openApps: [AppUpdate]
+    let openApps: [(id: AppUpdate.ID, name: String)]
     let start: (_ left: Set<AppUpdate.ID>) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var closing: Set<AppUpdate.ID>
 
-    init(count: Int, openApps: [AppUpdate], start: @escaping (Set<AppUpdate.ID>) -> Void) {
+    init(count: Int, openApps: [(id: AppUpdate.ID, name: String)], start: @escaping (Set<AppUpdate.ID>) -> Void) {
         self.count = count
         self.openApps = openApps
         self.start = start
@@ -33,7 +33,7 @@ struct UpdateAllSheet: View {
                 Text("These apps are open. Updating asks them to quit, then opens them again. Apps you leave unchecked are not updated.")
                     .foregroundStyle(muted)
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(openApps) { app in
+                    ForEach(openApps, id: \.id) { app in
                         HStack(spacing: 10) {
                             LedgerCheckbox(isChecked: $closing[contains: app.id], label: String(localized: "Quit \(app.name) and update"))
                             Text("Quit \(app.name) and update")

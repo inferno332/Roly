@@ -17,8 +17,20 @@ struct UpdateCoverageTests {
         let version = sandbox.home.appending(path: "ghostty/1.0")
         try FileManager.default.createDirectory(at: version, withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(atPath: version.appending(path: "Ghostty.app").path, withDestinationPath: "/Applications/Ghostty.app")
-        #expect(UpdateChecker.app(ofCask: "ghostty", in: [sandbox.home]) == URL(filePath: "/Applications/Ghostty.app"))
-        #expect(UpdateChecker.app(ofCask: "missing", in: [sandbox.home]) == nil)
+        #expect(UpdateChecker.apps(ofCask: "ghostty", in: [sandbox.home]) == [URL(filePath: "/Applications/Ghostty.app")])
+        #expect(UpdateChecker.apps(ofCask: "missing", in: [sandbox.home]).isEmpty)
+        // Homebrew replaces all apps of a cask at once.
+        try FileManager.default.createSymbolicLink(atPath: version.appending(path: "Boo.app").path, withDestinationPath: "/Applications/Boo.app")
+        #expect(UpdateChecker.apps(ofCask: "ghostty", in: [sandbox.home]).map(\.lastPathComponent) == ["Boo.app", "Ghostty.app"])
+    }
+
+    /// macOS starts an app that still lies where it was downloaded from a copy with a made-up place.
+    @Test func anAppThatRunsFromAMadeUpPlaceIsKnown() {
+        let copy = "/private/var/folders/ab/c/T/AppTranslocation/0A1B2C3D-0000-0000-0000-000000000000/d/Acme.app"
+        #expect(InstalledApp.isSame(running: copy, as: "/Users/x/Downloads/Acme.app"))
+        #expect(!InstalledApp.isSame(running: copy, as: "/Users/x/Downloads/Other.app"))
+        #expect(InstalledApp.isSame(running: "/Applications/Acme.app", as: "/Applications/Acme.app"))
+        #expect(!InstalledApp.isSame(running: "/Applications/Acme.app", as: "/Users/x/Downloads/Acme.app"))
     }
 
     @Test func sortsAppsIntoUpToDateAndNoSource() {

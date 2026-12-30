@@ -15,6 +15,9 @@ public struct AppUpdate: Identifiable, Equatable, Sendable, Codable {
     public let source: Source
     /// The installed app, when there is one.
     public var app: URL? = nil
+    /// What else the same cask installed. Homebrew replaces all of it at once. Nil in a record from before this was kept.
+    var otherApps: [URL]? = nil
+    public var allApps: [URL] { (app.map { [$0] } ?? []) + (otherApps ?? []) }
     /// A web page about the new version, when the check itself named one.
     public var notes: URL? = nil
     public var isCommandLine: Bool {

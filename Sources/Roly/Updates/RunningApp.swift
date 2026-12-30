@@ -5,9 +5,13 @@ import RolyCore
 /// Asks an open app to quit and opens it again. Never forces it.
 @MainActor
 enum RunningApp {
-    static func find(_ url: URL?) -> NSRunningApplication? {
-        guard let url else { return nil }
-        return NSWorkspace.shared.runningApplications.first { $0.bundleURL?.standardizedFileURL == url.standardizedFileURL }
+    /// Those of `apps` that are open.
+    static func find(_ apps: [URL]) -> [(url: URL, process: NSRunningApplication)] {
+        guard !apps.isEmpty else { return [] }
+        let running = NSWorkspace.shared.runningApplications
+        return apps.flatMap { url in
+            running.filter { InstalledApp.isSame(running: $0.bundleURL?.standardizedFileURL.path ?? "", as: url.standardizedFileURL.path) }.map { (url, $0) }
+        }
     }
 
     /// False when the app is still open after the wait, for example because
