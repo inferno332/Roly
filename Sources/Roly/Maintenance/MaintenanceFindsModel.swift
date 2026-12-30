@@ -24,7 +24,9 @@ final class MaintenanceFindsModel {
 
     init(library: URL = .homeDirectory.appending(path: "Library"),
          runner: @escaping DiskImages.Runner = { try await CommandRunner.run($0, $1) }) {
-        (self.library, self.runner) = (library, runner)
+        // What moved is known by its real path.
+        self.library = PathGuard.canonical(library.path).map { URL(filePath: $0) } ?? library
+        self.runner = runner
     }
 
     var chosen: [MaintenanceFind] { ((savedStates ?? []) + (preferences ?? [])).filter { chosenFiles.contains($0.id) } }

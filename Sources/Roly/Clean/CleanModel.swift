@@ -219,17 +219,17 @@ final class CleanModel {
     }
 
     private func searchFiles(_ scanner: CleanScanner, olderThan days: Int?) async {
-        async let found = DuplicateFinder().scan()
         async let archives = scanner.unpackedArchives()
         async let unfinished = scanner.unfinishedDownloads()
         async let screenshots = scanner.screenshots()
-        async let large = scanner.largeFiles()
         async let downloads = scanner.oldDownloads()
         async let caches = CacheFinder().search()
         // The first look into Downloads and Desktop waits until the user answers macOS.
         async let apps = AppCatalog().installedApps()
 
-        let duplicates = await found
+        let personal = await PersonalFiles().paths()
+        async let large = scanner.largeFiles(personal)
+        let duplicates = await DuplicateFinder().scan(personal)
         // A stopped scan must not change what a newer one shows.
         guard !Task.isCancelled else { return }
         // The kept copies must be known before anything else is listed.
@@ -524,10 +524,12 @@ final class CleanModel {
     /// Lists what is back in its place, without another scan. Nothing of it is selected.
     func relist(_ restored: Set<String>) {
         if result?.isUndone(by: restored) == true { result = nil }
-        let rows = movedRows.compactMap { $0.keeping { restored.contains($0.path) } }
-        guard !rows.isEmpty else { return }
-        movedRows = movedRows.compactMap { $0.keeping { !restored.contains($0.path) } }
-        leftOut.subtract(restored)
+        // A row can have a path that leads through a link.
+        let back = Set(movedRows.flatMap(\.requests).map(\.path).filter { restored.contains(PathGuard.place(of: $0)) })
+        guard !back.isEmpty else { return }
+        let rows = movedRows.compactMap { $0.keeping { back.contains($0.path) } }
+        movedRows = movedRows.compactMap { $0.keeping { !back.contains($0.path) } }
+        leftOut.subtract(back)
         keepOriginals(of: rows)
         // Sessions can have been turned off since.
         merge(rows.filter { $0.category != .aiSession || sessionDays != nil })
