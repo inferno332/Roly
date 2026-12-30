@@ -88,12 +88,15 @@ final class AppsModel {
 
     /// Refreshed with every launch and quit. Covers all apps, not only selected ones.
     private var openPaths: Set<String> = []
-    func isRunning(_ app: InstalledApp) -> Bool { openPaths.contains(app.url.path) }
+    func isRunning(_ app: InstalledApp) -> Bool { openPaths.contains(app.url.path) || openPaths.contains(app.url.lastPathComponent) }
 
     var isSelectedRunning: Bool { selected.map { runningIDs.contains($0.id) } ?? false }
     func checkRunning() {
         runningIDs = Set(selectedApps.filter { !running($0).isEmpty }.map(\.id))
-        let open = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path })
+        // Only the name of an app that macOS runs from a made-up place.
+        let open = Set(NSWorkspace.shared.runningApplications.compactMap { app in
+            app.bundleURL.map { InstalledApp.isSame(running: $0.path, as: "/" + $0.lastPathComponent) ? $0.lastPathComponent : $0.path }
+        })
         if open != openPaths { openPaths = open }
     }
 

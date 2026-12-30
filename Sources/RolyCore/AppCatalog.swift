@@ -37,6 +37,12 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     public var id: String { url.path }
     public var displayName: String { localizedName ?? name }
 
+    /// Whether an app that runs from `path` is the one at `app`. macOS starts an app that was not moved since its download from a
+    /// copy with a made-up place, which keeps only the name.
+    public static func isSame(running path: String, as app: String) -> Bool {
+        path == app || path.contains("/AppTranslocation/") && (path as NSString).lastPathComponent == (app as NSString).lastPathComponent
+    }
+
     /// Finds an app by either of its names or its identifier.
     public func matches(_ search: String) -> Bool {
         [displayName, name, bundleID].contains { $0.localizedStandardContains(search) }

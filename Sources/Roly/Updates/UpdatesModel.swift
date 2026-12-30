@@ -84,8 +84,17 @@ final class UpdatesModel {
             : String(localized: "\(lastCheck.failed.count) apps could not be checked: \(names).")
     }
 
-    func isOpen(_ update: AppUpdate) -> Bool {
-        if case .homebrew(_, true) = update.source { RunningApp.find(update.app) != nil } else { false }
+    func isOpen(_ update: AppUpdate) -> Bool { !open(update).isEmpty }
+
+    /// Homebrew replaces these, so they have to quit first. One cask can hold several apps.
+    private func open(_ update: AppUpdate) -> [(url: URL, process: NSRunningApplication)] {
+        if case .homebrew(_, true) = update.source { RunningApp.find(update.allApps) } else { [] }
+    }
+
+    /// The names of the open apps that an update asks to quit.
+    func openNames(_ update: AppUpdate) -> String {
+        let names = open(update).map { $0.url == update.app ? update.name : $0.url.deletingPathExtension().lastPathComponent }
+        return names.isEmpty ? update.name : Set(names).sorted().formatted(.list(type: .and))
     }
 
     func skipVersion(_ update: AppUpdate) { change { $0.skipVersion(of: update) } }
@@ -176,14 +185,16 @@ final class UpdatesModel {
     private func install(_ update: AppUpdate) async {
         guard case let .homebrew(name, isCask) = update.source else { return }
         progress[update.id] = .updating
-        var reopen: URL?
-        if isCask, let running = RunningApp.find(update.app) {
-            guard await RunningApp.quit(running) else {
+        var reopen: [URL] = []
+        defer { reopen.forEach(RunningApp.reopen) }
+        for (url, process) in open(update) {
+            guard await RunningApp.quit(process) else {
+                let name = url == update.app ? update.name : url.deletingPathExtension().lastPathComponent
                 progress[update.id] = .failed(UpdateFailure(
-                    summary: String(localized: "\(update.name) did not quit, so it was not updated. Close it and try again.")))
+                    summary: String(localized: "\(name) did not quit, so it was not updated. Close it and try again.")))
                 return
             }
-            reopen = update.app
+            if !reopen.contains(url) { reopen.append(url) }
         }
         do {
             try await checker.upgrade(name, isCask: isCask)
@@ -192,6 +203,5 @@ final class UpdatesModel {
         } catch {
             progress[update.id] = .failed(error as? UpdateFailure ?? UpdateFailure(summary: error.localizedDescription))
         }
-        if let reopen { RunningApp.reopen(reopen) }
     }
 }

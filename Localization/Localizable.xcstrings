@@ -220,16 +220,6 @@
         }
       }
     },
-    "%@ is open. Save your work first. It will quit, update, and open again.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ đang mở. Hãy lưu công việc trước. Ứng dụng sẽ thoát, cập nhật rồi mở lại."
-          }
-        }
-      }
-    },
     "%@ is safe to clean, %@ is worth a look.": {
       "localizations": {
         "vi": {
@@ -14609,6 +14599,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hãy để nguyên thư mục này. Giải phóng chỗ ngay trong ứng dụng đó."
+          }
+        }
+      }
+    },
+    "Save your work in %@ first. After the update, %@ will open again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy lưu công việc trong %1$@ trước. Sau khi cập nhật, %2$@ sẽ mở lại."
           }
         }
       }

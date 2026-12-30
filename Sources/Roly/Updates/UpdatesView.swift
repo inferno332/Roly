@@ -59,15 +59,16 @@ struct UpdatesView: View {
         .onAppear(perform: model.refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }
         .sheet(isPresented: $isAskingAll) {
-            UpdateAllSheet(count: model.automatic.count, openApps: model.openApps) { left in
+            UpdateAllSheet(count: model.automatic.count, openApps: model.openApps.map { ($0.id, model.openNames($0)) }) { left in
                 Task { await model.applyAll(leaving: left) }
             }
         }
-        .confirmationDialog("Quit \(quitting?.name ?? "") and update?", isPresented: $quitting.isPresent, presenting: quitting) { update in
-            Button("Quit \(update.name) and Update") { Task { await model.apply(update) } }
+        .confirmationDialog("Quit \(quitting.map(model.openNames) ?? "") and update?", isPresented: $quitting.isPresent, presenting: quitting) { update in
+            Button("Quit \(model.openNames(update)) and Update") { Task { await model.apply(update) } }
             Button("Cancel", role: .cancel) {}
         } message: { update in
-            Text("\(update.name) is open. Save your work first. It will quit, update, and open again.")
+            let names = model.openNames(update)
+            Text("Save your work in \(names) first. After the update, \(names) will open again.")
         }
         .refreshCommand(model.hasChecked ? String(localized: "Check Again") : String(localized: "Check for Updates"),
                         isEnabled: !model.isChecking && !model.isBusy) { Task { await model.check() } }

@@ -211,10 +211,11 @@ struct UpdateMergeTests {
                        brew("unknown", isCask: true), brew("updatest", isCask: false)],
             apps: [both, caskOnly],
             // Homebrew's link has no slash at the end, the catalog's URL does.
-            caskApp: { ["updatest": URL(string: "file:///Applications/Updatest.app")!, "mongodb-compass": caskOnly.url][$0] })
+            caskApps: { ["updatest": [URL(string: "file:///Applications/Updatest.app")!], "mongodb-compass": [caskOnly.url, app("Extra").url]][$0] ?? [] })
         // The command-line tool only shares a name with the app, so it stays.
         #expect(merged.map(\.name) == ["Updatest", "MongoDB Compass", "unknown", "updatest"])
         #expect(merged[1].app == caskOnly.url)
+        #expect(merged[1].allApps == [caskOnly.url, app("Extra").url] && merged[2].allApps.isEmpty)
         #expect(merged[1].source == .homebrew(name: "mongodb-compass", isCask: true))
     }
 }
