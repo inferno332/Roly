@@ -8,10 +8,13 @@ public struct FullDiskAccess: Sendable {
 
     public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
 
+    /// Where macOS keeps what apps may use: the list of the user, then the one for the whole Mac.
+    public static let databases = [URL.homeDirectory, URL(filePath: "/")].map { $0.appending(path: "Library/Application Support/com.apple.TCC/TCC.db") }
+
     private let probes: [URL]
 
     /// The first file that exists decides. Newer systems no longer keep one in the home folder.
-    public init(probes: [URL] = [URL.homeDirectory, URL(filePath: "/")].map { $0.appending(path: "Library/Application Support/com.apple.TCC/TCC.db") }) {
+    public init(probes: [URL] = FullDiskAccess.databases) {
         self.probes = probes
     }
 

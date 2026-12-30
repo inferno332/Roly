@@ -8,8 +8,12 @@ struct AppNotes: View {
     let app: InstalledApp
     let blocker: AppBlocker?
     let isRunning: Bool
+    let permissions: PermissionReport?
 
     var body: some View {
+        if let permissions, case let allowed = permissions.permissions(of: app), !allowed.isEmpty {
+            Label(permissions.isPartial ? "May use at least: \(allowed.titles)" : "May use: \(allowed.titles)", systemImage: "hand.raised")
+        }
         if app.isElsewhere {
             Label("Kept in \((app.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath), not in an Applications folder.",
                   systemImage: "folder")

@@ -14,6 +14,7 @@ struct AppsView: View {
     @AppStorage("appsAscending") private var ascending = false
     @State private var filter = AppFilter.all
     @State private var showsTools = false
+    @State private var permissions: PermissionReport?
 
     var body: some View {
         let apps = visible, unknown = filter == .unused ? apps.filter { usage($0) == .unknown } : []
@@ -69,7 +70,7 @@ struct AppsView: View {
                 Color.clear
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                     .overlay {
-                        if model.isBatch { BatchUninstallView(model: model) } else { LeftoversView(model: model) }
+                        if model.isBatch { BatchUninstallView(model: model) } else { LeftoversView(model: model, permissions: permissions) }
                     }
             }
             if let app = model.selected {
@@ -97,6 +98,7 @@ struct AppsView: View {
         .sheet(isPresented: $showsTools) { CommandLineTools() }
         .refreshCommand(String(localized: "Refresh"), isEnabled: !model.isLoading && !model.isMoving) { Task { await model.load(refresh: true) } }
         .task { await model.load() }
+        .task { permissions = await PermissionReport.read() }
         .task(id: model.selectedIDs) { await model.findLeftovers() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in model.checkRunning() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in model.checkRunning() }

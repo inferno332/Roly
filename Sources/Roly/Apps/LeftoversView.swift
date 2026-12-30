@@ -5,6 +5,8 @@ import RolyCore
 
 struct LeftoversView: View {
     @Bindable var model: AppsModel
+    /// Nil without Full Disk Access.
+    let permissions: PermissionReport?
     @AppStorage("appsSheetExpanded") private var isTableExpanded = false
     @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @Environment(\.colorScheme) private var scheme
@@ -128,7 +130,7 @@ struct LeftoversView: View {
                     )
                 }
 
-                AppNotes(app: app, blocker: model.blocker, isRunning: model.isSelectedRunning)
+                AppNotes(app: app, blocker: model.blocker, isRunning: model.isSelectedRunning, permissions: permissions)
                     .font(.system(size: 12))
                     .foregroundStyle(muted)
             }
