@@ -18,7 +18,7 @@ What the page says about the app was checked in the code on 2026-12-30. Check it
 **Three points**
 
 1. **See it first.** What a scan finds is in a list you can open and search. Nothing in it is selected for you.
-2. **Change your mind.** What you remove goes to the Trash, never straight to nothing. History puts back one file or a whole group, as long as the Trash still has them.
+2. **Change your mind.** What you remove goes to the Trash, never straight to nothing. ⌘Z puts back the last move, and History any file or group, as long as the Trash still has them.
 3. **It stays on your Mac.** No account, no tracking. The names, sizes and contents of your files are never sent anywhere.
 
 **What it finds**
