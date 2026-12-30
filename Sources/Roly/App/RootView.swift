@@ -108,6 +108,9 @@ struct RootView: View {
             history.dismissRestore()
         }
         .onChange(of: history.restored) { _, restored in relist(restored) }
+        .onChange(of: history.batches.first?.id) { last, _ in
+            disk.forgetSizes(around: history.batches.prefix { $0.id != last }.flatMap(\.items).map(\.original.path))
+        }
         .onChange(of: PageRequest.shared.page, initial: true) {
             guard let requested = PageRequest.shared.page else { return }
             page = requested
