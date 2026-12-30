@@ -12462,6 +12462,366 @@
           }
         }
       }
+    },
+    "Privacy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền riêng tư"
+          }
+        }
+      }
+    },
+    "App Permissions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền của ứng dụng"
+          }
+        }
+      }
+    },
+    "Roly needs Full Disk Access to show what each app may use.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly cần Quyền truy cập đầy đủ vào ổ đĩa để cho biết mỗi ứng dụng được dùng những gì."
+          }
+        }
+      }
+    },
+    "This version of macOS does not let Roly read what each app may use.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản macOS này không cho Roly đọc mỗi ứng dụng được dùng những gì."
+          }
+        }
+      }
+    },
+    "What each app may use, as set in System Settings. Roly only reads it, and only on this Mac.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì mỗi ứng dụng được dùng, theo Cài đặt hệ thống. Roly chỉ đọc, và chỉ đọc trên máy Mac này."
+          }
+        }
+      }
+    },
+    "This version of macOS does not let Roly read which apps may use the camera, microphone, location, contacts, photos or files. Look in System Settings for those.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản macOS này không cho Roly đọc ứng dụng nào được dùng camera, micrô, vị trí, danh bạ, ảnh hay tệp. Hãy xem các mục đó trong Cài đặt hệ thống."
+          }
+        }
+      }
+    },
+    "macOS does not let Roly read which apps may use your location. Look in System Settings for that.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS không cho Roly đọc ứng dụng nào được dùng vị trí của bạn. Hãy xem mục đó trong Cài đặt hệ thống."
+          }
+        }
+      }
+    },
+    "App not found": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy ứng dụng"
+          }
+        }
+      }
+    },
+    "Probably left behind by apps you removed. If you install one again, it may use these without asking.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có thể là phần còn lại của ứng dụng bạn đã gỡ. Nếu cài lại, ứng dụng có thể dùng các quyền này mà không cần hỏi."
+          }
+        }
+      }
+    },
+    "Change in System Settings": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay đổi trong Cài đặt hệ thống"
+          }
+        }
+      }
+    },
+    "May use: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Được dùng: %@"
+          }
+        }
+      }
+    },
+    "May use at least: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Được dùng ít nhất: %@"
+          }
+        }
+      }
+    },
+    "Accessibility": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ năng"
+          }
+        }
+      }
+    },
+    "Input Monitoring": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giám sát đầu vào"
+          }
+        }
+      }
+    },
+    "Screen Recording": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi màn hình"
+          }
+        }
+      }
+    },
+    "System Audio Recording": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi âm thanh hệ thống"
+          }
+        }
+      }
+    },
+    "Remote Desktop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote Desktop"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        }
+      }
+    },
+    "Microphone": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrô"
+          }
+        }
+      }
+    },
+    "Speech Recognition": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận dạng lời nói"
+          }
+        }
+      }
+    },
+    "Contacts": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh bạ"
+          }
+        }
+      }
+    },
+    "Calendars": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch"
+          }
+        }
+      }
+    },
+    "Reminders": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lời nhắc"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh"
+          }
+        }
+      }
+    },
+    "Files & Folders": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp & Thư mục"
+          }
+        }
+      }
+    },
+    "Media & Apple Music": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phương tiện & Apple Music"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhà"
+          }
+        }
+      }
+    },
+    "Motion & Fitness": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chuyển & Thể chất"
+          }
+        }
+      }
+    },
+    "Focus": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập trung"
+          }
+        }
+      }
+    },
+    "Passkeys": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã khóa"
+          }
+        }
+      }
+    },
+    "Paste from Other Apps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dán từ các ứng dụng khác"
+          }
+        }
+      }
+    },
+    "Automation": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự động hóa"
+          }
+        }
+      }
+    },
+    "App Management": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quản lý ứng dụng"
+          }
+        }
+      }
+    },
+    "Developer Tools": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công cụ Nhà phát triển"
+          }
+        }
+      }
+    },
+    "Bluetooth": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth"
+          }
+        }
+      }
+    },
+    "Allow…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

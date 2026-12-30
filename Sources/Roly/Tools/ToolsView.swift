@@ -94,6 +94,9 @@ struct ToolsView: View {
             volumes
                 .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         }
+
+        PermissionsSection()
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 
     @ViewBuilder private var network: some View {
