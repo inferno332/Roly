@@ -34,7 +34,7 @@ public struct OrphanScanner: Sendable {
     private static let ignoredVendors: Set<String> = ["com.apple", "org.swift", "com.github", "io.github", "org.python", "org.nodejs"]
 
     public func scan(installed: [InstalledApp], unusedFor days: Int = 30, now: Date = .now) async -> [CleanItem] {
-        let vendors = Set((installed.map(\.bundleID) + plugIns(in: installed)).map(Self.vendor))
+        let vendors = Set((installed.map(\.bundleID) + plugIns(in: installed) + backgroundPrograms()).map(Self.vendor))
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         var groups: [String: [URL]] = [:], recent = Set<String>()
         let canReadContainers = canReadContainers()
@@ -88,6 +88,19 @@ public struct OrphanScanner: Sendable {
             // Audio plug-ins are sorted by kind, and some makers add a folder of their own.
             ["Audio/Plug-Ins", "Input Methods", "PreferencePanes", "QuickLook", "Screen Savers", "Services"].flatMap {
                 identifiers(in: library.appending(path: $0), depth: 3)
+            }
+        }
+    }
+
+    /// Drivers and tools that run without an app. One whose program is gone, as after an uninstall, does not count.
+    private func backgroundPrograms() -> [String] {
+        let folders = [library.appending(path: "LaunchAgents")] + ["LaunchAgents", "LaunchDaemons"].compactMap { shared?.appending(path: $0) }
+        return folders.flatMap { folder -> [String] in
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            return files.filter { $0.pathExtension == "plist" }.flatMap { file -> [String] in
+                // Some can be read only by an administrator. Their name is what they call themselves.
+                guard let job = StartupManager.read(file, scope: .user, overrides: [:]) else { return [file.deletingPathExtension().lastPathComponent] }
+                return job.isProgramMissing ? [] : [job.label] + job.ownerIDs
             }
         }
     }

@@ -22,7 +22,6 @@ public struct ManagedData: Sendable {
     private static let open = [
         ("Xcode archives", "Library/Developer/Xcode/Archives"),
         ("Simulator data", "Library/Developer/CoreSimulator/Devices"),
-        ("macOS updates cache", "Library/Updates"),
         ("OrbStack data", "OrbStack"),
         ("Lima data", ".lima"),
         ("Colima VM data", ".colima/_lima"),
@@ -108,6 +107,7 @@ public struct ManagedData: Sendable {
     ]
     /// Outside the home folder.
     private static let shared = [
+        ("macOS updates cache", "/Library/Updates"),
         ("GarageBand sounds", "/Library/Application Support/GarageBand"),
         ("Logic sounds", "/Library/Application Support/Logic"),
         ("Apple Loops", "/Library/Audio/Apple Loops"),

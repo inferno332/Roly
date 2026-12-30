@@ -6285,16 +6285,6 @@
         }
       }
     },
-    "Nothing needs your attention.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có gì cần bạn xử lý."
-          }
-        }
-      }
-    },
     "Nothing new": {
       "localizations": {
         "vi": {
@@ -8366,16 +8356,6 @@
         }
       }
     },
-    "Running well": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chạy tốt"
-          }
-        }
-      }
-    },
     "Runs at set times": {
       "localizations": {
         "vi": {
@@ -9562,16 +9542,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CĂNG"
-          }
-        }
-      }
-    },
-    "Take a look": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cần xem"
           }
         }
       }
@@ -11272,16 +11242,6 @@
         }
       }
     },
-    "and %lld more": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "và %lld mục khác"
-          }
-        }
-      }
-    },
     "another installed copy uses it too": {
       "localizations": {
         "vi": {
@@ -11636,26 +11596,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "không rõ dự án"
-          }
-        }
-      }
-    },
-    "up %lld d %lld hr": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bật %1$lld ngày %2$lld giờ"
-          }
-        }
-      }
-    },
-    "up %lld hr": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bật %lld giờ"
           }
         }
       }

@@ -82,6 +82,26 @@ struct OrphanTests {
         #expect(await scanner.scan(installed: [kept]).map(\.title) == ["com.gone.notes"])
     }
 
+    /// Drivers often have no app.
+    @Test func dataOfAProgramInTheBackgroundStays() async throws {
+        let sandbox = try Sandbox(), library = sandbox.home.appending(path: "Library"), shared = sandbox.root.appending(path: "Library")
+        for name in ["com.tablet.settings.a", "com.mouse.settings.a", "com.locked.settings.a", "com.gone.settings.a"] {
+            let file = try sandbox.file("Library/Preferences/\(name).plist")
+            try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: file.path)
+        }
+        func job(_ label: String, _ program: String, in folder: URL) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["Label": label, "Program": program], format: .xml, options: 0)
+                .write(to: folder.appending(path: label + ".plist"))
+        }
+        try job("com.tablet.driver", "/bin/sleep", in: shared.appending(path: "LaunchDaemons"))
+        try job("com.mouse.driver", "/bin/sleep", in: library.appending(path: "LaunchAgents"))
+        try job("com.gone.helper", "/nonexistent/helper", in: shared.appending(path: "LaunchDaemons"))
+        try Data("not a list".utf8).write(to: shared.appending(path: "LaunchDaemons/com.locked.driver.plist"))
+        let items = await OrphanScanner(library: library, shared: shared) { _ in false }.scan(installed: [])
+        #expect(items.map(\.title) == ["com.gone.settings.a"])
+    }
+
     @Test func dataOfAnInstalledPlugInStays() async throws {
         let sandbox = try Sandbox(), library = sandbox.home.appending(path: "Library"), shared = sandbox.root.appending(path: "Library")
         for name in ["com.synth.Lead", "com.reverb.Hall", "com.gone.editor"] {
