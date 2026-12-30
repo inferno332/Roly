@@ -120,7 +120,8 @@ final class AppsModel {
         // What the user took the tick off stays that way, although it is looked for again.
         let unticked = Set(found.values.flatMap(\.items).map(\.id)).subtracting(chosenLeftovers)
         // Kept until here, so the page never says that an app has no data only because the list is loading.
-        if refresh { found = [:] }
+        if refresh || isOutdated { found = [:] }
+        isOutdated = false
         // An app that was updated since it was selected counts as another version, and has to be searched again.
         if selectedApps.contains(where: { found[$0.cacheKey] == nil }) {
             await findLeftovers()
@@ -157,6 +158,15 @@ final class AppsModel {
         if !pending.isEmpty {
             for (k, v) in pending { sizes[k] = v }
         }
+    }
+
+    /// Something came back from the Trash since the last load, so data is looked for again.
+    @ObservationIgnored private var isOutdated = false
+
+    /// What was put back can be an app, or data of one that is still installed.
+    func relist(_ restored: Set<String>) {
+        if result?.isUndone(by: restored) == true { dismissResult() }
+        isOutdated = true
     }
 
     /// Apps that were dropped on Roly, until the list has them.

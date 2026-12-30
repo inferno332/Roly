@@ -35,6 +35,31 @@ struct AppsModelTests {
         }
     }
 
+    @Test func listsAnAppAndItsDataAgainOnceTheyArePutBack() async throws {
+        try await TestHome.run { home in
+            try home.install("Demo", id: "com.acme.demo")
+            let cache = try home.file("Library/Caches/com.acme.demo/a").deletingLastPathComponent()
+            let model = await loaded(home, selecting: "Demo")
+            await model.uninstall(using: home.history)
+            #expect(model.apps.isEmpty && home.history.lastMove?.count == 2, "The app and its data are one move")
+
+            for batch in home.history.batches { await home.history.restore(batch) }
+            model.relist([appURL("Demo", home).path])
+            await model.load()
+            #expect(model.apps.map(\.name) == ["Demo"] && model.selectedIDs.isEmpty && model.result == nil)
+
+            // Only the data this time, so the app stays in the list and selected.
+            model.selectDataOnly(try #require(model.apps.first))
+            await model.findLeftovers()
+            await model.uninstall(using: home.history)
+            #expect(model.leftovers.isEmpty)
+            await home.history.restore(try #require(home.history.batches.first))
+            model.relist([cache.path])
+            await model.load()
+            #expect(model.leftovers.map(\.path) == [cache.path])
+        }
+    }
+
     @Test func selectsAppsDroppedOnRoly() async throws {
         try await TestHome.run { home in
             try home.install("Demo", id: "com.acme.demo")

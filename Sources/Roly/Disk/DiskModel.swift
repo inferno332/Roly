@@ -205,6 +205,14 @@ final class DiskModel {
         }
     }
 
+    /// Scans again when something in the scanned folder was put back.
+    func relist(_ restored: Set<String>) {
+        guard !isMoving, let root = nav?.folders.first else { return }
+        let folder = root.resolvingSymlinksInPath().path
+        guard restored.contains(where: { (Self.place(of: $0) + "/").hasPrefix(folder == "/" ? folder : folder + "/") }) else { return }
+        rescan()
+    }
+
     /// The path with the links in its folder resolved. The item itself is gone, and may have been a link.
     private static func place(of path: String) -> String {
         let url = URL(filePath: path)

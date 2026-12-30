@@ -52,6 +52,7 @@ struct RootView: View {
                 hasUnseenHistory: hasUnseenHistory
             )
             WaitingNotice()
+            RestoreNotice(page: page)
             ZStack {
                 switch page {
                 case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, appsSize: apps.knownSize) { page = $0 }
@@ -78,6 +79,7 @@ struct RootView: View {
         // Unified Editorial Broadsheet matte paper surface across every page.
         .background { DotGridBackdrop() }
         .background { WindowChromeConfigurator() }
+        .background { MoveUndo() }
         .dropDestination(for: URL.self) { urls, _ in open(urls) } isTargeted: { isDropTarget = $0 }
         .overlay { if isDropTarget { DropHint() } }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
@@ -107,7 +109,9 @@ struct RootView: View {
             }
             // On the way out too, for what arrived while it was open.
             if [previous, next].contains(.history) { historySeen = .now }
+            history.dismissRestore()
         }
+        .onChange(of: history.restored) { _, restored in relist(restored) }
         .onChange(of: PageRequest.shared.page, initial: true) {
             guard let requested = PageRequest.shared.page else { return }
             page = requested
@@ -121,7 +125,20 @@ struct RootView: View {
         }
     }
 
-    /// Shows what was dropped on the window or the Dock icon: an app for review, a folder with what fills it. False for other files.
+    /// The page that moved something lists it again once Undo or History has put it back.
+    private func relist(_ restored: [TrashedItem]) {
+        guard !restored.isEmpty else { return }
+        let paths = Set(restored.map(\.original.path))
+        clean.relist(paths)
+        disk.relist(paths)
+        Task { await maintenance.finds.relist(paths) }
+        apps.relist(paths)
+        // The other pages load their list when they open.
+        if page == .apps { Task { await apps.load() } }
+        if page == .startup { Task { await startup.show() } }
+    }
+
+    /// Shows what was dropped on the window or the Dock icon, or chosen in Finder: an app for review, a folder with what fills it. False for other files.
     @discardableResult private func open(_ urls: [URL]) -> Bool {
         let dropped = urls.filter { $0.isFileURL && $0.pathExtension.lowercased() == "app" }
         if !dropped.isEmpty {

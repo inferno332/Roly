@@ -44,6 +44,8 @@ final class CleanModel {
     private var kept: Set<String> = []
     /// What Mole must not add in this scan: caches a program uses, and what is in the Trash already.
     private var leftOut: Set<String> = []
+    /// The rows that moved, for when they are put back.
+    @ObservationIgnored private var movedRows: [CleanItem] = []
 
     /// The last "Always Skip", kept until the next action so it can be undone.
     struct Skipped { let title: String, paths: Set<String>, items: [CleanItem] }
@@ -477,6 +479,19 @@ final class CleanModel {
         selection.subtract(ids)
         // Mole may have measured these before they moved.
         leftOut.formUnion(moved)
+        movedRows += chosen.compactMap { $0.keeping { moved.contains($0.path) } }
+        saveTotals()
+    }
+
+    /// Lists what is back in its place, without another scan. Nothing of it is selected.
+    func relist(_ restored: Set<String>) {
+        if result?.isUndone(by: restored) == true { result = nil }
+        let rows = movedRows.compactMap { $0.keeping { restored.contains($0.path) } }
+        guard !rows.isEmpty else { return }
+        movedRows = movedRows.compactMap { $0.keeping { !restored.contains($0.path) } }
+        leftOut.subtract(restored)
+        // Sessions can have been turned off since.
+        merge(rows.filter { $0.category != .aiSession || sessionDays != nil })
         saveTotals()
     }
 }

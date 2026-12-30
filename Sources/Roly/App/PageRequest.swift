@@ -8,7 +8,7 @@ final class PageRequest {
     static let shared = PageRequest()
     /// Set until the window has switched to it.
     var page: Page?
-    /// Apps or a folder dropped on the Dock icon, until the window has shown them.
+    /// Apps or a folder dropped on the Dock icon or chosen in Finder, until the window has shown them.
     var dropped: [URL] = []
     /// Filled in by the window, so both can be opened after it was closed.
     @ObservationIgnored var showWindow: (() -> Void)?
@@ -21,6 +21,12 @@ final class PageRequest {
         // Until the window has opened once, only macOS can open it, as a click on the Dock icon does.
         if let showWindow { showWindow() } else { NSWorkspace.shared.open(Bundle.main.bundleURL) }
         NSApp.activate()
+    }
+
+    /// Apps or a folder from outside the window. They are only shown.
+    func open(_ urls: [URL]) {
+        dropped = urls
+        show()
     }
 
     func showSettings() {

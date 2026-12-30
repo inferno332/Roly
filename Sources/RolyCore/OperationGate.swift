@@ -16,6 +16,8 @@ public final class OperationGate {
     /// The operation that is running.
     public private(set) var current: String?
     public private(set) var waiting: [Waiting] = []
+    /// How many have started, which tells what one operation did from what the next one does.
+    @ObservationIgnored public private(set) var started = 0
     @ObservationIgnored private var entries: [Waiting.ID: CheckedContinuation<Bool, Never>] = [:]
 
     @ObservationIgnored private var idleWaiters: [CheckedContinuation<Void, Never>] = []
@@ -44,7 +46,7 @@ public final class OperationGate {
 
     private func enter(_ title: String) async -> Bool {
         guard current != nil else {
-            current = title
+            begin(title)
             return true
         }
         let entry = Waiting(title: title)
@@ -52,6 +54,11 @@ public final class OperationGate {
             waiting.append(entry)
             entries[entry.id] = $0
         }
+    }
+
+    private func begin(_ title: String) {
+        current = title
+        started += 1
     }
 
     /// Hands over directly, so nothing can slip in between.
@@ -63,7 +70,7 @@ public final class OperationGate {
             return
         }
         let next = waiting.removeFirst()
-        current = next.title
+        begin(next.title)
         entries.removeValue(forKey: next.id)?.resume(returning: true)
     }
 }

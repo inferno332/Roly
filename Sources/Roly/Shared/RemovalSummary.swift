@@ -8,7 +8,14 @@ import RolyCore
 struct RemovalSummary: View {
     let result: RemovalResult
     let dismiss: () -> Void
+    @Environment(HistoryStore.self) private var history
     @Environment(\.colorScheme) private var scheme
+
+    /// Undo takes back the last move. By then that can be another one than this.
+    private var isLastMove: Bool {
+        guard let item = history.lastMove?.items.first else { return false }
+        return result.moved.contains { $0.id == item.id }
+    }
 
     var body: some View {
         let ink = Surface.ink(scheme)
@@ -26,6 +33,12 @@ struct RemovalSummary: View {
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(ink)
                 Spacer()
+                if isLastMove {
+                    Button("Undo", action: undo)
+                        .ledgerButton()
+                        .disabled(history.undoable == nil)
+                        .help("Put everything back where it was")
+                }
                 Button("Open Trash", action: openTrash)
                     .ledgerButton()
                 Button("Hide", systemImage: "xmark", action: dismiss)
@@ -49,6 +62,14 @@ struct RemovalSummary: View {
             }
         }
         .overlay { shape.strokeBorder(Surface.edge(scheme), lineWidth: 1) }
+    }
+
+    /// What could not be put back is told by `RestoreNotice`, so this line is out of date either way.
+    private func undo() {
+        Task {
+            await history.undoLastMove()
+            dismiss()
+        }
     }
 
     private func openTrash() {
