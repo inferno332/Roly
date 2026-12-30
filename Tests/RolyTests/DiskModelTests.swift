@@ -249,6 +249,24 @@ struct DiskModelTests {
         }
     }
 
+    /// Clean Up can empty a cache while the Disk page still shows the folder around it.
+    @Test func measuresAgainWhatAnotherPageMoved() async throws {
+        try await TestHome.run { home in
+            let gone = try home.file("Documents/sub/deep/gone.mov")
+            try home.file("Documents/sub/deep/left.mov")
+            let model = DiskModel(folder: home.support)
+            model.start(at: URL(filePath: try #require(PathGuard.canonical(home.home.path)) + "/Documents"))
+            await wait { !model.isScanning }
+            let before = try entry("sub", in: model).size
+
+            try FileManager.default.removeItem(at: gone)
+            model.forgetSizes(around: [gone.path])
+            model.open(try entry("sub", in: model))
+            await wait { !model.isScanning }
+            #expect(try entry("deep", in: model).size < before)
+        }
+    }
+
     @Test func showsTheLastFolderAgainWhenAScanFails() async throws {
         struct Failed: Error {}
         try await TestHome.run { home in

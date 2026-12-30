@@ -219,7 +219,7 @@ final class DiskModel {
     /// The scans already made lose what moved, so nothing is scanned again and the list keeps its place.
     private func removeFromView(_ moved: [TrashedItem], picked: [DiskReport.Entry]) {
         // A move that failed can have taken a part along.
-        memory.forget(picked.flatMap { [$0.path, PathGuard.place(of: $0.path)] } + moved.map(\.original.path))
+        forgetSizes(around: picked.map(\.path))
         guard !moved.isEmpty else { return }
         // An item moves from its real place. In a folder scanned through a link the list has another path for it.
         let listed = Dictionary(picked.map { (PathGuard.place(of: $0.path), $0.path) }) { first, _ in first }
@@ -233,6 +233,14 @@ final class DiskModel {
             before = nil
             scan()
         }
+    }
+
+    /// Any page can move files. What is on screen stays, and folders opened from now on are scanned again.
+    func forgetSizes(around moved: [String]) {
+        guard !moved.isEmpty, let root = nav?.folders.first else { return }
+        // In a folder scanned through a link everything has another path.
+        guard PathGuard.canonical(root.path) == root.path else { return memory.forgetAll() }
+        memory.forget(moved.map { PathGuard.place(of: $0) })
     }
 
     /// Scans again when something in the scanned folder was put back.
