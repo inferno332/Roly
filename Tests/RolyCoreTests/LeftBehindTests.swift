@@ -116,30 +116,49 @@ struct UnfinishedDownloadTests {
     }
 }
 
+/// Numbers of a given length, the lowest byte first.
+private struct Bytes {
+    var all: [UInt8] = []
+
+    mutating func put(_ numbers: (value: UInt64, length: Int)...) {
+        for number in numbers {
+            for place in 0..<number.length {
+                // Swift shifts by more than the width to zero.
+                all.append(UInt8(truncatingIfNeeded: number.value >> UInt64(8 * place)))
+            }
+        }
+    }
+}
+
 struct ZipListTests {
     private let sandbox: Sandbox
     init() throws { sandbox = try Sandbox() }
 
     /// Only the list at the end of an archive, which is all that is read.
     private func list(_ files: [(name: [UInt8], size: UInt64)], isLong: Bool = false, count: Int? = nil, comment: String = "", before: Int = 100) throws -> ZipList? {
-        func number(_ value: UInt64, _ length: Int) -> [UInt8] { (0..<length).map { UInt8(truncatingIfNeeded: value >> (8 * UInt64($0))) } }
-        var list: [UInt8] = []
+        var list = Bytes()
         for file in files {
-            let extra = isLong ? number(0x5455, 2) + number(1, 2) + [0] + number(1, 2) + number(16, 2) + number(file.size, 8) + number(5, 8) : []
-            list += number(0x0201_4B50, 4) + [UInt8](repeating: 0, count: 20) + number(isLong ? 0xFFFF_FFFF : file.size, 4)
-            list += number(UInt64(file.name.count), 2) + number(UInt64(extra.count), 2) + [UInt8](repeating: 0, count: 14) + file.name + extra
+            var extra = Bytes()
+            if isLong { extra.put((0x5455, 2), (1, 2), (0, 1), (1, 2), (16, 2), (file.size, 8), (5, 8)) }
+            list.put((0x0201_4B50, 4), (0, 20), (isLong ? 0xFFFF_FFFF : file.size, 4))
+            list.put((UInt64(file.name.count), 2), (UInt64(extra.all.count), 2), (0, 14))
+            list.all += file.name
+            list.all += extra.all
         }
-        var archive = [UInt8](repeating: 7, count: before) + list
+        let size = UInt64(list.all.count)
+        var archive = Bytes(all: [UInt8](repeating: 7, count: before))
+        archive.all += list.all
         if isLong {
-            let place = UInt64(archive.count)
-            archive += number(0x0606_4B50, 4) + number(44, 8) + [UInt8](repeating: 0, count: 28) + number(UInt64(list.count), 8) + number(UInt64(before), 8)
-            archive += number(0x0706_4B50, 4) + number(0, 4) + number(place, 8) + number(1, 4)
+            let place = UInt64(archive.all.count)
+            archive.put((0x0606_4B50, 4), (44, 8), (0, 28), (size, 8), (UInt64(before), 8))
+            archive.put((0x0706_4B50, 4), (0, 4), (place, 8), (1, 4))
         }
         // The place of the list is wrong here, as in Finder's archives over 4 GB.
-        archive += number(0x0605_4B50, 4) + number(0, 8) + number(isLong ? 0xFFFF_FFFF : UInt64(count ?? list.count), 4) + number(9, 4)
-        archive += number(UInt64(comment.utf8.count), 2) + Array(comment.utf8)
+        archive.put((0x0605_4B50, 4), (0, 8), (isLong ? 0xFFFF_FFFF : count.map(UInt64.init) ?? size, 4), (9, 4))
+        archive.put((UInt64(comment.utf8.count), 2))
+        archive.all += Array(comment.utf8)
         let file = sandbox.home.appending(path: "\(UUID().uuidString).zip")
-        try Data(archive).write(to: file)
+        try Data(archive.all).write(to: file)
         return ZipList(file)
     }
 
