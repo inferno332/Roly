@@ -12,7 +12,7 @@ public enum CleanScope: String, CaseIterable, Identifiable, Sendable {
         case .appCache, .browser, .system, .other: .caches
         case .developer, .project: .builds
         case .orphan: .leftovers
-        case .duplicate, .largeFile, .download: .files
+        case .duplicate, .largeFile, .download, .downloadRemains, .screenshot: .files
         case .installer, .aiSession: .installers
         }
     }

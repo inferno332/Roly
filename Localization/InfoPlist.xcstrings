@@ -41,13 +41,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To find old installers, duplicates and large files. Nothing moves unless you select it."
+            "value": "To find old installers, screenshots, duplicates and large files. Nothing moves unless you select it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để tìm bộ cài cũ, tệp trùng và tệp lớn. Roly chỉ chuyển những gì bạn chọn."
+            "value": "Để tìm bộ cài cũ, ảnh chụp màn hình cũ, tệp trùng và tệp lớn. Roly chỉ chuyển những gì bạn chọn."
           }
         }
       }

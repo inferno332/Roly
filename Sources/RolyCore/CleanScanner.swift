@@ -66,11 +66,12 @@ public struct CleanScanner: Sendable {
     }
 
     /// True when the file was added, changed and last opened before `limit`.
-    private static func isUnused(_ file: URL, since limit: Date) -> Bool {
+    static func isUnused(_ file: URL, since limit: Date) -> Bool {
         let dates = try? file.resourceValues(forKeys: [.contentModificationDateKey, .addedToDirectoryDateKey])
+        guard let latest = [dates?.contentModificationDate, dates?.addedToDirectoryDate].compactMap(\.self).max(), latest < limit else { return false }
+        // Asked last, because Spotlight takes a hundred times as long as the disk.
         let used = MDItemCreate(nil, file.path as CFString).flatMap { MDItemCopyAttribute($0, kMDItemLastUsedDate) as? Date }
-        let latest = [dates?.contentModificationDate, dates?.addedToDirectoryDate, used].compactMap(\.self).max()
-        return latest.map { $0 < limit } ?? false
+        return used.map { $0 < limit } ?? true
     }
 
     private static let largeTypes: Set<String> = [
@@ -90,15 +91,16 @@ public struct CleanScanner: Sendable {
             .sorted { $0.size > $1.size }
     }
 
-    /// Files that lie in Downloads and were not touched for a long time. Installers have a group of their own. Folders and apps
-    /// are left out, because the use of what is inside them does not show on the outside.
+    /// Files that lie in Downloads and were not touched for a long time. Installers and unfinished downloads have groups of
+    /// their own. Folders and apps are left out, because the use of what is inside them does not show on the outside.
     public func oldDownloads(minimum: Int64 = 5_000_000, unusedFor days: Int = 90, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         let files = try? FileManager.default.contentsOfDirectory(
             at: URL(filePath: home).appending(path: "Downloads"), includingPropertiesForKeys: [.isRegularFileKey], options: .skipsHiddenFiles)
         return (files ?? [])
             .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }
-            .filter { !Self.installerTypes.contains($0.pathExtension.lowercased()) && Self.isUnused($0, since: limit) }
+            .filter { !Self.installerTypes.contains($0.pathExtension.lowercased()) && Self.downloader(of: $0) == nil }
+            .filter { Self.isUnused($0, since: limit) }
             .map { single($0, category: .download) }
             .filter { $0.size >= minimum }
             .sorted { $0.size > $1.size }
@@ -212,9 +214,9 @@ public struct CleanScanner: Sendable {
         }
     }
 
-    private func single(_ url: URL, category: CleanCategory) -> CleanItem {
+    func single(_ url: URL, category: CleanCategory, title: String? = nil) -> CleanItem {
         CleanItem(
-            category: category, title: url.lastPathComponent, location: url.path,
+            category: category, title: title ?? url.lastPathComponent, location: url.path,
             requests: [.init(path: url.path, size: FileSize.allocated(at: url), purpose: .userFile)])
     }
 

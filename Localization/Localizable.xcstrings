@@ -3693,16 +3693,6 @@
         }
       }
     },
-    "Exact copies, and big files and downloads you have not opened in 3 months.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bản sao giống hệt, tệp lớn và tệp tải về bạn không mở trong 3 tháng."
-          }
-        }
-      }
-    },
     "Expand": {
       "localizations": {
         "vi": {
@@ -12819,6 +12809,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cho phép…"
+          }
+        }
+      }
+    },
+    "Exact copies, leftover downloads, and big files and screenshots you have not opened in 3 months.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao giống hệt, tệp tải về còn sót, tệp lớn và ảnh chụp màn hình bạn không mở trong 3 tháng."
+          }
+        }
+      }
+    },
+    "Unfinished and unpacked downloads": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải dở và tệp nén đã giải nén"
+          }
+        }
+      }
+    },
+    "Screenshots not used for 3 months": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp màn hình 3 tháng chưa dùng"
+          }
+        }
+      }
+    },
+    "Downloads that stopped more than a week ago, and .zip files over 1 MB with all their files beside them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp tải dở đã dừng hơn một tuần, và tệp .zip trên 1 MB có đủ các tệp bên trong nằm ngay bên cạnh."
+          }
+        }
+      }
+    },
+    "Pictures and recordings of your screen on the Desktop, in Downloads and where macOS saves them.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp và bản ghi màn hình trên Màn hình nền, trong thư mục Tải về và ở nơi macOS lưu chúng."
+          }
+        }
+      }
+    },
+    "Unfinished download (%@): %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải dở (%@): %@"
+          }
+        }
+      }
+    },
+    "Already unpacked: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã giải nén: %@"
+          }
+        }
+      }
+    },
+    "Chrome, Edge or similar": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome, Edge hoặc tương tự"
+          }
+        }
+      }
+    },
+    "Firefox or another app": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firefox hoặc ứng dụng khác"
           }
         }
       }

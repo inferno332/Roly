@@ -7,9 +7,9 @@ public struct RemovalRequest: Sendable {
     public let purpose: PathGuard.Purpose
     /// Set when the path comes from a scan: the item must still match it.
     let stamp: FileStamp?
-    let kept: KeptCopy?
+    let kept: [KeptCopy]
 
-    public init(path: String, size: Int64, purpose: PathGuard.Purpose, stamp: FileStamp? = nil, kept: KeptCopy? = nil) {
+    public init(path: String, size: Int64, purpose: PathGuard.Purpose, stamp: FileStamp? = nil, kept: [KeptCopy] = []) {
         self.path = path
         self.size = size
         self.purpose = purpose
@@ -92,7 +92,7 @@ public struct Trasher: Sendable {
                 let url = try pathGuard.check(request.path, for: request.purpose, protected: protected)
                 if let app = openApp(request) { throw PathRejection.inUse(app: app) }
                 if let stamp = request.stamp, !stamp.matches(url.path) { throw PathRejection.changed }
-                if let kept = request.kept, !kept.isUnchanged { throw PathRejection.keptCopyChanged }
+                if !request.kept.allSatisfy(\.isUnchanged) { throw PathRejection.keptCopyChanged }
                 var trashed: NSURL?
                 try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
                 if let trashed = trashed as URL? {

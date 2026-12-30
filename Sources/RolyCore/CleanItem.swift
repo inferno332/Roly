@@ -2,7 +2,7 @@
 import Foundation
 
 public enum CleanCategory: String, CaseIterable, Identifiable, Sendable {
-    case appCache, browser, developer, project, installer, duplicate, largeFile, download, orphan, aiSession, system, other
+    case appCache, browser, developer, project, installer, duplicate, largeFile, download, downloadRemains, screenshot, orphan, aiSession, system, other
     public var id: Self { self }
     /// Apps and tools rebuild these on their own.
     public var isRebuildable: Bool { self == .appCache || self == .browser || self == .developer }
@@ -22,7 +22,8 @@ public struct CleanItem: Identifiable, Equatable, Sendable {
     public var size: Int64 { requests.reduce(0) { $0 + $1.size } }
     /// A file of the user's own, worth a look before it is selected.
     public var previewURL: URL? {
-        [.duplicate, .largeFile, .download, .installer].contains(category) ? requests.first.map { URL(filePath: $0.path) } : nil
+        [.duplicate, .largeFile, .download, .downloadRemains, .screenshot, .installer].contains(category)
+            ? requests.first.map { URL(filePath: $0.path) } : nil
     }
 
     /// When the first and the last of these chats ended.
@@ -38,11 +39,13 @@ public struct CleanItem: Identifiable, Equatable, Sendable {
         public let purpose: PathGuard.Purpose
         /// What was found at the path. The move is refused when it differs later.
         let stamp: FileStamp
-        /// For a duplicate: the copy that stays.
-        let kept: KeptCopy?
+        /// For a duplicate: the copy that stays. For an archive: the files that came out of it.
+        let kept: [KeptCopy]
+        /// Never to be offered beside this row.
+        public var keptPaths: [String] { kept.map(\.path) }
         public var removal: RemovalRequest { .init(path: path, size: size, purpose: purpose, stamp: stamp, kept: kept) }
 
-        init(path: String, size: Int64, purpose: PathGuard.Purpose, stamp: FileStamp? = nil, kept: KeptCopy? = nil) {
+        init(path: String, size: Int64, purpose: PathGuard.Purpose, stamp: FileStamp? = nil, kept: [KeptCopy] = []) {
             self.path = path
             self.size = size
             self.purpose = purpose
@@ -140,8 +143,8 @@ extension [CleanItem] {
         (try? URL(filePath: path).resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true
     }
 
-    /// For the duplicates among these: the copies that stay.
-    public var originals: Set<String> { Set(flatMap(\.requests).compactMap(\.kept?.path)) }
+    /// The copies that stay for the duplicates among these, and what came out of the archives.
+    public var originals: Set<String> { Set(flatMap(\.requests).flatMap(\.keptPaths)) }
 
     /// The rows that would take one of these files along, also when it sits deep inside a folder.
     public func holding(_ files: Set<String>) -> [CleanItem] {
@@ -151,17 +154,18 @@ extension [CleanItem] {
 
     /// Drops rows already listed under another heading or inside a listed folder, rows on the Always Skip
     /// list, and rows that hold the last copy of a duplicate, also when that
-    /// copy sits deep inside a folder.
+    /// copy sits deep inside a folder. The other way round, a row goes when the copy it relies on is listed.
     public func usable(listed: Set<String>, kept: Set<String>, protected: [String]) -> [CleanItem] {
         let holdsKept = Set(kept.flatMap(\.pathAndFolders)), protected = ProtectedPaths.withTargets(protected)
         // The same question the move asks, so a row is not offered and then refused.
         func isProtected(_ path: String) -> Bool {
             !protected.isEmpty && ProtectedPaths.withTargets([path]).contains { ProtectedPaths.blocks($0, protected) }
         }
+        func isListed(_ path: String) -> Bool { path.pathAndFolders.contains(where: listed.contains) }
         return filter { item in
             !item.requests.contains { request in
-                holdsKept.contains(request.path) || isProtected(request.path)
-                    || request.path.pathAndFolders.contains(where: listed.contains)
+                holdsKept.contains(request.path) || isProtected(request.path) || isListed(request.path)
+                    || request.kept.contains { isListed($0.path) }
             }
         }
     }

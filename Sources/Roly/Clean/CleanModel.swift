@@ -43,7 +43,7 @@ final class CleanModel {
         (self.buildFolders, self.cachesInUse, self.runningApps) = (buildFolders, cachesInUse, runningApps)
     }
 
-    /// The last copy of each duplicate. Never offered under another heading.
+    /// The last copy of each duplicate, and what came out of a listed archive. Never offered under another heading.
     private var kept: Set<String> = []
     /// What Mole must not add in this scan: caches a program uses, and what is in the Trash already.
     private var leftOut: Set<String> = []
@@ -99,18 +99,9 @@ final class CleanModel {
     func scan() {
         cancel()
         UserDefaults.standard.set(true, forKey: Self.hasScannedOnceKey)
-        managed = []
-        leftOut = []
-        kept = []
+        clear()
         sessionDays = SessionAge.saved
         hasAISessions = CleanScanner().hasAISessions
-        items = [:]
-        hasScanned = false
-        hasSearchedDeeper = false
-        selection = []
-        warnings = []
-        result = nil
-        skipped = nil
         // Otherwise the page shows the last scan as done until the new one has started.
         begin(.scan(withSessions: sessionDays != nil))
         isStopped = false
@@ -120,6 +111,20 @@ final class CleanModel {
             await collect()
             finish()
         }
+    }
+
+    /// Forgets the last scan, but not what moved, which can still be put back.
+    func clear() {
+        managed = []
+        leftOut = []
+        kept = []
+        items = [:]
+        hasScanned = false
+        hasSearchedDeeper = false
+        selection = []
+        warnings = []
+        result = nil
+        skipped = nil
     }
 
     private func finish() {
@@ -215,6 +220,9 @@ final class CleanModel {
 
     private func searchFiles(_ scanner: CleanScanner, olderThan days: Int?) async {
         async let found = DuplicateFinder().scan()
+        async let archives = scanner.unpackedArchives()
+        async let unfinished = scanner.unfinishedDownloads()
+        async let screenshots = scanner.screenshots()
         async let large = scanner.largeFiles()
         async let downloads = scanner.oldDownloads()
         async let caches = CacheFinder().search()
@@ -228,9 +236,14 @@ final class CleanModel {
         kept.formUnion(duplicates.kept)
         await add(duplicates.items)
         progress.finish(.duplicates)
+        // These say more about a file than its size or age, so they go first. Archives come before all, because what
+        // came out of them stays off the page.
+        await add(await archives)
+        await add(await screenshots)
         await add(await large)
-        // What is large already is not listed again.
-        await add(await downloads, ending: .largeFiles)
+        // What is listed already is not listed again.
+        await add(await downloads)
+        await add(await unfinished, ending: .largeFiles)
         let installed = await apps
         async let installers = scanner.installers(installed: installed)
         async let sessions = Self.sessions(scanner, olderThan: days)
@@ -294,7 +307,9 @@ final class CleanModel {
 
     /// Two searches can report the same folder.
     private func merge(_ new: [CleanItem]) {
-        place(new.usable(listed: listed, kept: kept, protected: skipList.load()))
+        let rows = new.usable(listed: listed, kept: kept, protected: skipList.load())
+        kept.formUnion(rows.originals)
+        place(rows)
     }
 
     /// New files of a folder that has a row join that row, unless it is ticked: what was ticked must not grow.
