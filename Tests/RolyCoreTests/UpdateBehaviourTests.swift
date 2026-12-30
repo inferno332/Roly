@@ -18,7 +18,7 @@ struct UpdateBehaviourTests {
     @Test func appStoreOffersOnlyMacVersionsThatRun() throws {
         let demo = app("Demo", store: true)
         #expect(try UpdateChecker.parseAppStore(lookup(kind: "mac-software"), for: demo, system: "14.0")?.latest == "2.0")
-        #expect(try UpdateChecker.parseAppStore(lookup(kind: "software"), for: demo, system: "14.0") == nil)
+        #expect(throws: (any Error).self) { try UpdateChecker.parseAppStore(lookup(kind: "software"), for: demo, system: "14.0") }
         #expect(try UpdateChecker.parseAppStore(lookup(kind: "mac-software", minimum: "26.0"), for: demo, system: "14.0") == nil)
         #expect(try UpdateChecker.parseAppStore(lookup(kind: "mac-software", version: "1.0"), for: demo, system: "14.0") == nil)
     }
