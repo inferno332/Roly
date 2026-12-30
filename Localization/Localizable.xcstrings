@@ -3813,16 +3813,6 @@
         }
       }
     },
-    "Filter": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bộ lọc"
-          }
-        }
-      }
-    },
     "Find": {
       "localizations": {
         "vi": {
@@ -9132,16 +9122,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Có mục không đọc được, nên tổng này có thể thấp hơn thực tế."
-          }
-        }
-      }
-    },
-    "Sort": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sắp xếp"
           }
         }
       }

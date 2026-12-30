@@ -161,26 +161,11 @@ private struct StampGround: ViewModifier {
     }
 }
 
-/// A scene laid into the page: crisp softly rounded ink frame, no blur or shadow.
-private struct SceneSurface: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-        content
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(Surface.strongEdge(scheme), lineWidth: 1.2) }
-    }
-}
-
 extension View {
     /// Applies the unified photographic cold-press cotton / Charcoal Rag sheet across auxiliary windows and sheets.
     func cottonSheetBackground() -> some View {
         background { CottonPaperFill().ignoresSafeArea() }
     }
-
-    /// Frames an illustrated scene on the page.
-    func sceneSurface() -> some View { modifier(SceneSurface()) }
 
     /// Lays the view on an archival index card.
     func paperSheet(radius: CGFloat = Radius.card, accent: Color? = nil) -> some View { modifier(CardSurface(radius: radius, accent: accent)) }

@@ -30,58 +30,6 @@ extension PageHeader where Content == EmptyView {
     }
 }
 
-/// Full-bleed Editorial Broadsheet start or empty state: no floating box or white-scrap artwork.
-struct PageStart<Actions: View>: View {
-    let page: Page
-    let title: String
-    let message: String
-    @ViewBuilder let actions: Actions
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let ink = Surface.ink(scheme)
-        let muted = Surface.muted(scheme)
-
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 32) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(page.accent(scheme))
-                            .frame(width: 7, height: 7)
-                        Text(page.title.uppercased())
-                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                            .tracking(0.8)
-                            .foregroundStyle(muted)
-                    }
-
-                    Text(title)
-                        .font(.system(size: 30, weight: .heavy))
-                        .tracking(-0.7)
-                        .foregroundStyle(ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 12)
-
-                    Text(message)
-                        .font(.system(size: 13))
-                        .foregroundStyle(muted)
-                        .frame(maxWidth: 480, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-
-                    HStack(spacing: 10) { actions }
-                        .padding(.top, 20)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 32)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-}
-
 /// A centred start or empty state: an illustration, a heavy display title, a detail and actions.
 struct StartPanel<Art: View, Actions: View, Note: View>: View {
     let title: String
