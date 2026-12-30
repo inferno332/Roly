@@ -44,7 +44,7 @@ public struct CleanScanner: Sendable {
     public func installers(installed: [InstalledApp] = [], unusedFor days: Int = 14, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
         return downloadFiles { Self.installerTypes.contains($0.pathExtension.lowercased()) }
-            .filter { Self.isUnused($0, since: limit) }
+            .filter { Self.isOnThisMac($0) && Self.isUnused($0, since: limit) }
             .map { file in
                 var item = single(file, category: .installer)
                 item.isInstalled = installed.contains { Self.isInstaller(file.lastPathComponent, for: $0.name) }

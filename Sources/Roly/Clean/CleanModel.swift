@@ -509,7 +509,8 @@ final class CleanModel {
         let runningApps = runningApps
         let done = await OperationGate.shared.run(Self.title(of: picked)) { () -> (chosen: [CleanItem], outcome: RemovalResult)? in
             // Only now, because another operation can have kept this one waiting.
-            let chosen = await stillMovable(picked)
+            // What was unticked meanwhile stays.
+            let chosen = await stillMovable(picked.filter { selection.contains($0.id) })
             guard !chosen.isEmpty else { return nil }
             let outcome = await history.remove(chosen.flatMap(\.requests).map(\.removal), title: Self.title(of: chosen)) {
                 // An app may have opened after the files were selected.

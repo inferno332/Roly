@@ -178,6 +178,30 @@ struct CleanModelTests {
         }
     }
 
+    @Test func whatWasUntickedWhileTheMoveWaitedStays() async throws {
+        try await TestHome.run { home in
+            let rows = try ["one", "two"].map { row(try home.file("Library/Caches/com.acme.\($0)/a"), .appCache) }
+            let model = CleanModel(skipList: home.skipList, cachesInUse: { _ in [] }) { OpenApps() }
+            await model.add(rows)
+            model.selection = Set(rows.map(\.id))
+
+            let gate = OperationGate.shared, (hold, release) = AsyncStream.makeStream(of: Void.self)
+            var isHeld = false
+            let other = Task { _ = await gate.run("Other") { isHeld = true; for await _ in hold {} } }
+            await wait { isHeld }
+            let queued = Set(gate.waiting.map(\.id))
+            let move = Task { await model.moveSelected(using: home.history) }
+            await wait { gate.waiting.contains { !queued.contains($0.id) && $0.title.contains("2") } }
+            model.selection.remove(rows[0].id)
+            release.finish()
+            await other.value
+            await move.value
+
+            #expect(home.exists(URL(filePath: rows[0].location)) && !home.exists(URL(filePath: rows[1].location)))
+            #expect(model.items[.appCache]?.map(\.id) == [rows[0].id])
+        }
+    }
+
     @Test func noBuildFolderMovesWhenItCannotBeToldWhatIsInUse() async throws {
         try await TestHome.run { home in
             let rows = try buildRows(home), cache = row(try home.file("Library/Caches/com.acme.one/a"), .appCache)

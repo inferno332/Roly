@@ -262,9 +262,10 @@ enum BuildFolderContents {
         }
     }
 
-    /// A repository, or the only key to a program on the Solana network, which its tools write into `target`.
+    /// A repository, the only key to a program on the Solana network, which its tools write into `target`,
+    /// or the only record of what Terraform has set up, which Terragrunt keeps in its cache.
     private static func isOwnWork(_ name: UnsafePointer<CChar>, _ length: Int) -> Bool {
-        strcmp(name, ".git") == 0 || length >= 13 && strcmp(name + length - 13, "-keypair.json") == 0
+        strcmp(name, ".git") == 0 || strcmp(name, "terraform.tfstate") == 0 || length >= 13 && strcmp(name + length - 13, "-keypair.json") == 0
     }
 
     private static func name(of entry: UnsafeMutablePointer<FTSENT>) -> UnsafePointer<CChar> {
