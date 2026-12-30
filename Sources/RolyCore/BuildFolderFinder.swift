@@ -185,7 +185,7 @@ public struct BuildFolderFinder: Sendable {
                     (candidate.path, FolderReader.withoutDownloads { BuildFolderContents.size(of: candidate.path, quietSince: limit, installRecord: record) })
                 }
             }
-            // As `FileSize.measure`: more than four wait for the same disk.
+            // More than four wait for the same disk.
             let workers = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount / 2))
             waiting.prefix(workers).forEach(start)
             waiting = waiting.dropFirst(workers)

@@ -46,19 +46,23 @@ public enum FileSize {
     public static func measure(
         _ urls: [URL], isolation: isolated (any Actor)? = #isolation, report: (URL, Int64) -> Void
     ) async {
-        // More than four wait for the same disk. Half the cores stay free for other work.
-        let limit = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount / 2))
-        var waiting = urls[...]
-        await withTaskGroup(of: (URL, Int64).self) { group in
+        let walk = SizeWalk(urls.map(\.path)), (sizes, found) = AsyncStream.makeStream(of: (index: Int, size: Int64).self)
+        // More than six wait for the same disk, and two cores stay free for other work.
+        let threads = max(1, min(6, ProcessInfo.processInfo.activeProcessorCount - 2))
+        DispatchQueue.global(qos: Task.currentPriority > .utility ? .userInitiated : .utility).async {
+            walk.run(threads: threads) { found.yield(($0, $1)) }
+            found.finish()
+        }
+        await withTaskCancellationHandler {
             // The closure stays on the caller's actor only when it uses `isolation`. Without this,
             // `report` changed the caller's state from another thread and Roly crashed.
             _ = isolation
-            for url in waiting.prefix(limit) { group.addTask { (url, allocated(at: url)) } }
-            waiting = waiting.dropFirst(limit)
-            while let (url, size) = await group.next(), !Task.isCancelled {
-                report(url, size)
-                if let next = waiting.popFirst() { group.addTask { (next, allocated(at: next)) } }
+            for await (index, size) in sizes {
+                if Task.isCancelled { break }
+                report(urls[index], size)
             }
+        } onCancel: {
+            walk.stop()
         }
     }
 }
