@@ -83,7 +83,8 @@ final class RemovedAppsModel {
 
     /// Uninstalling with Roly already showed the data.
     private func wasRemovedHere(_ app: InstalledApp) -> Bool {
-        history.batches.contains { $0.items.contains { $0.original.path == app.url.path } }
+        let place = PathGuard.place(of: app.url.path)
+        return history.batches.contains { $0.items.contains { $0.original.path == place } }
     }
 
     private func tell(_ app: InstalledApp, installed: [InstalledApp]) async {

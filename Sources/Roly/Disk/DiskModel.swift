@@ -197,8 +197,8 @@ final class DiskModel {
     private func removeFromView(_ moved: [TrashedItem], picked: [DiskReport.Entry]) {
         guard !moved.isEmpty else { return }
         // An item moves from its real place. In a folder scanned through a link the list has another path for it.
-        let listed = Dictionary(picked.map { (Self.place(of: $0.path), $0.path) }) { first, _ in first }
-        let items = moved.map { (path: listed[Self.place(of: $0.original.path)] ?? $0.original.path, size: $0.size) }
+        let listed = Dictionary(picked.map { (PathGuard.place(of: $0.path), $0.path) }) { first, _ in first }
+        let items = moved.map { (path: listed[PathGuard.place(of: $0.original.path)] ?? $0.original.path, size: $0.size) }
         scanned = scanned.compactMapValues { known in known.report.removing(items).map { ($0, known.growth) } }
         guard let folder = nav?.current.path else { return }
         if let updated = scanned[folder] {
@@ -215,18 +215,12 @@ final class DiskModel {
         if isMoving { return restoredMeanwhile.formUnion(restored) }
         restoredMeanwhile = []
         guard let root = nav?.folders.first else { return }
-        let folder = root.resolvingSymlinksInPath().path, start = folder == "/" ? folder : folder + "/"
+        let folder = PathGuard.canonical(root.path) ?? root.path, start = folder == "/" ? folder : folder + "/"
         // By bytes: a name can start with a mark, which Swift joins with the slash to one character.
-        guard restored.contains(where: { (Self.place(of: $0) + "/").utf8.starts(with: start.utf8) }) else { return }
+        guard restored.contains(where: { (PathGuard.place(of: $0) + "/").utf8.starts(with: start.utf8) }) else { return }
         let last = result
         rescan()
         // What a later move says is still true.
         if last?.isUndone(by: restored) == false { result = last }
-    }
-
-    /// The path with the links in its folder resolved. The item itself is gone, and may have been a link.
-    private static func place(of path: String) -> String {
-        let url = URL(filePath: path)
-        return url.deletingLastPathComponent().resolvingSymlinksInPath().appending(path: url.lastPathComponent).path
     }
 }

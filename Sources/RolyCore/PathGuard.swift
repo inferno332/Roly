@@ -177,7 +177,13 @@ public struct PathGuard: Sendable {
     private func key(_ path: String) -> String { path.precomposedStringWithCanonicalMapping.lowercased() }
     private func isInside(_ path: String, _ folder: String) -> Bool { key(path).isBelow(key(folder)) }
 
-    static func canonical(_ path: String) -> String? {
+    /// The path as a move records it: with the links in its folder resolved. The item itself can be gone, or be a link.
+    public static func place(of path: String) -> String {
+        guard let parent = canonical((path as NSString).deletingLastPathComponent) else { return path }
+        return (parent == "/" ? "" : parent) + "/" + (path as NSString).lastPathComponent
+    }
+
+    public static func canonical(_ path: String) -> String? {
         guard let resolved = realpath(path, nil) else { return nil }
         defer { free(resolved) }
         return String(cString: resolved)

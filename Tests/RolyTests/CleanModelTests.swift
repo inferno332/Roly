@@ -57,6 +57,24 @@ struct CleanModelTests {
     }
 
     /// The copy that was kept is an ordinary large file for a scan that ran while the other copy was in the Trash.
+    /// The home folder or one in it can be a link, and a move records the real path.
+    @Test func listsAgainWhatIsReachedThroughALink() async throws {
+        try await TestHome.run { home in
+            let file = try home.file("Media/a.mov"), link = home.home.appending(path: "Movies")
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file.deletingLastPathComponent())
+            let large = row(link.appending(path: "a.mov"), .largeFile, .userFile), model = model(home)
+            await model.add([large])
+            model.selection = [large.id]
+            await model.moveSelected(using: home.history)
+            #expect(model.items.isEmpty)
+
+            let moved = try #require(home.history.batches.first)
+            await home.history.restore(moved)
+            model.relist(Set(moved.items.map(\.original.path)))
+            #expect(model.items.values.joined().map(\.id) == [large.id])
+        }
+    }
+
     @Test func neverOffersBothCopiesOnceOneWasPutBack() async throws {
         try await TestHome.run { home in
             let first = try home.file("Movies/first.mov"), second = try home.file("Movies/second.mov")

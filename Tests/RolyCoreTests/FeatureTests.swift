@@ -394,13 +394,37 @@ struct CommandRunnerTests {
 }
 
 struct LargeFileTests {
-    @Test(arguments: [
-        ("/Users/a/Movies/trip.mov", true), ("/Users/a/models/x.gguf", true),
-        ("/Users/a/db/base/16384/25545", false), ("/Users/a/Library/x.zip", false), ("/Users/a/.cache/x.zip", false),
-        ("/Users/a/Pictures/P.photoslibrary/x.mov", false), ("/Users/b/x.zip", false),
-    ])
-    func picksStandaloneFiles(path: String, expected: Bool) {
-        #expect(CleanScanner.isLargeFile(path, home: "/Users/a") == expected)
+    private let later = Date.now.addingTimeInterval(100 * 86_400)
+
+    /// Read from the folders, because Spotlight can be off or not know a folder.
+    @Test func findsTheUsersOwnFilesInAnyFolder() async throws {
+        let sandbox = try Sandbox(), home = sandbox.home.path
+        for path in ["Movies/trip.mov", "models/deep/er/x.gguf", "notes.txt", "Projects/Library/x.zip"] { try sandbox.file(path) }
+        // Of tools and apps, hidden, or without an extension.
+        for path in ["Library/x.zip", ".cache/x.zip", "Movies/.x.mov", "Pictures/P.photoslibrary/x.mov", "web/node_modules/a/x.zip", "db/25545"] {
+            try sandbox.file(path)
+        }
+        let outside = try sandbox.file("../outside/x.mov")
+        try FileManager.default.createSymbolicLink(at: sandbox.home.appending(path: "link"), withDestinationURL: outside.deletingLastPathComponent())
+
+        let files = await PersonalFiles(home: home).paths(over: 1)
+        #expect(Set(files) == Set(["Movies/trip.mov", "models/deep/er/x.gguf", "notes.txt", "Projects/Library/x.zip"].map { home + "/" + $0 }))
+        #expect(await PersonalFiles(home: home).paths(over: 1_000_000).isEmpty)
+
+        let large = await CleanScanner(home: home).largeFiles(files, minimum: 1, now: later)
+        #expect(Set(large.map(\.title)) == ["trip.mov", "x.gguf", "x.zip"], "Not the text")
+    }
+
+    /// The date is on the file, so it counts without Spotlight as well.
+    @Test func leavesOutWhatWasOpenedLately() async throws {
+        let sandbox = try Sandbox(), file = try sandbox.file("Movies/trip.mov"), scanner = CleanScanner(home: sandbox.home.path)
+        #expect(CleanScanner.lastOpened(file.path) == nil)
+        #expect(await scanner.largeFiles([file.path], minimum: 1, now: later).count == 1)
+
+        var opened = timespec(tv_sec: Int(later.timeIntervalSince1970) - 10 * 86_400, tv_nsec: 0)
+        #expect(setxattr(file.path, "com.apple.lastuseddate#PS", &opened, MemoryLayout<timespec>.size, 0, 0) == 0)
+        #expect(await scanner.largeFiles([file.path], minimum: 1, now: later).isEmpty)
+        #expect(await scanner.largeFiles([file.path], minimum: 1, now: later.addingTimeInterval(100 * 86_400)).count == 1)
     }
 
     @Test func moleSectionNamesStayUntranslated() {

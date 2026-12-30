@@ -69,9 +69,19 @@ public struct CleanScanner: Sendable {
     static func isUnused(_ file: URL, since limit: Date) -> Bool {
         let dates = try? file.resourceValues(forKeys: [.contentModificationDateKey, .addedToDirectoryDateKey])
         guard let latest = [dates?.contentModificationDate, dates?.addedToDirectoryDate].compactMap(\.self).max(), latest < limit else { return false }
+        // On the file itself, so also there when Spotlight is off.
+        if let opened = lastOpened(file.path), opened >= limit { return false }
         // Asked last, because Spotlight takes a hundred times as long as the disk.
         let used = MDItemCreate(nil, file.path as CFString).flatMap { MDItemCopyAttribute($0, kMDItemLastUsedDate) as? Date }
         return used.map { $0 < limit } ?? true
+    }
+
+    /// What macOS notes on a file when an app opens it.
+    static func lastOpened(_ path: String) -> Date? {
+        var time = timespec()
+        let size = MemoryLayout<timespec>.size
+        guard getxattr(path, "com.apple.lastuseddate#PS", &time, size, 0, XATTR_NOFOLLOW) == size else { return nil }
+        return Date(timeIntervalSince1970: Double(time.tv_sec))
     }
 
     private static let largeTypes: Set<String> = [
@@ -79,14 +89,12 @@ public struct CleanScanner: Sendable {
         "tar", "deb", "ipa", "apk", "ipsw", "gguf", "safetensors", "ckpt", "pt", "psd", "sketch", "vmdk", "ova", "qcow2",
     ]
 
-    /// Big stand-alone files nobody opened lately. Spotlight answers this, so
-    /// no folder is walked. Databases and files inside packages are left out.
-    public func largeFiles(minimum: Int64 = 200_000_000, unusedFor days: Int = 90, now: Date = .now) async -> [CleanItem] {
+    /// Big stand-alone files nobody opened lately, among `paths`, which `PersonalFiles` lists. Databases are left out.
+    public func largeFiles(_ paths: [String], minimum: Int64 = 200_000_000, unusedFor days: Int = 90, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        return await Spotlight.paths("kMDItemFSSize > \(minimum)", in: home)
-            .filter { Self.isLargeFile($0, home: home) }
+        return paths.filter { Self.largeTypes.contains(($0 as NSString).pathExtension.lowercased()) }
             .map { URL(filePath: $0) }
-            .filter { Self.isUnused($0, since: limit) }
+            .filter { FileSize.allocated(at: $0) >= minimum && Self.isUnused($0, since: limit) }
             .map { single($0, category: .largeFile) }
             .sorted { $0.size > $1.size }
     }
@@ -104,21 +112,6 @@ public struct CleanScanner: Sendable {
             .map { single($0, category: .download) }
             .filter { $0.size >= minimum }
             .sorted { $0.size > $1.size }
-    }
-
-    static func isLargeFile(_ path: String, home: String) -> Bool {
-        largeTypes.contains((path.lowercased() as NSString).pathExtension) && isPersonalFile(path, home: home)
-    }
-
-    /// True for a file of the user's own, not one that belongs to an app,
-    /// a package or a hidden folder.
-    static func isPersonalFile(_ path: String, home: String) -> Bool {
-        guard path.hasPrefix(home + "/") else { return false }
-        let parts = path.dropFirst(home.count + 1).split(separator: "/").map { $0.lowercased() }
-        guard let name = parts.last, !(name as NSString).pathExtension.isEmpty else { return false }
-        // A folder with an extension is a package, such as a photo library.
-        return parts[0] != "library" && !parts.contains { $0.hasPrefix(".") }
-            && !parts.dropLast().contains { !($0 as NSString).pathExtension.isEmpty || $0 == "node_modules" }
     }
 
     private struct GroupKey: Hashable { let category: CleanCategory; let location: String }
