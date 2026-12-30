@@ -20,8 +20,6 @@ enum Motion {
     static let page = Animation.spring(duration: 0.35, bounce: 0)
     /// A tile turning over from false to true.
     static let flip = Animation.spring(duration: 0.45, bounce: 0.15)
-    /// Leaves stirred by the pointer: they overshoot and settle. The one bouncy movement, kept to leaves.
-    static let rustle = Animation.spring(duration: 0.35, bounce: 0.4)
     /// How far a new page rises as it arrives.
     static let rise: CGFloat = 6
 
@@ -73,13 +71,6 @@ private struct MovementModifier<Value: Equatable>: ViewModifier {
 }
 
 extension AnyTransition {
-    /// A page laid down: it fades in and rises a few points; the old one fades out at once.
-    /// Only fades with Reduce Motion.
-    static var pageArrival: AnyTransition {
-        let arrive: AnyTransition = Motion.reducesMotion ? .opacity : .opacity.combined(with: .offset(y: Motion.rise))
-        return .asymmetric(insertion: arrive, removal: .opacity.animation(.easeOut(duration: 0.1)))
-    }
-
     /// Something new on a page, like a result: it rises from just below.
     static var rise: AnyTransition {
         Motion.reducesMotion ? .opacity : .opacity.combined(with: .offset(y: Motion.rise))
@@ -97,32 +88,6 @@ extension AnyTransition {
     /// A bar that comes up from the bottom edge of a page, like the Trash bar.
     static var bottomBar: AnyTransition {
         Motion.reducesMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom))
-    }
-}
-
-/// Lifts a card a little under the pointer, the way a card of paper comes off the
-/// table: the flat shadow falls further. Still when Reduce Motion is on.
-private struct HoverLift: ViewModifier {
-    let height: CGFloat
-    let tilt: Double
-    @State private var isHovered = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let lifted = isHovered && !reduceMotion
-        content
-            .rotationEffect(.degrees(lifted ? tilt : 0))
-            .offset(y: lifted ? -height : 0)
-            .shadow(color: .black.opacity(lifted ? 0.18 : 0), radius: lifted ? 1 : 0, x: lifted ? height * 0.6 : 0, y: lifted ? height * 1.4 : 0)
-            .animation(Motion.lift, value: lifted)
-            .onHover { isHovered = $0 }
-    }
-}
-
-extension View {
-    /// Lifts the view by `height` points under the pointer, turned by `tilt` degrees.
-    func hoverLift(_ height: CGFloat = 3, tilt: Double = 0) -> some View {
-        modifier(HoverLift(height: height, tilt: tilt))
     }
 }
 

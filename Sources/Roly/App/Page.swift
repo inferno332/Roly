@@ -48,24 +48,6 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The page's tile in the sidebar, from the illustration palette: warm for the pages that
-    /// free space, cool for the ones that look after the system.
-    var tileColor: Color {
-        let hex: UInt32 = switch self {
-        case .status: 0x3152DA
-        case .clean: 0xE0533A
-        case .apps: 0xD6701E
-        case .disk: 0xB0814A
-        case .history: 0x9C6B48
-        case .processes: 0x3F9A75
-        case .startup: 0x253063
-        case .updates: 0x223AA6
-        case .maintenance: 0x7C829C
-        case .tools: 0x3A4064
-        }
-        return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-    }
-
     /// Adaptive archival accent tone for the page's own marks. Clean, disk, updates, history and overview also write
     /// with it, so theirs reach 4.5:1 on the paper; the others reach the 3:1 of a mark.
     func accent(_ scheme: ColorScheme) -> Color { tone(scheme) }
@@ -103,19 +85,5 @@ enum Page: String, CaseIterable, Identifiable {
         case .disk, .maintenance: .softTeal
         case .history, .startup: .softGreen
         }
-    }
-}
-
-/// A cream symbol on a small inked tile, drawn in the illustrations' line: an ink edge and a hard shadow.
-struct PageIcon: View {
-    let page: Page
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        Image(systemName: page.symbol)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(page.accent(scheme))
-            .frame(width: 22, height: 22)
-            .accessibilityHidden(true)
     }
 }

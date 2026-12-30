@@ -17,19 +17,6 @@ public enum CottonPlate: String, CaseIterable, Sendable {
     case margin
     case corner
 
-    /// Fraction of the plate's leading width that is pure uninterrupted paper margin.
-    public var cleanLeadingFraction: CGFloat {
-        switch self {
-        case .overview: 0.54
-        case .cenote: 0.20
-        case .knolling, .knollingOpen, .knollingFull: 0.18
-        case .system: 0.54
-        case .history: 0.52
-        case .margin: 0.46
-        case .corner: 0.30
-        }
-    }
-
     /// A scene in the middle of the paper, with paper all around it.
     var isIsland: Bool { [.cenote, .knolling, .knollingOpen, .knollingFull].contains(self) }
 
@@ -59,7 +46,6 @@ public enum CottonStudioArt {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cache: [String: CGImage] = [:]
-    nonisolated(unsafe) private static var stripCache: [String: CGImage] = [:]
 
     public static func plate(_ plate: CottonPlate, dark: Bool) -> CGImage? {
         let key = "cotton-\(plate.rawValue)-\(dark ? "dark" : "light")"
@@ -69,28 +55,6 @@ public enum CottonStudioArt {
     /// Seamless 512x512 periodic master archival sheet tile synchronized 1:1 across all 14 plates.
     public static func paperSheet(dark: Bool) -> CGImage? {
         loadJPEG(named: dark ? "cotton-sheet-dark" : "cotton-sheet-light")
-    }
-
-    /// Returns the cropped pure left paper margin of `plate` in the exact same `CGColorSpace` for C0 mirror tiling.
-    public static func cleanPaperStrip(_ plate: CottonPlate, dark: Bool) -> CGImage? {
-        let key = "strip-\(plate.rawValue)-\(dark ? "dark" : "light")"
-        lock.lock()
-        if let hit = stripCache[key] {
-            lock.unlock()
-            return hit
-        }
-        lock.unlock()
-
-        guard let full = Self.plate(plate, dark: dark) else { return nil }
-        let stripW = max(24, Int(CGFloat(full.width) * plate.cleanLeadingFraction))
-        guard let cropped = full.cropping(to: CGRect(x: 0, y: 0, width: stripW, height: full.height)) else {
-            return nil
-        }
-
-        lock.lock()
-        stripCache[key] = cropped
-        lock.unlock()
-        return cropped
     }
 
     public static func appIcon() -> CGImage? {

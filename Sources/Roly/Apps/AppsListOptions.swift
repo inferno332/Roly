@@ -26,27 +26,3 @@ extension AppFilter {
         }
     }
 }
-
-/// Sort and filter controls for the app list.
-struct AppsListOptions: ToolbarContent {
-    @Binding var order: AppOrder
-    @Binding var ascending: Bool
-    @Binding var filter: AppFilter
-
-    var body: some ToolbarContent {
-        ToolbarItemGroup {
-            Picker("Filter", selection: $filter) {
-                ForEach(AppFilter.allCases) { Text($0.title) }
-            }
-            .help("Show only some of the apps")
-            Picker("Sort", selection: $order) {
-                ForEach(AppOrder.allCases) { Text($0.title) }
-            }
-            .help("Change the order of the app list")
-            // Big and new apps first; names from A, and the longest unused first.
-            .onChange(of: order) { ascending = order == .name || order == .lastUsed }
-            Button(ascending ? "Ascending" : "Descending", systemImage: ascending ? "arrow.up" : "arrow.down") { ascending.toggle() }
-                .help("Reverse the order of the app list")
-        }
-    }
-}

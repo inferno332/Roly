@@ -658,24 +658,6 @@ struct SystemSubPicker: View {
     }
 }
 
-/// Constrains wide functional list pages into a calm, balanced editorial reading column.
-struct LedgerColumn<Content: View>: View {
-    var maxWidth: CGFloat = 960
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                content
-            }
-            .frame(maxWidth: maxWidth, alignment: .leading)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 22)
-            .frame(maxWidth: .infinity, alignment: .center)
-        }
-    }
-}
-
 extension View {
     /// Applies the flat Editorial Broadsheet outline style to buttons.
     func ledgerButton(compact: Bool = true) -> some View {
