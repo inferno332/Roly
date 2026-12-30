@@ -218,7 +218,7 @@ Roly updates itself with [Sparkle](https://sparkle-project.org). Each release ne
 3. Publish the files, so the download link in the appcast works:
 
    ```bash
-   gh release create v0.6.0 dist/Roly-0.6.0.dmg dist/Roly-0.6.0.zip dist/Roly-0.6.0.sha256 --title "Roly 0.6.0" --generate-notes
+   gh release create v0.7.0 dist/Roly-0.7.0.dmg dist/Roly-0.7.0.zip dist/Roly-0.7.0.sha256 --title "Roly 0.7.0" --generate-notes
    ```
 
 4. Commit `appcast.xml` and merge it into `main`. Installed copies find the update on their next check.
