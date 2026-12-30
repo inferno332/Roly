@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import os
 import Testing
 @testable import Roly
 @testable import RolyCore
@@ -56,6 +57,29 @@ final class TestHome {
     }
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+}
+
+/// Settings files of the tests, in one temporary folder that goes when the tests end. macOS writes such a file later than
+/// it is asked to, also after its settings were removed, and makes the folder again for that. So all are written first.
+enum TestSettings {
+    private static let folder: URL = {
+        let folder = URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        atexit {
+            for file in TestSettings.files.withLock({ $0 }) { CFPreferencesAppSynchronize(file as CFString) }
+            try? FileManager.default.removeItem(at: TestSettings.folder)
+        }
+        return folder
+    }()
+
+    /// A new name for `UserDefaults(suiteName:)`. A plain name would leave a file in the real Preferences folder after each run.
+    static func file() -> String {
+        let file = folder.appending(path: UUID().uuidString).path
+        files.withLock { $0.append(file) }
+        return file
+    }
+
+    private static let files = OSAllocatedUnfairLock(initialState: [String]())
 }
 
 /// Waits for work that a model starts by itself.

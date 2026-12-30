@@ -151,6 +151,11 @@ import Testing
             let chats = support + editor + "/User/globalStorage/state.vscdb"
             for file in [chats, chats + ".backup"] { try sandbox.file(file) }
             #expect(reason(chats) == .protected && reason(chats + ".backup") == nil)
+            for place in ["globalStorage/state.vscdb-wal", "profiles/1a2b/globalStorage/state.vscdb", "workspaceStorage/3c4d/state.vscdb"] {
+                let file = support + editor + "/User/" + place
+                try sandbox.file(file)
+                #expect(reason(file) == .protected, "\(file)")
+            }
         }
         #expect(throws: Never.self) { try sandbox.pathGuard.check(home + "/" + support + "ZaloData", for: .leftover, protected: []) }
     }

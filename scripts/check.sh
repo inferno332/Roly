@@ -4,6 +4,8 @@
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p .build
 log=.build/check.log
+# Swift leaves empty folders in the temporary folder, so this gets one of its own that goes when it ends.
+TMPDIR=$(mktemp -d) && export TMPDIR && trap 'rm -rf "$TMPDIR"' EXIT
 swift build >"$log" 2>&1 && swift test >>"$log" 2>&1
 status=$?
 # Loading the app's frameworks in a test makes macOS log a CoreData line. Roly does not use CoreData.

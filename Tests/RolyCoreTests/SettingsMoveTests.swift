@@ -4,10 +4,9 @@ import Testing
 @testable import RolyCore
 
 struct SettingsMoveTests {
-    /// Runs with two settings files in the temporary folder, and removes both.
+    /// Runs with two settings files, and removes what is in both.
     private func with(_ run: (_ old: String, _ new: UserDefaults) throws -> Void) throws {
-        func file() -> String { URL.temporaryDirectory.appending(path: "RolyTests-\(UUID().uuidString)").path }
-        let old = file(), name = file()
+        let old = TestSettings.file(), name = TestSettings.file()
         let new = try #require(UserDefaults(suiteName: name))
         defer { for domain in [old, name] { new.removePersistentDomain(forName: domain) } }
         new.setPersistentDomain(["order": "name", "count": 3], forName: old)

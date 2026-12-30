@@ -665,7 +665,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld lần sạc"
+            "value": "%lld chu kỳ sạc"
           }
         }
       }
@@ -3070,7 +3070,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nguồn gốc"
+            "value": "Ghi công"
           }
         }
       }
@@ -5318,7 +5318,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "BỘ NHỚ SẮP ĐẦY"
+            "value": "BỘ NHỚ ĐANG CĂNG"
           }
         }
       }
@@ -6988,7 +6988,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "NĂNG LƯỢNG"
+            "value": "CÔNG SUẤT"
           }
         }
       }
@@ -10987,7 +10987,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi thông báo hoặc widget không hiện."
+            "value": "Khi thông báo hoặc tiện ích không hiện."
           }
         }
       }
@@ -12408,7 +12408,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phiên bản macOS này không cho Roly đọc ứng dụng nào được dùng camera, micrô, vị trí, danh bạ, ảnh hay tệp. Hãy xem các mục đó trong Cài đặt hệ thống."
+            "value": "Phiên bản macOS này không cho Roly đọc ứng dụng nào được dùng camera, micro, vị trí, danh bạ, ảnh hay tệp. Hãy xem các mục đó trong Cài đặt hệ thống."
           }
         }
       }
@@ -12538,7 +12538,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Micrô"
+            "value": "Micro"
           }
         }
       }

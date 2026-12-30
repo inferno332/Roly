@@ -4,20 +4,13 @@ import Testing
 @testable import RolyCore
 
 struct AccessHistoryTests {
-    private func temporaryFile() throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appending(path: "probe")
-        try Data("x".utf8).write(to: file)
-        return file
-    }
-
     @Test func readableFileIsGranted() throws {
-        #expect(FullDiskAccess(probes: [try temporaryFile()]).status() == .granted)
+        let sandbox = try Sandbox()
+        #expect(FullDiskAccess(probes: [try sandbox.file("probe")]).status() == .granted)
     }
 
     @Test func unreadableFileIsDenied() throws {
-        let file = try temporaryFile()
+        let sandbox = try Sandbox(), file = try sandbox.file("probe")
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
         #expect(FullDiskAccess(probes: [file]).status() == .denied)
     }

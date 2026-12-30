@@ -80,14 +80,14 @@ struct DiskIndex: Sendable {
     }
 
     /// What was moved, and every folder around it, is scanned when it is asked for the next time.
-    mutating func forget(_ path: String) {
-        var folder = path
-        while folder != "/", !folder.isEmpty {
-            folders[Self.key(folder)] = nil
-            folder = (folder as NSString).deletingLastPathComponent
-        }
-        folders[Self.key("/")] = nil
-        largeFiles.removeAll { $0.path == path || $0.path.isBelow(path) }
+    mutating func forget(_ paths: [String]) {
+        guard !folders.isEmpty else { return }
+        let paths = Set(paths)
+        for folder in Set(paths.flatMap(\.pathAndFolders)).union(["/"]) { folders[Self.key(folder)] = nil }
+        // Asked once for each file, as one clean-up can move thousands of folders.
+        func isGone(_ path: String) -> Bool { path.pathAndFolders.contains(where: paths.contains) }
+        largeFiles.removeAll { isGone($0.path) }
+        sharedFiles = sharedFiles.map { $0.filter { !isGone($0.path) } }.filter { !$0.isEmpty }
     }
 }
 
@@ -128,7 +128,7 @@ public final class DiskMemory: Sendable {
     public func forget(_ paths: [String]) {
         state.withLock { state in
             state.changes += 1
-            for path in paths { state.index.forget(path) }
+            state.index.forget(paths)
         }
     }
 

@@ -109,6 +109,8 @@ struct RootView: View {
         }
         .onChange(of: history.restored) { _, restored in relist(restored) }
         .onChange(of: history.batches.first?.id) { last, _ in
+            // Without the last one it cannot be told which are new.
+            guard last == nil || history.batches.contains(where: { $0.id == last }) else { return disk.forgetSizes(around: nil) }
             disk.forgetSizes(around: history.batches.prefix { $0.id != last }.flatMap(\.items).map(\.original.path))
         }
         .onChange(of: PageRequest.shared.page, initial: true) {
