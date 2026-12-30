@@ -54,6 +54,9 @@ public struct CleanItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    /// False when a copy that should stay is gone or has changed, so the row may hold the last one.
+    public var hasItsCopies: Bool { requests.allSatisfy { $0.kept.allSatisfy(\.isUnchanged) } }
+
     /// The same row with fewer files, or nil when none is left.
     public func keeping(_ isKept: (RequestInfo) -> Bool) -> CleanItem? {
         with(requests.filter(isKept))

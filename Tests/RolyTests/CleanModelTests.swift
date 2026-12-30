@@ -56,7 +56,6 @@ struct CleanModelTests {
         }
     }
 
-    /// The copy that was kept is an ordinary large file for a scan that ran while the other copy was in the Trash.
     /// The home folder or one in it can be a link, and a move records the real path.
     @Test func listsAgainWhatIsReachedThroughALink() async throws {
         try await TestHome.run { home in
@@ -75,6 +74,7 @@ struct CleanModelTests {
         }
     }
 
+    /// The copy that was kept is an ordinary large file for a scan that ran while the other copy was in the Trash.
     @Test func neverOffersBothCopiesOnceOneWasPutBack() async throws {
         try await TestHome.run { home in
             let first = try home.file("Movies/first.mov"), second = try home.file("Movies/second.mov")
@@ -441,6 +441,53 @@ struct CleanModelTests {
             await second.add([row(inside, .duplicate, .userFile)])
             await second.add([packed])
             #expect(second.items.keys.map(\.self) == [.duplicate])
+        }
+    }
+
+    /// The archive can come back after what came out of it went to the Trash. Then it is all that is left.
+    @Test func anArchiveThatCameBackIsNotOfferedWithoutItsFiles() async throws {
+        try await TestHome.run { home in
+            let archive = try home.file("Downloads/film.zip"), film = try home.file("Downloads/film.mov")
+            let kept = KeptCopy(path: film.path, stamp: FileStamp(path: film.path))
+            let packed = CleanItem(category: .downloadRemains, title: "Already unpacked: film.zip", location: archive.path,
+                                   requests: [.init(path: archive.path, size: 100, purpose: .userFile, kept: [kept])])
+            let model = model(home), large = row(film, .largeFile, .userFile)
+            await model.add([packed])
+            model.selection = [packed.id]
+            await model.moveSelected(using: home.history)
+            // The next scan finds only the film.
+            model.clear()
+            await model.add([large])
+            model.selection = [large.id]
+            await model.moveSelected(using: home.history)
+
+            await home.history.restore(try #require(home.history.batches.last))
+            model.relist([archive.path])
+            #expect(home.exists(archive) && !home.exists(film))
+            #expect(model.items.isEmpty)
+        }
+    }
+
+    /// Safari keeps a download in a folder, which looks the same from outside when the download goes on.
+    @Test func aDownloadThatWentOnAfterTheScanStays() async throws {
+        try await TestHome.run { home in
+            let day = 86_400.0, later = Date.now.addingTimeInterval(8 * day), scanner = CleanScanner(home: home.home.path)
+            let files = try ["a", "b"].map { name in
+                try home.file("Downloads/\(name).download/Info.plist")
+                return try home.file("Downloads/\(name).download/\(name).iso")
+            }
+            let rows = await scanner.unfinishedDownloads(now: later)
+            let model = CleanModel(
+                skipList: home.skipList, idleDownloads: { await scanner.idleDownloads($0, now: later) }, cachesInUse: { _ in [] },
+                runningApps: { OpenApps() })
+            await model.add(rows)
+            model.selection = Set(rows.map(\.id))
+            try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: files[0].path)
+
+            await model.moveSelected(using: home.history)
+
+            #expect(rows.count == 2 && home.exists(files[0]) && !home.exists(files[1]))
+            #expect(model.warnings.count == 1 && model.items.isEmpty)
         }
     }
 

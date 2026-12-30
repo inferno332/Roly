@@ -17,7 +17,7 @@ public struct DuplicateFinder: Sendable {
     private static let start = 64 << 10
 
     private let home: String
-    public init(home: String = URL.homeDirectory.path) { self.home = home }
+    public init(home: String = URL.homeDirectory.path) { self.home = PathGuard.canonical(home) ?? home }
 
     /// Looks among `paths`, which `PersonalFiles` lists.
     public func scan(_ paths: [String]) async -> Result { await group(paths) }

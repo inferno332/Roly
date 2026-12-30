@@ -18,4 +18,22 @@ struct AppIconTests {
         for _ in 0..<count { isHeld.signal() }
         for icon in icons { #expect(await icon.value == nil) }
     }
+
+    /// Or every icon asked for later would be missing until Roly starts again.
+    @Test(.timeLimit(.minutes(1))) func iconsThatNeverComeDoNotHoldUpTheOthers() async {
+        let isHeld = DispatchSemaphore(value: 0), hasAnswered = DispatchSemaphore(value: 0)
+        let store = AppIconStore(patience: 0.2) { path in
+            if path.contains("stuck") { isHeld.wait() } else { hasAnswered.signal() }
+            return nil
+        }
+        let stuck = (0..<8).map { number in Task.detached { await store.load(forPath: "/Applications/stuck \(number).app") } }
+        try? await Task.sleep(for: .milliseconds(300))
+        let other = Task.detached { await store.load(forPath: "/Applications/other.app") }
+        let hasCome = await withCheckedContinuation { answer in
+            DispatchQueue.global().async { answer.resume(returning: hasAnswered.wait(timeout: .now() + 20) == .success) }
+        }
+        #expect(hasCome)
+        for _ in stuck { isHeld.signal() }
+        for icon in stuck + [other] { _ = await icon.value }
+    }
 }
