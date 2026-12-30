@@ -171,6 +171,8 @@ public struct PathGuard: Sendable {
         case .userFile:
             // Files on their way to the cloud can be anywhere in it. Uninstalling the app may take them along.
             if relative.isBelow("library/application support/google/drivefs") { throw PathRejection.protected }
+            // All chats and settings of Cursor, VS Code and editors made from them, with names that say nothing. The copy beside it may go.
+            if relative.hasSuffix("/user/globalstorage/state.vscdb") { throw PathRejection.protected }
             if let name = package(around: target) { throw PathRejection.insidePackage(name) }
             if parts[0] == "library" {
                 guard parts.count >= 3, roomy.contains(parts[1]) else { throw PathRejection.protected }
