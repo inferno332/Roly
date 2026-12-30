@@ -165,7 +165,18 @@ struct ProcessTests {
         }
     }
 
-    @Test func stopsOnlyTheMatchingProgram() throws {
+    /// Not with `waitUntilExit`, which can wait without an end for a program that is gone. For each thread, Foundation keeps
+    /// the addresses of the processes started there. When a new one gets the address of an old one, it waits for a message
+    /// that goes to the thread that started the new one.
+    private func waitForExit(_ child: Process) async throws {
+        let end = ContinuousClock.now + .seconds(60)
+        while child.isRunning {
+            try #require(ContinuousClock.now < end, "The program still runs")
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    @Test func stopsOnlyTheMatchingProgram() async throws {
         let child = Process()
         child.executableURL = URL(filePath: "/bin/sleep")
         child.arguments = ["30"]
@@ -182,7 +193,7 @@ struct ProcessTests {
         #expect(child.isRunning)
         twin.started = try #require(ProcessList.usage(of: child.processIdentifier)).ri_proc_start_abstime
         try ProcessList.stop(twin, force: false)
-        child.waitUntilExit()
+        try await waitForExit(child)
         #expect(child.terminationReason == .uncaughtSignal)
     }
 
@@ -211,7 +222,7 @@ struct ProcessTests {
         other.started = 1
         #expect(!ProcessList.isRunning(other))
         try ProcessList.stop(process, force: false)
-        child.waitUntilExit()
+        try await waitForExit(child)
         #expect(child.terminationReason == .uncaughtSignal)
         #expect(!ProcessList.isRunning(process))
     }

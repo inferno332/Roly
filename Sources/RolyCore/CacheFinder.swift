@@ -55,6 +55,17 @@ public struct CacheFinder: Sendable {
         return result
     }
 
+    /// Which of these a running program needs by now. All of them when it cannot be told what runs.
+    public func inUse(_ paths: [String]) async -> Set<String> {
+        let programs = try? await runningPrograms()
+        let owned = (tools() + oldDeviceFiles() + edgeUpdates() + installedUpdates()).filter { !$0.programs.isEmpty }
+        return Set(paths.filter { path in
+            // Mole can list a folder around the one that a rule names.
+            let owners = owned.filter { $0.path == path || $0.path.isBelow(path) }.flatMap(\.programs)
+            return !isIdle(Candidate(section: "", path: path, programs: Set(owners)), programs)
+        })
+    }
+
     private struct Candidate {
         let section: String, path: String
         /// While one of these runs, the cache is in use.
@@ -290,7 +301,7 @@ public struct CacheFinder: Sendable {
     /// False while the owner runs, or any program that sits inside the cache: uv starts tools from there,
     /// and an editor runs helpers of an extension it has replaced. False as well when it cannot be told what runs.
     private func isIdle(_ found: Candidate, _ programs: [String]?) -> Bool {
-        programs?.contains { found.programs.contains(($0 as NSString).lastPathComponent) || $0.hasPrefix(found.path + "/") } == false
+        programs?.contains { found.programs.contains(($0 as NSString).lastPathComponent) || $0.isBelow(found.path) } == false
     }
 
     /// Two levels are enough: a socket belongs to a running program, and both sit near the top.

@@ -21,9 +21,9 @@ final class TestHome {
         (home, apps, support) = (root.appending(path: "home"), root.appending(path: "Applications"), root.appending(path: "support"))
         for folder in [home, apps, support] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         let pathGuard = PathGuard(home: home.path, applicationFolders: [apps.path], temporaryFolders: [])
-        let skipList = ProtectedPaths(store: JSONStore(name: "protected.json", folder: support))
+        let skipList = ProtectedPaths(store: JSONStore(name: "protected.json", folder: support), home: home.path)
         self.skipList = skipList
-        history = HistoryStore(folder: support, startup: StartupManager(folders: [], launchctl: { _ in Data() }), gate: gate) {
+        history = HistoryStore(folder: support, startup: StartupManager(folders: [], launchctl: { _ in Data() }), gate: gate, home: home.path) {
             Trasher(pathGuard: pathGuard, protected: skipList.load())
         }
     }

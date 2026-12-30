@@ -21,6 +21,8 @@ final class DiskModel {
     /// What was on screen before the scan that runs, for when it is cancelled or fails.
     private typealias Shown = (nav: FolderTrail, scanned: [String: (report: DiskReport, growth: ScanGrowth?)])
     @ObservationIgnored private var before: Shown?
+    /// What was put back while a move ran or waited.
+    @ObservationIgnored private var restoredMeanwhile: Set<String> = []
     private let snapshots: JSONStore<ScanHistory>
     private let analyze: @Sendable (URL) async throws -> DiskReport
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
@@ -176,7 +178,10 @@ final class DiskModel {
 
     func trash(_ entries: [DiskReport.Entry], using history: HistoryStore) async {
         isMoving = true
-        defer { isMoving = false }
+        defer {
+            isMoving = false
+            relist(restoredMeanwhile)
+        }
         let title = entries.count == 1 ? entries[0].name : String(localized: "\(entries.count) items from the disk map")
         let outcome = await OperationGate.shared.run(title) {
             await history.remove(entries.map(\.removal), title: title)
@@ -207,10 +212,16 @@ final class DiskModel {
 
     /// Scans again when something in the scanned folder was put back.
     func relist(_ restored: Set<String>) {
-        guard !isMoving, let root = nav?.folders.first else { return }
-        let folder = root.resolvingSymlinksInPath().path
-        guard restored.contains(where: { (Self.place(of: $0) + "/").hasPrefix(folder == "/" ? folder : folder + "/") }) else { return }
+        if isMoving { return restoredMeanwhile.formUnion(restored) }
+        restoredMeanwhile = []
+        guard let root = nav?.folders.first else { return }
+        let folder = root.resolvingSymlinksInPath().path, start = folder == "/" ? folder : folder + "/"
+        // By bytes: a name can start with a mark, which Swift joins with the slash to one character.
+        guard restored.contains(where: { (Self.place(of: $0) + "/").utf8.starts(with: start.utf8) }) else { return }
+        let last = result
         rescan()
+        // What a later move says is still true.
+        if last?.isUndone(by: restored) == false { result = last }
     }
 
     /// The path with the links in its folder resolved. The item itself is gone, and may have been a link.

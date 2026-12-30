@@ -26,6 +26,6 @@ extension DiskReport {
 
     /// True when `inner` is `outer` or lies under it.
     private static func contains(_ outer: String, _ inner: String) -> Bool {
-        inner == outer || inner.hasPrefix(outer == "/" ? "/" : outer + "/")
+        inner == outer || outer == "/" || inner.isBelow(outer)
     }
 }

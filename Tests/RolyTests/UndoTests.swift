@@ -100,12 +100,62 @@ struct UndoTests {
         }
     }
 
+    /// The button in History is on again once the page was left, while the restore still waits.
+    @Test func aRestoreThatWasAskedForTwiceRunsOnce() async throws {
+        try await TestHome.run(gate: gate) { home in
+            let a = try file("a", in: home), b = try file("b", in: home)
+            await move(a, b, in: home)
+            let batch = try #require(home.history.batches.first)
+            let (hold, release) = AsyncStream.makeStream(of: Void.self)
+            let update = Task { _ = await gate.run("update") { for await _ in hold {} } }
+            await wait { gate.current != nil }
+            let clicks = [Task { await home.history.restore(batch, only: batch.items[0]) }, Task { await home.history.restore(batch) },
+                          Task { await home.history.restore(batch) }]
+            await wait { gate.waiting.count == 3 }
+            release.finish()
+            await update.value
+            for click in clicks { await click.value }
+
+            #expect(home.exists(a) && home.exists(b))
+            #expect(home.history.failures.isEmpty, "Nothing is missing, it is back already")
+            #expect(home.history.restored.count == 1 && home.history.batches.isEmpty)
+        }
+    }
+
     @Test func leavesTheMovesOfAnEarlierStartToHistory() async throws {
         try await TestHome.run(gate: gate) { home in
             await move(try file("a", in: home), in: home)
             let later = HistoryStore(folder: home.support, startup: StartupManager(folders: [], launchctl: { _ in Data() }), gate: gate)
             later.checkLastMove()
             #expect(later.batches.count == 1 && later.lastMove == nil)
+        }
+    }
+
+    /// Saved paths have the old name, and the Trash is in the home folder as well.
+    @Test func restoresAfterTheHomeFolderGotAnotherName() async throws {
+        try await TestHome.run(gate: gate) { home in
+            let files = FileManager.default, users = home.root.appending(path: "Users")
+            let old = users.appending(path: "old"), new = users.appending(path: "new")
+            for folder in [".Trash", "Documents"] { try files.createDirectory(at: old.appending(path: folder), withIntermediateDirectories: true) }
+            let trashed = old.appending(path: ".Trash/a")
+            try Data("first".utf8).write(to: trashed)
+            let item = TrashedItem(original: old.appending(path: "Documents/a"), trashed: trashed, size: 5, identity: .init(path: trashed.path))
+            let folder = home.root.appending(path: "saved")
+            try JSONStore<[HistoryBatch]>(name: "history.json", folder: folder).save([.init(title: "move", items: [item])])
+            @MainActor func open() -> HistoryStore {
+                HistoryStore(folder: folder, startup: StartupManager(folders: [], launchctl: { _ in Data() }), gate: gate, home: new.path)
+            }
+            #expect(open().batches.first?.items == [item], "The old folder is still there")
+
+            try files.moveItem(at: old, to: new)
+            let history = open()
+            history.checkTrash()
+            #expect(history.emptied.isEmpty && history.total == open().total)
+            await history.restore(try #require(history.batches.first))
+
+            #expect(history.failures.isEmpty)
+            #expect(try String(contentsOf: new.appending(path: "Documents/a"), encoding: .utf8) == "first")
+            #expect(!home.exists(old))
         }
     }
 

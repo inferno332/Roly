@@ -63,6 +63,51 @@ struct DiskModelTests {
         }
     }
 
+    /// Swift joins such a mark with the slash before it to one character.
+    @Test(arguments: ["\u{FE0F}film", "\u{301}film"]) func aNameThatStartsWithAMarkComesAndGoes(_ name: String) async throws {
+        try await TestHome.run { home in
+            try home.file("Documents/other.mov")
+            let film = home.home.path + "/Documents/" + name
+            #expect(FileManager.default.createFile(atPath: film, contents: Data("first".utf8)))
+            let model = await scanned(home)
+            await model.trash(model.entries.filter { $0.name != "other.mov" }, using: home.history)
+            #expect(model.entries.map(\.name) == ["other.mov"])
+
+            await home.history.restore(try #require(home.history.batches.first))
+            model.relist(Set(home.history.restored.map(\.original.path)))
+            await wait { !model.isScanning }
+            #expect(model.entries.count == 2)
+        }
+    }
+
+    /// A move can wait for a restore that was started in History just before.
+    @Test func showsWhatWasPutBackWhileAMoveWaited() async throws {
+        // The gate of the history is its own here, so the restore can end while the move waits.
+        try await TestHome.run(gate: OperationGate()) { home in
+            let old = try home.file("Documents/old.mov"), next = try home.file("Documents/next.mov")
+            let model = await scanned(home)
+            await model.trash([try entry("old.mov", in: model)], using: home.history)
+            let batch = try #require(home.history.batches.first), other = try entry("next.mov", in: model)
+
+            let (hold, release) = AsyncStream.makeStream(of: Void.self)
+            var isHeld = false
+            let first = Task { _ = await OperationGate.shared.run("Other") { isHeld = true; for await _ in hold {} } }
+            await wait { isHeld }
+            let move = Task { await model.trash([other], using: home.history) }
+            await wait { model.isMoving }
+            await home.history.restore(batch)
+            model.relist([old.path])
+            release.finish()
+            await first.value
+            await move.value
+            await wait { !model.isScanning }
+
+            #expect(home.exists(old) && !home.exists(next))
+            #expect(model.entries.map(\.name) == ["old.mov"])
+            #expect(model.result?.moved.map(\.original.path) == [next.path], "What it says is still true")
+        }
+    }
+
     @Test func aFolderScannedThroughALinkLosesWhatMoved() async throws {
         try await TestHome.run { home in
             let old = try home.file("Real/old.mov")

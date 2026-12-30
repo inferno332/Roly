@@ -140,6 +140,15 @@ extension [CleanItem] {
         (try? URL(filePath: path).resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true
     }
 
+    /// For the duplicates among these: the copies that stay.
+    public var originals: Set<String> { Set(flatMap(\.requests).compactMap(\.kept?.path)) }
+
+    /// The rows that would take one of these files along, also when it sits deep inside a folder.
+    public func holding(_ files: Set<String>) -> [CleanItem] {
+        let paths = Set(files.flatMap(\.pathAndFolders))
+        return filter { $0.requests.contains { paths.contains($0.path) } }
+    }
+
     /// Drops rows already listed under another heading or inside a listed folder, rows on the Always Skip
     /// list, and rows that hold the last copy of a duplicate, also when that
     /// copy sits deep inside a folder.

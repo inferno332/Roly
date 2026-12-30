@@ -4,10 +4,11 @@ import Foundation
 /// Folders and files the user never wants moved.
 public struct ProtectedPaths: Sendable {
     private let store: JSONStore<[String]>
-    public init() { store = .init(name: "protected.json") }
-    init(store: JSONStore<[String]>) { self.store = store }
+    private let home: String
+    public init() { self.init(store: .init(name: "protected.json")) }
+    init(store: JSONStore<[String]>, home: String = URL.homeDirectory.path) { (self.store, self.home) = (store, home) }
 
-    public func load() -> [String] { store.load() ?? [] }
+    public func load() -> [String] { (store.load() ?? []).map { $0.followingHome(home) } }
     public func save(_ paths: [String]) throws { try store.save(Array(Set(paths)).sorted()) }
 
     public static func byName(_ paths: [String]) -> [String] {
