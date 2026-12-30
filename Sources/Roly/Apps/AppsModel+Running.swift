@@ -4,8 +4,9 @@ import RolyCore
 
 extension AppsModel {
     func running(_ app: InstalledApp) -> [NSRunningApplication] {
-        NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID)
-            .filter { !$0.isTerminated && InstalledApp.isSame(running: $0.bundleURL?.path ?? "", as: app.url.path) }
+        // The app in the folder can be a link to the one that runs.
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID), real = running.isEmpty ? nil : PathGuard.canonical(app.url.path)
+        return running.filter { !$0.isTerminated && ($0.bundleURL?.path == real || InstalledApp.isSame(running: $0.bundleURL?.path ?? "", as: app.url.path)) }
     }
 
     /// Asks the open apps among `apps` to quit and waits up to 10 seconds.

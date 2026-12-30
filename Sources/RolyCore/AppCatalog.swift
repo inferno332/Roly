@@ -40,8 +40,7 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     /// Whether an app that runs from `path` is the one at `app`. macOS starts an app that was not moved since its download from a
     /// copy with a made-up place, which keeps only the name.
     public static func isSame(running path: String, as app: String) -> Bool {
-        // The app in the folder can be a link to the one that runs.
-        path == app || PathGuard.canonical(app) == path || path.contains("/AppTranslocation/") && (path as NSString).lastPathComponent == (app as NSString).lastPathComponent
+        path == app || path.contains("/AppTranslocation/") && (path as NSString).lastPathComponent == (app as NSString).lastPathComponent
     }
 
     /// Finds an app by either of its names or its identifier.
