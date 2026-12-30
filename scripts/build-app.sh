@@ -25,6 +25,10 @@ if [[ -n "${UNIVERSAL:-}" ]]; then
     binaries+=("$(swift build -c release --arch "$arch" --show-bin-path)/Roly")
   done
   lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Roly"
+  # The names of all functions are more than half of the file, and only a crash report needs them. A copy keeps them:
+  # atos -o dist/Roly-<version>-names -arch arm64 -l <where Roly was loaded> <address in the report>
+  cp "$app/Contents/MacOS/Roly" "$(dirname "$app")/Roly-$version-names"
+  strip -STx "$app/Contents/MacOS/Roly"
 else
   cp "$bin/Roly" "$app/Contents/MacOS/Roly"
 fi

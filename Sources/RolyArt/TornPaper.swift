@@ -95,9 +95,9 @@ public struct PaperPiece: View {
                     }
                 }
                 .overlay {
-                    // The lamp of the studio stands at the top left.
-                    TornPaper(seed: seed &* 31 &+ 7)
-                        .fill(LinearGradient(colors: [.white.opacity(dark ? 0.10 : 0.22), .black.opacity(dark ? 0.16 : 0.05)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    // The lamp of the studio stands at the top left. A shape filled with it would be kept as a picture.
+                    LinearGradient(colors: [.white.opacity(dark ? 0.10 : 0.22), .black.opacity(dark ? 0.16 : 0.05)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        .clipShape(TornPaper(seed: seed &* 31 &+ 7))
                 }
                 .padding(isSelected ? 3 : 1)
         }
