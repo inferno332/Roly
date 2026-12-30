@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import os
 import Testing
 @testable import Roly
 @testable import RolyCore
@@ -61,6 +62,31 @@ struct MaintenanceFindsModelTests {
             await model.relist([broken.path])
             #expect(model.preferences?.map(\.path) == [broken.path])
             #expect(model.chosenFiles.isEmpty && model.result == nil)
+        }
+    }
+
+    /// Asking for the mounted images takes a while, and the files were looked for before.
+    @Test func findsAFileThatWasPutBackDuringASearch() async throws {
+        try await TestHome.run { home in
+            let broken = try home.file("Library/Preferences/com.acme.demo.plist", "not a list")
+            let (hold, release) = AsyncStream.makeStream(of: Void.self), mounts = Mounts([:])
+            let isAsked = OSAllocatedUnfairLock(initialState: 0)
+            let model = MaintenanceFindsModel(library: home.home.appending(path: "Library")) {
+                if $0.lastPathComponent == "hdiutil", isAsked.withLock({ $0 += 1; return $0 }) == 2 { for await _ in hold {} }
+                return try await mounts.run($0, $1)
+            }
+            await model.scan()
+            model.chosenFiles = [broken.path]
+            await model.trash(using: home.history)
+            let search = Task { await model.scan() }
+            await wait { isAsked.withLock { $0 } == 2 }
+
+            await home.history.restore(try #require(home.history.batches.first))
+            await model.relist([broken.path])
+            release.finish()
+            await search.value
+
+            #expect(model.preferences?.map(\.path) == [broken.path] && !model.isScanning)
         }
     }
 

@@ -95,7 +95,7 @@ struct FileSafetyTests {
     @Test func theSavedListsKnowANameInEveryForm() throws {
         let composed = "/u/Dự án".precomposedStringWithCanonicalMapping, split = composed.decomposedStringWithCanonicalMapping
         #expect(Array(composed.utf8) != Array(split.utf8))
-        let list = ProtectedPaths(store: JSONStore(name: "protected.json", folder: sandbox.home))
+        let list = ProtectedPaths(store: JSONStore(name: "protected.json", folder: sandbox.home), home: sandbox.home.path)
         try list.save([composed, split])
         #expect(list.load().count == 1 && list.load().filter { $0 != split }.isEmpty)
 

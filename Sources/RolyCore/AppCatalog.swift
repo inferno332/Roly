@@ -75,6 +75,8 @@ public struct AppCatalog: Sendable {
     private let folders: [URL]
     private let library: URL
     private let homebrew: HomebrewRecord
+    /// The name of an app as Finder shows it, with or without its extension.
+    var finderName: @Sendable (String) -> String = { FileManager.default.displayName(atPath: $0) }
 
     public init(
         folders: [URL] = defaultFolders,
@@ -156,8 +158,10 @@ public struct AppCatalog: Sendable {
             feedURL: feed?.scheme == "https" ? feed : nil,
             isAppStore: FileManager.default.fileExists(atPath: url.path + "/Contents/_MASReceipt/receipt"),
             lastUsed: used)
-        let shown = FileManager.default.displayName(atPath: url.path).replacing(/\.app$/, with: "")
-        if shown != app.name { app.localizedName = shown }
+        if Self.hasTranslatedNames(url) {
+            let shown = finderName(url.path).replacing(/\.app$/, with: "")
+            if shown != app.name { app.localizedName = shown }
+        }
         app.innerName = info["CFBundleName"] as? String
         app.dataFolder = Self.dataFolder(of: url)
         if used == nil { app.lastActivity = latestActivity(of: id) }
@@ -173,6 +177,15 @@ public struct AppCatalog: Sendable {
         app.traits = Self.traits(of: url, info: info)
         if Self.providesDeveloperTools(url) { app.traits.insert(.developerTools) }
         return app
+    }
+
+    /// Without these Finder shows the file name. For an app that is new to macOS the question registers it first, which can
+    /// keep the thread waiting without an end, so it is not asked for nothing.
+    private static func hasTranslatedNames(_ app: URL) -> Bool {
+        let resources = app.path + "/Contents/Resources", files = FileManager.default
+        if files.fileExists(atPath: resources + "/InfoPlist.loctable") { return true }
+        let names = (try? files.contentsOfDirectory(atPath: resources)) ?? []
+        return names.contains { $0.hasSuffix(".lproj") && files.fileExists(atPath: "\(resources)/\($0)/InfoPlist.strings") }
     }
 
     /// Such as `IntelliJIdea2026.2`. The name changes with each version, so the app itself has to tell.

@@ -290,6 +290,17 @@ struct CacheFinderTests {
         #expect(await finder { [server] }.search().inUse == [sandbox.home.path + "/.cache/uv"])
     }
 
+    /// Asked again right before a move, for what the user picked.
+    @Test func tellsWhichCachesAToolUsesByNow() async throws {
+        for file in [".bun/install/cache/a", ".cache/uv/bin/server", ".cargo/registry/src/a", "Library/Caches/other/a"] { try sandbox.file(file) }
+        let home = sandbox.home.path + "/"
+        let paths = [".bun/install/cache", ".cache/uv", ".cargo/registry", "Library/Caches/other"].map { home + $0 }
+        #expect(await finder { ["/bin/zsh"] }.inUse(paths) == [])
+        #expect(await finder { ["/opt/bun", home + ".cache/uv/bin/server"] }.inUse(paths) == Set(paths[..<2]))
+        #expect(await finder { ["/u/bin/cargo"] }.inUse(paths) == [paths[2]], "Mole can list the folder around it")
+        #expect(await finder { throw CancellationError() }.inUse(paths) == Set(paths))
+    }
+
     @Test(arguments: [
         (".cargo/registry/src", "/u/.cargo/bin/cargo"), (".cargo/git/checkouts", "/u/.vscode/extensions/rust/server/rust-analyzer"),
         (".cargo/git/db", "/u/.rustup/toolchains/stable/bin/cargo"), (".gradle/wrapper/dists", "/Library/Java/21/bin/java"),

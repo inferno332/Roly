@@ -17,6 +17,8 @@ final class MaintenanceFindsModel {
 
     /// Files that moved, for when they are put back.
     @ObservationIgnored private var moved: Set<String> = []
+    /// Asked for while a search ran, which may have looked there before.
+    @ObservationIgnored private var needsSearch = false
     @ObservationIgnored private let library: URL
     @ObservationIgnored private let runner: DiskImages.Runner
 
@@ -33,9 +35,17 @@ final class MaintenanceFindsModel {
     var chosenSize: Int64 { chosen.reduce(0) { $0 + $1.size } }
 
     func scan() async {
+        needsSearch = true
         guard !isScanning else { return }
         isScanning = true
         defer { isScanning = false }
+        while needsSearch {
+            needsSearch = false
+            await search()
+        }
+    }
+
+    private func search() async {
         let found = await Task.detached { [library] in
             (MaintenanceFinds.staleSavedStates(library: library), MaintenanceFinds.brokenPreferences(library: library))
         }.value

@@ -17,7 +17,7 @@ struct UpgradeTests {
     }
 
     private func history(of home: TestHome) -> HistoryStore {
-        HistoryStore(folder: home.support, startup: StartupManager(folders: [], launchctl: { _ in Data() })) {
+        HistoryStore(folder: home.support, startup: StartupManager(folders: [], launchctl: { _ in Data() }), home: home.home.path) {
             Trasher(pathGuard: PathGuard(home: home.home.path, applicationFolders: [], temporaryFolders: []), protected: [])
         }
     }

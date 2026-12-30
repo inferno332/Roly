@@ -24,7 +24,7 @@ public struct DiskSelection: Equatable, Sendable {
 
     /// Forgets items that moved, and anything picked inside them.
     public mutating func remove(under roots: [String]) {
-        remove(paths.filter { path in roots.contains { path == $0 || path.hasPrefix($0 + "/") } })
+        remove(paths.filter { path in roots.contains { path == $0 || path.isBelow($0) } })
     }
 
     /// Forgets items that are no longer on the disk. A link counts, whatever it points to.

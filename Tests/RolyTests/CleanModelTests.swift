@@ -11,7 +11,7 @@ struct CleanModelTests {
         CleanModel(
             skipList: home.skipList,
             orphanScanner: OrphanScanner(library: home.home.appending(path: "Library")) { $0 == reinstalled },
-            runningApps: { open })
+            cachesInUse: { _ in [] }, runningApps: { open })
     }
 
     private func row(_ file: URL, _ category: CleanCategory, _ purpose: PathGuard.Purpose = .cache, title: String? = nil) -> CleanItem {
@@ -56,6 +56,31 @@ struct CleanModelTests {
         }
     }
 
+    /// The copy that was kept is an ordinary large file for a scan that ran while the other copy was in the Trash.
+    @Test func neverOffersBothCopiesOnceOneWasPutBack() async throws {
+        try await TestHome.run { home in
+            let first = try home.file("Movies/first.mov"), second = try home.file("Movies/second.mov")
+            let kept = KeptCopy(path: first.path, stamp: FileStamp(path: first.path))
+            let copy = CleanItem(category: .duplicate, title: "second.mov, same as first.mov", location: second.path,
+                                 requests: [.init(path: second.path, size: 100, purpose: .userFile, kept: kept)])
+            let large = row(first, .largeFile, .userFile)
+            let model = model(home)
+            await model.add([copy])
+            model.selection = [copy.id]
+            await model.moveSelected(using: home.history)
+            // As after a new scan, which finds one copy.
+            await model.add([large])
+            model.selection = [large.id]
+
+            await home.history.restore(try #require(home.history.batches.first))
+            model.relist([second.path])
+            await model.add([large])
+
+            #expect(model.items.values.joined().map(\.id) == [copy.id])
+            #expect(model.selection.isEmpty)
+        }
+    }
+
     private func builds(_ home: TestHome, use: @escaping @Sendable () throws -> FolderUse) -> BuildFolderFinder {
         let folder = home.home.path + "/Projects"
         return BuildFolderFinder(
@@ -78,7 +103,7 @@ struct CleanModelTests {
     @Test func aBuildFolderThatCameIntoUseAfterTheScanStays() async throws {
         try await TestHome.run { home in
             let rows = try buildRows(home), busy = rows[0].location
-            let model = CleanModel(skipList: home.skipList, buildFolders: builds(home) { FolderUse(opened: [busy + "/a"]) }) { OpenApps() }
+            let model = CleanModel(skipList: home.skipList, buildFolders: builds(home) { FolderUse(opened: [busy + "/a"]) }, cachesInUse: { _ in [] }) { OpenApps() }
             await model.add(rows)
             model.selection = Set(rows.map(\.id))
 
@@ -86,6 +111,22 @@ struct CleanModelTests {
 
             #expect(home.exists(URL(filePath: busy)) && !home.exists(URL(filePath: rows[1].location)))
             #expect(model.items[.project] == nil && model.warnings.count == 1)
+        }
+    }
+
+    /// A tool that runs in Terminal is not an app that is open.
+    @Test func aCacheThatAToolUsesSinceTheScanStays() async throws {
+        try await TestHome.run { home in
+            let crates = try home.file(".cargo/registry/src/a"), other = try home.file(".npm/_cacache/a")
+            let rows = [crates, other].map { row($0.deletingLastPathComponent(), .developer) }
+            let model = CleanModel(skipList: home.skipList, cachesInUse: { Set($0).intersection([rows[0].location]) }) { OpenApps() }
+            await model.add(rows)
+            model.selection = Set(rows.map(\.id))
+
+            await model.moveSelected(using: home.history)
+
+            #expect(home.exists(crates) && !home.exists(other))
+            #expect(model.items.isEmpty && model.warnings.count == 1)
         }
     }
 
@@ -97,7 +138,7 @@ struct CleanModelTests {
             let hasStarted = OSAllocatedUnfairLock(initialState: false)
             let finder = builds(home) { FolderUse(opened: hasStarted.withLock { $0 } ? [build.location + "/a"] : []) }
             let orphans = OrphanScanner(library: home.home.appending(path: "Library")) { _ in hasStarted.withLock { $0 } }
-            let model = CleanModel(skipList: home.skipList, orphanScanner: orphans, buildFolders: finder) { OpenApps() }
+            let model = CleanModel(skipList: home.skipList, orphanScanner: orphans, buildFolders: finder, cachesInUse: { _ in [] }) { OpenApps() }
             await model.add([build, data])
             model.selection = [build.id, data.id]
 
@@ -122,7 +163,7 @@ struct CleanModelTests {
         try await TestHome.run { home in
             let rows = try buildRows(home), cache = row(try home.file("Library/Caches/com.acme.one/a"), .appCache)
             let finder = builds(home) { throw FolderUse.Failure.unreadable("a program") }
-            let model = CleanModel(skipList: home.skipList, buildFolders: finder) { OpenApps() }
+            let model = CleanModel(skipList: home.skipList, buildFolders: finder, cachesInUse: { _ in [] }) { OpenApps() }
             await model.add(rows + [cache])
             model.selection = Set((rows + [cache]).map(\.id))
 

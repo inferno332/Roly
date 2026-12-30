@@ -37,13 +37,13 @@ final class HistoryStore {
 
     init(
         folder: URL = AppSupport.folder, startup: StartupManager = StartupManager(), gate: OperationGate = .shared,
-        trasher: @escaping () -> Trasher = { Trasher() }
+        home: String = URL.homeDirectory.path, trasher: @escaping () -> Trasher = { Trasher() }
     ) {
         totalStore = JSONStore(name: "moved-total.json", folder: folder)
         store = JSONStore(name: "history.json", folder: folder)
         journal = RemovalJournal(folder: folder)
         (self.startup, self.gate, self.trasher) = (startup, gate, trasher)
-        let saved = store.loadOrSetAside() ?? []
+        let stored = store.loadOrSetAside() ?? [], saved = stored.map { $0.followingHome(home) }
         // Picks up files moved just before a crash or a forced quit.
         let recovered = HistoryBatch.withoutReplaced(journal.recover(into: saved))
         batches = recovered
@@ -51,7 +51,7 @@ final class HistoryStore {
         let known = Set(saved.flatMap(\.items).map(\.id))
         total.add(recovered.flatMap(\.items).filter { !known.contains($0.id) })
         self.total = total
-        if recovered != saved { save() }
+        if recovered != stored { save() }
     }
 
     func remove(
@@ -90,13 +90,19 @@ final class HistoryStore {
     }
 
     private func putBack(_ items: [TrashedItem], title: String) async {
-        let outcome = await gate.run(title) {
-            let outcome = await trasher().restore(items)
+        // The history is up to date before the next operation starts.
+        await gate.run(title) {
+            // Asked for twice, the second one waits here while the first puts them back.
+            let listed = Set(batches.flatMap(\.items).map(\.id)), left = items.filter { listed.contains($0.id) }
+            guard !left.isEmpty else { return }
+            let outcome = await trasher().restore(left)
             // Its job was stopped when the launch file went to the Trash.
             await startup.load(after: outcome.restored)
-            return outcome
+            finish(outcome)
         }
-        guard let outcome else { return }
+    }
+
+    private func finish(_ outcome: (restored: [TrashedItem], failures: [RemovalFailure])) {
         failures = outcome.failures
         restored = outcome.restored
         total.takeBack(outcome.restored)

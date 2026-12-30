@@ -58,7 +58,7 @@ public struct OpenApps: Sendable {
     }
 
     private func owner(of path: String, _ purpose: PathGuard.Purpose) -> OpenApp? {
-        let parts = path.split(separator: "/").map(String.init)
+        let parts = path.pathParts
         if purpose == .userFile { return owner(of: parts, in: Self.sessionFolders) }
         guard purpose == .cache || purpose == .leftover else { return nil }
         if purpose == .cache, let app = owner(of: parts, in: Self.extensionFolders) { return app }

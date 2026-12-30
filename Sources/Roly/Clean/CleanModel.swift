@@ -31,13 +31,16 @@ final class CleanModel {
     private let orphanScanner: OrphanScanner
     private let buildFolders: BuildFolderFinder
     private let runningApps: @Sendable () -> OpenApps
+    private let cachesInUse: @Sendable ([String]) async -> Set<String>
 
     init(
         skipList: ProtectedPaths = ProtectedPaths(), orphanScanner: OrphanScanner = OrphanScanner(),
-        buildFolders: BuildFolderFinder = BuildFolderFinder(), runningApps: @escaping @Sendable () -> OpenApps = { OpenApps.running() }
+        buildFolders: BuildFolderFinder = BuildFolderFinder(),
+        cachesInUse: @escaping @Sendable ([String]) async -> Set<String> = { await CacheFinder().inUse($0) },
+        runningApps: @escaping @Sendable () -> OpenApps = { OpenApps.running() }
     ) {
         (self.skipList, self.orphanScanner) = (skipList, orphanScanner)
-        (self.buildFolders, self.runningApps) = (buildFolders, runningApps)
+        (self.buildFolders, self.cachesInUse, self.runningApps) = (buildFolders, cachesInUse, runningApps)
     }
 
     /// The last copy of each duplicate. Never offered under another heading.
@@ -98,6 +101,7 @@ final class CleanModel {
         UserDefaults.standard.set(true, forKey: Self.hasScannedOnceKey)
         managed = []
         leftOut = []
+        kept = []
         sessionDays = SessionAge.saved
         hasAISessions = CleanScanner().hasAISessions
         items = [:]
@@ -221,7 +225,7 @@ final class CleanModel {
         // A stopped scan must not change what a newer one shows.
         guard !Task.isCancelled else { return }
         // The kept copies must be known before anything else is listed.
-        kept = duplicates.kept
+        kept.formUnion(duplicates.kept)
         await add(duplicates.items)
         progress.finish(.duplicates)
         await add(await large)
@@ -428,15 +432,27 @@ final class CleanModel {
         guard !builds.isEmpty else { return chosen }
         do {
             let idle = try await buildFolders.stillListed(builds.flatMap(\.requests).map(\.path))
-            let busy = builds.filter { !$0.requests.allSatisfy { idle.contains($0.path) } }
-            drop(busy)
-            warnings += busy.map { String(localized: "\($0.title) is in use or has changed since the scan, so it was not moved.") }
-            let gone = Set(busy.map(\.id))
-            return chosen.filter { !gone.contains($0.id) }
+            return leaveOut(builds.filter { !$0.requests.allSatisfy { idle.contains($0.path) } }, of: chosen)
         } catch {
             warnings.append(error.localizedDescription)
             return chosen.filter { $0.category != .project }
         }
+    }
+
+    /// A tool such as Cargo is not an app, so `runningApps` does not have it.
+    private func withoutBusyCaches(_ chosen: [CleanItem]) async -> [CleanItem] {
+        let caches = chosen.filter(\.category.isRebuildable)
+        guard !caches.isEmpty else { return chosen }
+        let used = await cachesInUse(caches.flatMap(\.requests).map(\.path))
+        leftOut.formUnion(used)
+        return leaveOut(caches.filter { $0.requests.contains { used.contains($0.path) } }, of: chosen)
+    }
+
+    private func leaveOut(_ busy: [CleanItem], of chosen: [CleanItem]) -> [CleanItem] {
+        drop(busy)
+        warnings += busy.map { String(localized: "\($0.title) is in use or has changed since the scan, so it was not moved.") }
+        let gone = Set(busy.map(\.id))
+        return chosen.filter { !gone.contains($0.id) }
     }
 
     /// Leaves out what may not move any more.
@@ -445,7 +461,7 @@ final class CleanModel {
         drop(back)
         if !back.isEmpty { warnings = back.map { String(localized: "\($0.title) is installed again, so its data was not moved.") } }
         let gone = Set(back.map(\.id))
-        return await withoutBusyBuilds(chosen.filter { !gone.contains($0.id) })
+        return await withoutBusyCaches(withoutBusyBuilds(chosen.filter { !gone.contains($0.id) }))
     }
 
     private static func title(of chosen: [CleanItem]) -> String {
@@ -483,6 +499,13 @@ final class CleanModel {
         saveTotals()
     }
 
+    /// A scan that ran while a duplicate was in the Trash saw only the other copy, and can have listed it as a large file.
+    private func keepOriginals(of rows: [CleanItem]) {
+        let originals = rows.originals
+        kept.formUnion(originals)
+        drop(Array(items.values.joined()).holding(originals))
+    }
+
     /// Lists what is back in its place, without another scan. Nothing of it is selected.
     func relist(_ restored: Set<String>) {
         if result?.isUndone(by: restored) == true { result = nil }
@@ -490,6 +513,7 @@ final class CleanModel {
         guard !rows.isEmpty else { return }
         movedRows = movedRows.compactMap { $0.keeping { !restored.contains($0.path) } }
         leftOut.subtract(restored)
+        keepOriginals(of: rows)
         // Sessions can have been turned off since.
         merge(rows.filter { $0.category != .aiSession || sessionDays != nil })
         saveTotals()
