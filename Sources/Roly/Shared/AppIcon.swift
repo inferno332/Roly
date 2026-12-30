@@ -14,6 +14,22 @@ final class AppIconStore: @unchecked Sendable {
     }()
     private let lock = NSLock()
     private var inflight: [String: Task<CGImage?, Never>] = [:]
+    /// macOS registers an app that is new to it before it gives the icon, and sometimes never answers. Each such question
+    /// keeps its thread. On the threads of Swift's tasks, of which there is one for each core, a few would stop the whole app.
+    private let questions: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 4
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+    private let read: @Sendable (String) -> CGImage?
+
+    init(read: @escaping @Sendable (String) -> CGImage? = AppIconStore.finderIcon) { self.read = read }
+
+    private static func finderIcon(_ path: String) -> CGImage? {
+        var rect = NSRect(x: 0, y: 0, width: 64, height: 64)
+        return NSWorkspace.shared.icon(forFile: path).cgImage(forProposedRect: &rect, context: nil, hints: nil)
+    }
 
     /// Fast lock-free synchronous lookup; returns `nil` on cold miss without blocking the main thread.
     func cached(forPath path: String) -> CGImage? {
@@ -25,14 +41,14 @@ final class AppIconStore: @unchecked Sendable {
         if let hit = cache.object(forKey: path as NSString) { return hit }
         let task: Task<CGImage?, Never> = lock.withLock {
             if let existing = inflight[path] { return existing }
-            let created = Task.detached(priority: .userInitiated) { [cache] () -> CGImage? in
-                let nsImage = NSWorkspace.shared.icon(forFile: path)
-                var rect = NSRect(x: 0, y: 0, width: 64, height: 64)
-                guard let cg = nsImage.cgImage(forProposedRect: &rect, context: nil, hints: nil) else {
-                    return nil
+            let created = Task.detached(priority: .userInitiated) { [cache, questions, read] in
+                await withCheckedContinuation { (answer: CheckedContinuation<CGImage?, Never>) in
+                    questions.addOperation {
+                        let icon = read(path)
+                        if let icon { cache.setObject(icon, forKey: path as NSString) }
+                        answer.resume(returning: icon)
+                    }
                 }
-                cache.setObject(cg, forKey: path as NSString)
-                return cg
             }
             inflight[path] = created
             return created

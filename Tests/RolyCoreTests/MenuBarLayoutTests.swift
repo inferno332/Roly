@@ -35,6 +35,14 @@ import Testing
         #expect(layout.metrics == [.cpu, .gpu, .disk, .fan])
     }
 
+    /// Only then is there a reason to read values while no window is open.
+    @Test func isLiveWhileAReadingShows() {
+        #expect(MenuBarLayout(metrics: [.cpu]).isLive(isItemShown: true, text: ""))
+        #expect(!MenuBarLayout(metrics: [.cpu]).isLive(isItemShown: false, text: "13%"))
+        #expect(!MenuBarLayout(metrics: []).isLive(isItemShown: true, text: ""))
+        #expect(MenuBarLayout(metrics: []).isLive(isItemShown: true, text: "13%"), "the old reading must still go")
+    }
+
     @Test func iconStaysWhenNothingElseShows() {
         let layout = MenuBarLayout(metrics: [], showsIcon: false)
         #expect(layout.icon(isAwake: false, text: "") == .gauge)

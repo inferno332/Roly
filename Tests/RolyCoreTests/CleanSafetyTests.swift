@@ -23,22 +23,22 @@ struct ReviewedFileTests {
     }
 
     /// Two equal files. The older one is kept.
-    private func duplicates() throws -> (kept: URL, copy: URL, items: [CleanItem]) {
+    private func duplicates() async throws -> (kept: URL, copy: URL, items: [CleanItem]) {
         let kept = try sandbox.file("Movies/kept-\(UUID().uuidString).mov"), copy = try sandbox.file("Movies/copy-\(UUID().uuidString).mov")
         try FileManager.default.setAttributes([.creationDate: Date.now.addingTimeInterval(-900)], ofItemAtPath: kept.path)
-        let result = DuplicateFinder(home: sandbox.home.path).group([copy.path, kept.path])
+        let result = await DuplicateFinder(home: sandbox.home.path).group([copy.path, kept.path])
         #expect(result.kept == [kept.path])
         return (kept, copy, result.items)
     }
 
     @Test func movesADuplicateWhileTheKeptCopyIsUnchanged() async throws {
-        let (kept, copy, items) = try duplicates()
+        let (kept, copy, items) = try await duplicates()
         #expect(await move(items).moved.map(\.original.lastPathComponent) == [copy.lastPathComponent])
         #expect(FileManager.default.fileExists(atPath: kept.path))
     }
 
     @Test func staysWhenTheKeptCopyIsGone() async throws {
-        let (kept, copy, items) = try duplicates()
+        let (kept, copy, items) = try await duplicates()
         try FileManager.default.removeItem(at: kept)
         let result = await move(items)
         #expect(result.moved.isEmpty)
@@ -48,7 +48,7 @@ struct ReviewedFileTests {
     }
 
     @Test func staysWhenTheKeptCopyWasEdited() async throws {
-        let (kept, copy, items) = try duplicates()
+        let (kept, copy, items) = try await duplicates()
         // Same size, so only the date tells.
         try Data(repeating: 1, count: 10).write(to: kept)
         #expect(await move(items).moved.isEmpty)

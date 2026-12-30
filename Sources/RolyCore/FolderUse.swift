@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Darwin
 import Foundation
+import os
 
 /// Which folders the user's running programs and startup items need. Only reads.
 struct FolderUse: Sendable {
@@ -69,17 +70,39 @@ extension FolderUse {
     /// because nothing is known to be unused then.
     static func current(in folders: [String], home: String) throws -> FolderUse {
         let folders = folders.map(key)
-        var use = FolderUse()
-        for process in ownProcesses() {
-            let workFolder = try workFolder(of: process)
-            let paths = [workFolder].compactMap(\.self).map(key)
-            use.workFolders += paths.filter { path in folders.contains { isAt(path, $0) } }
-            use.opened += openPaths(of: process).map(key).filter { path in folders.contains { isAt(path, $0) } }
-            let command = key((ProcessDetails.arguments(of: process) ?? []).joined(separator: " "))
-            if folders.contains(where: { names(command, $0) }) { use.commands.append(command) }
+        let waiting = OSAllocatedUnfairLock(initialState: ownProcesses()[...])
+        let found = OSAllocatedUnfairLock(initialState: Result<FolderUse, any Error>.success(FolderUse()))
+        // The kernel is asked about every piece of memory of every program. Two at once take little more than half the time.
+        // With more they mostly wait for each other.
+        DispatchQueue.concurrentPerform(iterations: 2) { _ in
+            while let process = waiting.withLock({ $0.popFirst() }) {
+                let part = Result { try current(of: process, in: folders) }
+                found.withLock { found in found = found.flatMap { use in part.map(use.adding) } }
+                if case .failure = part { waiting.withLock { $0 = [] } }
+            }
         }
+        var use = try found.withLock { $0 }.get()
         use.agents = try startupItems(in: home + "/Library/LaunchAgents", home: home).map(key)
         return use
+    }
+
+    /// `folders` in the form of `key`.
+    private static func current(of process: pid_t, in folders: [String]) throws -> FolderUse {
+        func isAsked(_ path: String) -> Bool { folders.contains { isAt(path, $0) } }
+        var use = FolderUse()
+        if let folder = try workFolder(of: process).map(key), isAsked(folder) { use.workFolders = [folder] }
+        use.opened = openPaths(of: process).map(key).filter(isAsked)
+        let command = key((ProcessDetails.arguments(of: process) ?? []).joined(separator: " "))
+        if folders.contains(where: { names(command, $0) }) { use.commands = [command] }
+        return use
+    }
+
+    private func adding(_ other: FolderUse) -> FolderUse {
+        var all = self
+        all.workFolders += other.workFolders
+        all.opened += other.opened
+        all.commands += other.commands
+        return all
     }
 
     private static func ownProcesses() -> [pid_t] {

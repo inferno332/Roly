@@ -99,6 +99,32 @@ import Testing
         #expect(peak.add(55, at: 301) == 60)
     }
 
+    /// What the Mac has differs, so this only checks that nothing else is read.
+    @Test func theMenuBarReadsOnlyWhatItShows() {
+        var sampler = DetailSampler()
+        let fan = sampler.sampleSensors(for: [.fan]), heat = sampler.sampleSensors(for: [.temperature])
+        #expect(fan.cpuTemperature == nil && fan.battery == nil)
+        #expect(heat.fans.isEmpty && heat.battery == nil)
+    }
+
+    /// The second time a key is read, its size and type are known already.
+    @Test func aSensorReadsTheSameAgain() {
+        guard let sensors = SensorReader(), let first = sensors.cpuTemperature else { return }
+        for _ in 0..<3 {
+            let next = sensors.cpuTemperature
+            #expect(next.map { abs($0 - first) < 40 } == true)
+        }
+    }
+
+    @Test func aLoadIsNotAnAverageOverAPause() async throws {
+        var sampler = LiveSampler()
+        _ = sampler.sample(for: [.network])
+        try await Task.sleep(for: .milliseconds(300))
+        sampler.forgetLastSample()
+        let first = sampler.sample(for: [.network])
+        #expect(first.cpuPercent == nil && first.network == nil)
+    }
+
     @Test func wifiSignalIsJudgedByStrength() {
         #expect(WiFiSignal(dBm: -45) == .strong)
         #expect(WiFiSignal(dBm: -65) == .fair)

@@ -101,9 +101,17 @@ struct UnfinishedDownloadTests {
         let paused = try sandbox.file("Downloads/a.mkv.part"), later = Date.now.addingTimeInterval(10 * day)
         try sandbox.file("Downloads/b.zip.download/Info.plist")
         let inside = try sandbox.file("Downloads/b.zip.download/b.zip")
-        let handles = try [paused, inside].map { try FileHandle(forReadingFrom: $0) }
+        // Programs that have the files open and do not name them.
+        let programs = try [paused, inside].map { file in
+            let program = Process()
+            (program.executableURL, program.arguments) = (URL(filePath: "/bin/sleep"), ["60"])
+            program.standardInput = try FileHandle(forReadingFrom: file)
+            try program.run()
+            return program
+        }
         #expect(await scanner.unfinishedDownloads(now: later).isEmpty)
-        for handle in handles { try handle.close() }
+        for program in programs { kill(program.processIdentifier, SIGKILL) }
+        for _ in 0..<600 where programs.contains(where: \.isRunning) { try await Task.sleep(for: .milliseconds(100)) }
         #expect(await scanner.unfinishedDownloads(now: later).count == 2)
     }
 }

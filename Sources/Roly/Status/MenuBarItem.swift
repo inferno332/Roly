@@ -29,9 +29,7 @@ final class MenuBarItem: NSObject {
         visibility = item.observe(\.isVisible) { [weak self] _, _ in
             Task { @MainActor in self?.saveVisibility() }
         }
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.settingsChanged() }
-        }
+        UserDefaults.onChange { [weak self] in self?.settingsChanged() }
         followLabel()
     }
 
@@ -55,9 +53,11 @@ final class MenuBarItem: NSObject {
     }
 
     private func updateLabel() {
-        guard let button = item.button else { return }
         let text = live.menuText, awake = tools.awake
-        let image: NSImage? = switch MenuBarLayout.load().icon(isAwake: awake.isOn && !awake.isPaused, text: text) {
+        let isAwake = awake.isOn && !awake.isPaused, status = awake.isOn ? awake.status : nil
+        // macOS would draw a hidden item with every change. All values are read above, so the label is still followed.
+        guard item.isVisible, let button = item.button else { return }
+        let image: NSImage? = switch MenuBarLayout.load().icon(isAwake: isAwake, text: text) {
         case .gauge: Self.rolyTemplateIcon
         case .awake: Self.awakeIcon
         case nil: nil
@@ -68,7 +68,6 @@ final class MenuBarItem: NSObject {
         if button.image !== image { button.image = image }
         if button.title != text { button.title = text }
         if button.imagePosition != position { button.imagePosition = position }
-        let status = awake.isOn ? awake.status : nil
         if button.toolTip != status { button.toolTip = status }
         let spoken = [text, status].compactMap(\.self).joined(separator: ", ")
         if button.accessibilityValue() as? String != spoken { button.setAccessibilityValue(spoken) }

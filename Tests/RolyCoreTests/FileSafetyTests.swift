@@ -174,14 +174,14 @@ struct FileSafetyTests {
         #expect(BuildFolderContents.size(of: folder.path, quietSince: .now.addingTimeInterval(60), installRecord: nil) == size)
     }
 
-    @Test func aDuplicateWithHolesCountsWhatItTakes() throws {
+    @Test func aDuplicateWithHolesCountsWhatItTakes() async throws {
         let paths = ["a.img", "b.img"].map { sandbox.home.path + "/" + $0 }
         for path in paths {
             let file = open(path, O_CREAT | O_RDWR, 0o600)
             #expect(pwrite(file, "x", 1, 0) == 1 && ftruncate(file, 50_000_000) == 0)
             close(file)
         }
-        let copy = try #require(DuplicateFinder(home: sandbox.home.path).group(paths).items.first)
+        let copy = try #require(await DuplicateFinder(home: sandbox.home.path).group(paths).items.first)
         #expect(copy.size == FileSize.allocated(at: URL(filePath: copy.location)) && copy.size < 50_000_000)
     }
 

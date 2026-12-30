@@ -457,7 +457,7 @@ struct TrashedItemTests {
 }
 
 struct DuplicateTests {
-    @Test func keepsTheOldestCopy() throws {
+    @Test func keepsTheOldestCopy() async throws {
         let folder = URL(filePath: PathGuard.canonical(FileManager.default.temporaryDirectory.path)!).appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -470,13 +470,13 @@ struct DuplicateTests {
         let copy = try make("a.zip", "same", age: 10), first = try make("b.zip", "same", age: 900)
         let other = try make("c.zip", "diff", age: 5), link = folder.appending(path: "d.zip").path
         try FileManager.default.linkItem(atPath: other, toPath: link)
-        let result = DuplicateFinder(home: folder.path).group([copy, first, other, link])
+        let result = await DuplicateFinder(home: folder.path).group([copy, first, other, link])
         #expect(result.items.flatMap(\.requests).map(\.path) == [copy])
         #expect(result.kept == [first])
     }
 
     /// Only the start is read at first, so a difference further on must still count.
-    @Test func comparesFilesToTheEnd() throws {
+    @Test func comparesFilesToTheEnd() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -488,16 +488,37 @@ struct DuplicateTests {
         }
         let first = try make("a.mov", last: 1, age: 900), copy = try make("b.mov", last: 1, age: 10)
         let other = try make("c.mov", last: 2, age: 5)
-        let result = DuplicateFinder(home: folder.path).group([other, copy, first])
+        let result = await DuplicateFinder(home: folder.path).group([other, copy, first])
         #expect(result.items.flatMap(\.requests).map(\.path) == [copy])
         #expect(result.kept == [first])
-        #expect(DuplicateFinder(home: folder.path).group([first, other]).items.isEmpty)
+        #expect(await DuplicateFinder(home: folder.path).group([first, other]).items.isEmpty)
+    }
+
+    /// Files are read side by side. Each copy must still be held against its own original.
+    @Test func manyPairsStayApart() async throws {
+        let sandbox = try Sandbox()
+        var expected: [String: String] = [:]
+        // All start the same, two pairs of each length, and more of them than are read at once.
+        for length in 1...4 {
+            for last in UInt8(1)...2 {
+                let content = Data(repeating: 7, count: 100_000 + length) + [last]
+                let paths = ["old", "new"].map { sandbox.home.path + "/\(length)-\(last)-\($0)" }
+                for (path, age) in zip(paths, [900.0, 10]) {
+                    try content.write(to: URL(filePath: path))
+                    try FileManager.default.setAttributes([.creationDate: Date.now.addingTimeInterval(-age)], ofItemAtPath: path)
+                }
+                expected[paths[1]] = paths[0]
+            }
+        }
+        let result = await DuplicateFinder(home: sandbox.home.path).group((Array(expected.keys) + expected.values).shuffled())
+        #expect(result.items.count == expected.count && result.kept == Set(expected.values))
+        for request in result.items.flatMap(\.requests) { #expect(request.keptPaths == [expected[request.path]]) }
     }
 }
 
 struct DuplicateCloneTests {
     /// Removing a copy that shares its space with the original frees nothing.
-    @Test func copiesThatShareTheirSpaceAreLeftOut() throws {
+    @Test func copiesThatShareTheirSpaceAreLeftOut() async throws {
         let sandbox = try Sandbox(), files = FileManager.default
         let original = sandbox.home.appending(path: "original.mov"), clone = sandbox.home.appending(path: "z-clone.mov")
         let copy = sandbox.home.appending(path: "copy.mov"), content = Data((0..<200_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
@@ -506,18 +527,18 @@ struct DuplicateCloneTests {
         // APFS shares the space here, as Finder does.
         guard clonefile(original.path, clone.path, 0) == 0 else { return }
         let finder = DuplicateFinder(home: sandbox.home.path)
-        let onlyClones = finder.group([original.path, clone.path])
+        let onlyClones = await finder.group([original.path, clone.path])
         #expect(onlyClones.items.isEmpty && onlyClones.kept.isEmpty)
 
         try content.write(to: copy)
-        let result = finder.group([original.path, clone.path, copy.path])
+        let result = await finder.group([original.path, clone.path, copy.path])
         #expect(result.items.flatMap(\.requests).map(\.path) == [copy.path])
         #expect(result.kept == [original.path])
         #expect(DuplicateFinder.cloneID("/nonexistent") == nil)
     }
 
     /// Both have to go before their space is free, and then it is free once.
-    @Test func extraCopiesThatShareTheirSpaceCountOnce() throws {
+    @Test func extraCopiesThatShareTheirSpaceCountOnce() async throws {
         let sandbox = try Sandbox(), files = FileManager.default
         let paths = ["original.mov", "copy.mov", "copy 2.mov", "other.mov"].map { sandbox.home.path + "/" + $0 }
         let content = Data((0..<200_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
@@ -525,7 +546,7 @@ struct DuplicateCloneTests {
         try files.setAttributes([.creationDate: Date(timeIntervalSince1970: 1000)], ofItemAtPath: paths[0])
         guard clonefile(paths[1], paths[2], 0) == 0 else { return }
 
-        let result = DuplicateFinder(home: sandbox.home.path).group(paths)
+        let result = await DuplicateFinder(home: sandbox.home.path).group(paths)
 
         #expect(result.kept == [paths[0]])
         #expect(Set(result.items.map(\.location)) == Set(paths.dropFirst()), "Each one can still be picked by itself")
