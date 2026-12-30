@@ -38,7 +38,7 @@ public struct UpdateCheck: Equatable, Sendable {
     public var asked = 0
     /// Apps that have no way to be checked from here.
     public var unchecked = 0
-    /// Paths of the apps that the App Store of the user's region does not have.
+    /// Paths of the apps for which the App Store of the user's region names no Mac version.
     var notInStore: Set<String> = []
     /// Casks with a newer version that the user pinned, so Homebrew does not update them.
     public var pinnedCasks: Set<String> = []
@@ -153,7 +153,7 @@ public struct UpdateChecker: Sendable {
         do { return (app, .success(try await lookup())) } catch { return (app, .failure(error)) }
     }
 
-    /// The store of each region has its own list, and Apple takes apps off it. Nobody said whether there is a newer version.
+    /// The store of each region has its own list, Apple takes apps off it, and names only the iPhone version of some. Nobody said whether there is a newer version.
     private struct NotInStore: Error {}
 
     private func appStoreUpdate(_ app: InstalledApp) async throws -> AppUpdate? {
@@ -166,8 +166,8 @@ public struct UpdateChecker: Sendable {
         return try Self.parseAppStore(try await fetch(parts.url!), for: app)
     }
 
-    /// Only a Mac version that this Mac can run counts. An iPhone or iPad
-    /// build of the same app cannot be installed here.
+    /// Only a Mac version that this Mac can run counts. For some apps, such as WhatsApp, Apple names only the version
+    /// for iPhone, which says nothing about the one for the Mac.
     static func parseAppStore(_ data: Data, for app: InstalledApp, system: String = Appcast.systemVersion) throws -> AppUpdate? {
         struct Response: Decodable {
             struct Result: Decodable {
@@ -178,9 +178,8 @@ public struct UpdateChecker: Sendable {
             }
             let results: [Result]
         }
-        guard let result = try JSONDecoder().decode(Response.self, from: data).results.first else { throw NotInStore() }
-        guard result.kind == "mac-software",
-              result.trackViewUrl.host() == "apps.apple.com",
+        guard let result = try JSONDecoder().decode(Response.self, from: data).results.first, result.kind == "mac-software" else { throw NotInStore() }
+        guard result.trackViewUrl.host() == "apps.apple.com",
               result.minimumOsVersion.map({ !Version.isNewer($0, than: system) }) ?? true,
               Version.isNewer(result.version, than: app.version) else { return nil }
         return .init(name: app.name, current: app.version, latest: result.version,

@@ -8216,6 +8216,16 @@
         }
       }
     },
+    "Roly cannot ask anywhere whether these apps have a newer version. They may update themselves, or you can look in the App Store or on their website.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly không có nơi nào để hỏi các ứng dụng này có bản mới hay chưa. Chúng có thể tự cập nhật, hoặc bạn xem trong App Store hay trên trang web của chúng."
+          }
+        }
+      }
+    },
     "Roly cannot tell. You can allow it in System Settings if some folders show as unreadable.": {
       "localizations": {
         "vi": {
@@ -9942,16 +9952,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Các ứng dụng này đang mở. Khi cập nhật, chúng sẽ được yêu cầu thoát rồi mở lại. Ứng dụng bạn bỏ chọn sẽ không được cập nhật."
-          }
-        }
-      }
-    },
-    "These apps do not tell Roly where their updates come from. They may update themselves, or you can download a new version from their website.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Các ứng dụng này không cho Roly biết nơi lấy bản cập nhật. Chúng có thể tự cập nhật, hoặc bạn có thể tải bản mới từ trang web của chúng."
           }
         }
       }

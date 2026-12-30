@@ -64,7 +64,7 @@ struct CoverageSections: View {
                     rows(withoutSource).transition(.unfold)
                 }
 
-                Text("These apps do not tell Roly where their updates come from. They may update themselves, or you can download a new version from their website.")
+                Text("Roly cannot ask anywhere whether these apps have a newer version. They may update themselves, or you can look in the App Store or on their website.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(muted)
                     .padding(.horizontal, 24)
