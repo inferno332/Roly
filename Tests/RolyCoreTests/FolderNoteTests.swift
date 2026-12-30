@@ -118,6 +118,38 @@ import Testing
         #expect(throws: Never.self) { try sandbox.pathGuard.check(support + "/Google/Chrome", for: .leftover, protected: []) }
     }
 
+    /// The folder around it would take it along.
+    @Test func aFolderAroundOneThatHasToStayCannotBeMovedEither() throws {
+        let sandbox = try Sandbox(), support = sandbox.pathGuard.home + "/Library/Application Support"
+        func isMovable(_ path: String) -> Bool { TrashRefusal.reason(for: support + path, pathGuard: sandbox.pathGuard, protected: []) == nil }
+        for file in ["Google/Chrome/a", "Google/Other/a", "BraveSoftware/Other/a"] { try sandbox.file("Library/Application Support/" + file) }
+        #expect(!isMovable("/Google"))
+        #expect(isMovable("/Google/Other"))
+        #expect(isMovable("/BraveSoftware"), "nothing that has to stay is in it")
+        try sandbox.file("Library/Application Support/BraveSoftware/Brave-Browser/a")
+        #expect(!isMovable("/BraveSoftware"))
+    }
+
+    @Test func whatExistsNowhereElseStays() throws {
+        let sandbox = try Sandbox(), home = sandbox.pathGuard.home
+        func reason(_ path: String) -> PathRejection? {
+            do { _ = try sandbox.pathGuard.check(home + "/" + path, for: .userFile, protected: []); return nil } catch { return error as? PathRejection }
+        }
+        let support = "Library/Application Support/", backup = support + "MobileSync/Backup/0000-1111"
+        for file in [backup + "/3d/part", support + "ZaloData/media/a", support + "Google/DriveFS/1234/content_cache/a",
+                     ".codex/worktrees/one/a", support + "Cursor/User/globalStorage/a"] { try sandbox.file(file) }
+        for folder in [support + "MobileSync", support + "MobileSync/Backup", support + "ZaloData", support + "ZaloData/media",
+                       support + "Google/DriveFS", support + "Google/DriveFS/1234/content_cache/a", ".codex/worktrees",
+                       support + "Cursor/User", support + "Cursor/User/globalStorage"] {
+            #expect(reason(folder) == .protected, "\(folder)")
+        }
+        // One backup can go as a whole, but not a part of it.
+        #expect(reason(backup) == nil)
+        #expect(reason(backup + "/3d/part") == .insidePackage("0000-1111"))
+        #expect(reason(support + "ZaloData/media/a") == nil)
+        #expect(throws: Never.self) { try sandbox.pathGuard.check(home + "/" + support + "ZaloData", for: .leftover, protected: []) }
+    }
+
     @Test func whatIsMadeAgainMayMove() throws {
         let sandbox = try Sandbox()
         try sandbox.file("Library/Developer/Xcode/DerivedData/App/a")

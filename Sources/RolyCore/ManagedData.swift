@@ -140,6 +140,9 @@ public struct ManagedData: Sendable {
         ("Outlook data", "Library/Group Containers/UBF8T346G9.Office/Outlook/Outlook 15 Profiles"),
     ]
 
+    /// Not to be had again once it is gone: backups, chats, unsaved work and files on their way to the cloud.
+    static let irreplaceable: Set = ["iOS backups", "Zalo files", "Google Drive cache", "Codex worktrees", "Cursor chats"]
+
     /// By folder, in the form of `FolderNote.places`.
     static let names: [String: String] = {
         var names = Dictionary(uniqueKeysWithValues: shared.map { ($1, $0) })

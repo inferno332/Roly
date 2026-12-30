@@ -79,11 +79,16 @@ public struct PathGuard: Sendable {
         ".sparsebundle", ".app", ".bundle",
     ]
 
+    /// Holds a folder for each backup of an iPhone or iPad. A backup without one of its files cannot be restored.
+    private static let deviceBackups = "library/application support/mobilesync/backup"
+
     /// The outermost package around an item. The item itself may be a package and still move as a whole.
     private func package(around target: String) -> String? {
         let parts = target.pathParts.dropFirst(home.pathParts.count)
         var folder = home
+        let backups = key(home) + "/" + Self.deviceBackups
         for part in parts.dropLast() {
+            if key(folder) == backups { return String(part) }
             folder += "/" + part
             if Self.packageSuffixes.contains(where: part.lowercased().hasSuffix)
                 || (try? URL(filePath: folder).resourceValues(forKeys: [.isPackageKey]))?.isPackage == true {
@@ -130,7 +135,7 @@ public struct PathGuard: Sendable {
         // The path may lead there through a link.
         try checkOwner(url.path)
         // What is inside can still be picked.
-        if purpose == .userFile, FolderNote.at(url.path, home: home)?.hasToStay == true { throw PathRejection.protected }
+        if purpose == .userFile, FolderNote.hasToStay(url.path, home: home) { throw PathRejection.protected }
         if ProtectedPaths.blocks(url.path, protected) || ProtectedPaths.blocks(path, protected) { throw PathRejection.excluded }
         return url
     }
@@ -164,6 +169,8 @@ public struct PathGuard: Sendable {
             }
             if purpose == .leftover, parts[0] != "library" { throw PathRejection.outsideAllowedArea }
         case .userFile:
+            // Files on their way to the cloud can be anywhere in it. Uninstalling the app may take them along.
+            if relative.isBelow("library/application support/google/drivefs") { throw PathRejection.protected }
             if let name = package(around: target) { throw PathRejection.insidePackage(name) }
             if parts[0] == "library" {
                 guard parts.count >= 3, roomy.contains(parts[1]) else { throw PathRejection.protected }

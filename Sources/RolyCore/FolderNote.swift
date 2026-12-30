@@ -36,7 +36,13 @@ public struct FolderNote: Sendable {
     /// Both, for a tooltip or a question.
     public var summary: String { purpose + "\n" + advice }
 
-    var hasToStay: Bool { if case .leave = care { true } else { false } }
+    var hasToStay: Bool {
+        switch care {
+        case .leave: true
+        case .remove: false
+        case let .managed(name): ManagedData.irreplaceable.contains(name)
+        }
+    }
 
     private var managed: ManagedItem? {
         guard case let .managed(name) = care else { return nil }
@@ -48,6 +54,18 @@ public struct FolderNote: Sendable {
         let all = table.flatMap { note in note.places.map { ($0.lowercased(), note) } }
         return Dictionary(all) { first, _ in first }
     }()
+
+    /// In the home folder, without `~`.
+    private static let staying = Set(table.flatMap(\.places) + ManagedData.names.keys)
+        .filter { $0.hasPrefix("~") && at($0, home: "~")?.hasToStay == true }.map { String($0.dropFirst()) }
+
+    /// Whether a folder has to stay, or holds one that does.
+    static func hasToStay(_ path: String, home: String) -> Bool {
+        if at(path, home: home)?.hasToStay == true { return true }
+        guard path.isBelow(home) else { return false }
+        let place = path.dropFirst(home.count).lowercased()
+        return staying.contains { $0.lowercased().isBelow(place) && FileStamp(path: home + $0).exists }
+    }
 
     /// Nil when Roly does not know the folder. Reads nothing, so a list can ask for each row.
     public static func at(_ path: String, home: String = URL.homeDirectory.path) -> FolderNote? {
