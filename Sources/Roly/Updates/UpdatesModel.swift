@@ -146,10 +146,11 @@ final class UpdatesModel {
         guard !queue.isEmpty else { return }
         batch = Batch(total: queue.count)
         isStopping = false
+        let agreed = Set(queue.flatMap(open).map(\.url))
         queue.forEach { progress[$0.id] = .queued }
         await OperationGate.shared.run(String(localized: "Update \(queue.count) with Homebrew")) {
             for update in queue where !isStopping {
-                await install(update)
+                await install(update, closing: agreed)
                 batch?.done += 1
             }
         }
@@ -170,7 +171,8 @@ final class UpdatesModel {
         switch update.source {
         case .homebrew:
             progress[update.id] = .queued
-            let didRun: Void? = await OperationGate.shared.run(String(localized: "Update \(update.name)")) { await install(update) }
+            let agreed = Set(open(update).map(\.url))
+            let didRun: Void? = await OperationGate.shared.run(String(localized: "Update \(update.name)")) { await install(update, closing: agreed) }
             if didRun == nil { progress[update.id] = nil }
         case let .appStore(page):
             var parts = URLComponents(url: page, resolvingAgainstBaseURL: false)
@@ -182,14 +184,27 @@ final class UpdatesModel {
         }
     }
 
-    private func install(_ update: AppUpdate) async {
+    /// `agreed` are the apps that were open when the user started this, and were told would close.
+    private func install(_ update: AppUpdate, closing agreed: Set<URL>) async {
         guard case let .homebrew(name, isCask) = update.source else { return }
         progress[update.id] = .updating
         var reopen: [URL] = []
         defer { reopen.forEach(RunningApp.reopen) }
+        // An app can be opened while its new version downloads, so this looks only when that is done.
+        if isCask {
+            do { try await checker.download(name, isCask: true) } catch {
+                progress[update.id] = .failed(error as? UpdateFailure ?? UpdateFailure(summary: error.localizedDescription))
+                return
+            }
+        }
         for (url, process) in open(update) {
+            let name = url == update.app ? update.name : url.deletingPathExtension().lastPathComponent
+            guard agreed.contains(url) else {
+                progress[update.id] = .failed(UpdateFailure(
+                    summary: String(localized: "\(name) was opened meanwhile, so it was not updated. Close it and try again.")))
+                return
+            }
             guard await RunningApp.quit(process) else {
-                let name = url == update.app ? update.name : url.deletingPathExtension().lastPathComponent
                 progress[update.id] = .failed(UpdateFailure(
                     summary: String(localized: "\(name) did not quit, so it was not updated. Close it and try again.")))
                 return

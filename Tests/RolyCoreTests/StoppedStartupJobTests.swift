@@ -42,6 +42,24 @@ struct StoppedStartupJobTests {
         #expect(started.first?.last?.hasSuffix("/stays.plist") == true)
     }
 
+    @Test("A working job with the same label runs again")
+    func startsTheOtherFileOfTheLabel() async throws {
+        let sandbox = try Sandbox()
+        for (folder, program) in [("Mine", "/nonexistent/tool"), ("Shared", "/bin/ls")] {
+            try PropertyListSerialization.data(fromPropertyList: ["Label": "org.example.job", "Program": program], format: .xml, options: 0)
+                .write(to: try sandbox.file("\(folder)/org.example.job.plist"))
+        }
+        let log = Log()
+        let manager = StartupManager(folders: [(sandbox.home.appending(path: "Mine"), .user), (sandbox.home.appending(path: "Shared"), .shared)]) {
+            await log.add($0)
+            return Data()
+        }
+        let broken = try #require(await manager.items().first(where: \.isRemovable))
+        try FileManager.default.removeItem(at: broken.file)
+        await manager.reload([broken], except: [TrashedItem(original: broken.file, trashed: broken.file, size: 0)])
+        #expect(await log.calls.filter { $0[0] == "bootstrap" }.compactMap(\.last).map { $0.contains("/Shared/") } == [true])
+    }
+
     @Test("A restored launch file runs again, unless it is off or its program is missing")
     func loadsWhatCameBack() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + "/LaunchAgents")

@@ -109,15 +109,22 @@ public struct UpdateChecker: Sendable {
         return !links.isEmpty && !links.contains(where: files.fileExists)
     }
 
-    public func upgrade(_ name: String, isCask: Bool) async throws {
-        guard let brew = Self.brew else { return }
-        let arguments = ["upgrade", isCask ? "--cask" : "--formula", name]
+    /// Gets the new version ready, which can take minutes. The app can stay open meanwhile.
+    public func download(_ name: String, isCask: Bool) async throws { try await brew("fetch", name, isCask: isCask) }
+
+    public func upgrade(_ name: String, isCask: Bool) async throws { try await brew("upgrade", name, isCask: isCask) }
+
+    private func brew(_ command: String, _ name: String, isCask: Bool) async throws {
+        guard let brew = Self.brew else {
+            throw UpdateFailure(summary: String(localized: "Homebrew was not found, so nothing was updated."))
+        }
+        let arguments = [command, isCask ? "--cask" : "--formula", name]
         do {
             // A cask that installs a package needs sudo; this lets macOS ask for the password.
             let askpass = AdminPasswordPrompt.helper.map { ["SUDO_ASKPASS": $0.path] } ?? [:]
             _ = try await CommandRunner.run(brew, arguments, environment: askpass)
         } catch {
-            throw UpdateFailure.brew(error, command: (["brew"] + arguments).joined(separator: " "))
+            throw UpdateFailure.brew(error, command: "brew upgrade \(arguments[1]) \(name)")
         }
     }
 

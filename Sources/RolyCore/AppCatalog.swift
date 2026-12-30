@@ -40,7 +40,8 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     /// Whether an app that runs from `path` is the one at `app`. macOS starts an app that was not moved since its download from a
     /// copy with a made-up place, which keeps only the name.
     public static func isSame(running path: String, as app: String) -> Bool {
-        path == app || path.contains("/AppTranslocation/") && (path as NSString).lastPathComponent == (app as NSString).lastPathComponent
+        // The app in the folder can be a link to the one that runs.
+        path == app || PathGuard.canonical(app) == path || path.contains("/AppTranslocation/") && (path as NSString).lastPathComponent == (app as NSString).lastPathComponent
     }
 
     /// Finds an app by either of its names or its identifier.
@@ -84,6 +85,11 @@ public struct AppCatalog: Sendable {
     /// The name of an app as Finder shows it, with or without its extension.
     var finderName: @Sendable (String) -> String = { FileManager.default.displayName(atPath: $0) }
 
+    /// Where macOS knows an app with this identifier, also outside the usual folders. Some of them can be gone.
+    var knownPlaces: @Sendable (String) -> [URL] = { id in
+        LSCopyApplicationURLsForBundleIdentifier(id as CFString, nil)?.takeRetainedValue() as? [URL] ?? []
+    }
+
     public init(
         folders: [URL] = defaultFolders,
         library: URL = .libraryDirectory,
@@ -96,10 +102,13 @@ public struct AppCatalog: Sendable {
 
     /// One of them can be a link, for example to another disk, and a link is not followed when a folder is listed.
     private var folders: [URL] {
-        givenFolders.map { folder in
+        let folders = givenFolders.map { folder in
             guard (try? FileManager.default.destinationOfSymbolicLink(atPath: folder.path)) != nil else { return folder }
             return PathGuard.canonical(folder.path).map { URL(filePath: $0) } ?? folder
         }
+        // One can be a link to the other, and each app is listed once.
+        var seen: Set<String> = []
+        return folders.filter { seen.insert($0.path).inserted }
     }
 
     public func installedApps() async -> [InstalledApp] {
@@ -269,11 +278,23 @@ public struct AppCatalog: Sendable {
         name.count >= 3 && !name.contains("/") && !name.hasPrefix(".") && !sharedNames.contains(name.lowercased())
     }
 
+    /// Whether the app can still be opened from another place once this one is gone: the listed app is only a link, or there is
+    /// a copy on another disk. One in the Trash does not count, nor one on a disk image, which cannot be written to.
+    private func staysElsewhere(_ app: InstalledApp) -> Bool {
+        let own = PathGuard.place(of: app.url.path)
+        return ([app.url] + knownPlaces(app.bundleID)).contains { url in
+            guard let path = PathGuard.canonical(url.path), path != own else { return false }
+            // Updaters keep downloaded versions in the library, and Homebrew keeps old ones in its own folder.
+            guard Set(path.pathParts).isDisjoint(with: [".Trash", ".Trashes", "Library", "Caskroom"]) else { return false }
+            return (try? URL(filePath: path).resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly != true
+        }
+    }
+
     /// Where data of the app can be, and why each place is taken to be its own. Not all of them exist.
     func places(of app: InstalledApp, installed: [InstalledApp]) -> [(path: String, reason: Leftover.Reason)] {
         let id = app.bundleID
         let others = installed.filter { $0.id != app.id }
-        let hasCopy = others.contains { $0.bundleID.lowercased() == id.lowercased() }
+        let hasCopy = others.contains { $0.bundleID.lowercased() == id.lowercased() } || staysElsewhere(app)
 
         let exact = [
             "Containers/\(id)", "Caches/\(id)", "HTTPStorages/\(id)", "HTTPStorages/\(id).binarycookies",
