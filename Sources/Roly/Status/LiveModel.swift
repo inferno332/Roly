@@ -30,7 +30,7 @@ private actor LiveSampleWorker {
         }
         let details = isWatched ? detailSampler.sample() : nil
         let sensors = isWatched ? details : (layout.needsSensors
-            ? detailSampler.sampleSensors(includingPower: layout.metrics.contains(.power)) : nil)
+            ? detailSampler.sampleSensors(for: layout.metrics) : nil)
         let diskForAlert = needsDiskAlert ? (metrics.disk ?? sampler.diskUsage()) : nil
         let pressure = details?.memory?.pressure ?? ((isWatched || isWindowVisible) ? IdleHelpers.pressure() : .normal)
         return Reading(metrics: metrics, details: details, sensors: sensors, diskForAlert: diskForAlert, memoryPressure: pressure)
@@ -38,6 +38,14 @@ private actor LiveSampleWorker {
 
     func readNow() -> (LiveMetrics, DetailMetrics) {
         (sampler.sample(), detailSampler.sample())
+    }
+
+    func diskUsage() -> LiveMetrics.Usage? { sampler.diskUsage() }
+    func forgetLastSample() { sampler.forgetLastSample() }
+    /// Loads and speeds are a difference, so they need a first sample to start from.
+    func startOver() {
+        sampler.forgetLastSample()
+        _ = sampler.sample(for: [.network])
     }
 }
 
@@ -68,9 +76,9 @@ final class LiveModel {
     /// Rounded for the menu bar, so it redraws only when the text changes.
     private(set) var menuText = "–"
     /// Set while the overview page is open. The window may still be closed or covered.
-    @ObservationIgnored var showsDetails = false { didSet { if showsDetails && !oldValue { triggerReadNow() } } }
+    @ObservationIgnored var showsDetails = false { didSet { if showsDetails && !oldValue { endPause(); triggerReadNow() } } }
     /// Set by the menu bar panel.
-    @ObservationIgnored var isPanelOpen = false { didSet { if isPanelOpen && !oldValue { triggerReadNow() } } }
+    @ObservationIgnored var isPanelOpen = false { didSet { if isPanelOpen && !oldValue { endPause(); triggerReadNow() } } }
     /// A program that has kept the processor busy for minutes.
     private(set) var busyProcess: String?
     @ObservationIgnored private var sustained = SustainedCPU()
@@ -78,18 +86,27 @@ final class LiveModel {
     @ObservationIgnored private var hasAskedDrive = false
     @ObservationIgnored private let worker = LiveSampleWorker()
     @ObservationIgnored private var immediateReadTask: Task<Void, Never>?
+    /// Runs while nobody can see a value. Cancelled when that may have changed.
+    @ObservationIgnored private var pause: Task<Void, Never>?
+    @ObservationIgnored private let isItemShown: () -> Bool
     @ObservationIgnored private var diskAlert = DiskAlert(hasNotified: UserDefaults.standard.bool(forKey: LiveModel.toldDiskFullKey))
 
-    init() {
+    init(isItemShown: @escaping () -> Bool = { MenuBarItem.isShown }) {
+        self.isItemShown = isItemShown
         path.pathUpdateHandler = { [weak self] path in
             let name = Self.connectionName(
                 isOnline: path.status == .satisfied, usesWiFi: path.usesInterfaceType(.wifi), usesEthernet: path.usesInterfaceType(.wiredEthernet))
             Task { @MainActor in if self?.connection != name { self?.connection = name } }
         }
         path.start(queue: .global(qos: .utility))
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: nil) { [weak self] _ in
+            Task { @MainActor in self?.endPause() }
+        }
+        UserDefaults.onChange { [weak self] in self?.endPause() }
         Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
+                await self.pauseWhileUnseen()
                 let isFirst = await self.sample()
                 // A short first gap makes the rate-based meters appear quickly.
                 try? await Task.sleep(for: isFirst ? .milliseconds(500) : .seconds(2))
@@ -101,6 +118,29 @@ final class LiveModel {
         !isOnline ? nil
             : usesWiFi ? "Wi-Fi" : usesEthernet ? String(localized: "Ethernet") : String(localized: "Other")
     }
+
+    /// No window, panel or menu bar item shows a value.
+    private var isUnseen: Bool {
+        !isPanelOpen && !NSApplication.shared.isWindowVisible && !MenuBarLayout.load().isLive(isItemShown: isItemShown(), text: menuText)
+    }
+
+    private func pauseWhileUnseen() async {
+        guard isUnseen else { return }
+        await worker.forgetLastSample()
+        while isUnseen {
+            if UserDefaults.standard.bool(forKey: Self.tellsDiskFullKey), diskAlert.isDue(), let disk = await worker.diskUsage() { checkDisk(disk) }
+            // That took a moment, and nothing may come between this look and the pause.
+            guard isUnseen else { break }
+            // The disk is still looked at in time, and a missed change would not last.
+            let pause = Task { _ = try? await Task.sleep(for: .seconds(60), tolerance: .seconds(20)) }
+            self.pause = pause
+            await pause.value
+        }
+        await worker.startOver()
+        try? await Task.sleep(for: .milliseconds(500))
+    }
+
+    private func endPause() { pause?.cancel() }
 
     private func sample() async -> Bool {
         // Graphics, sensor and battery readings are the costly part, so skip them when
@@ -133,8 +173,10 @@ final class LiveModel {
         immediateReadTask?.cancel()
         immediateReadTask = Task { [weak self] in
             guard let self else { return }
-            let (newMetrics, newDetails) = await self.worker.readNow()
+            var (newMetrics, newDetails) = await self.worker.readNow()
             guard !Task.isCancelled else { return }
+            // Right after a pause the load is not known yet. The page then keeps its number for half a second.
+            newMetrics.cpuPercent = newMetrics.cpuPercent ?? self.metrics?.cpuPercent
             if self.metrics != newMetrics { self.metrics = newMetrics }
             if self.details != newDetails { self.details = newDetails }
             if let pressure = newDetails.memory?.pressure, self.memoryPressure != pressure {

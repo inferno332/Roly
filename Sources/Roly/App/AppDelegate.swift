@@ -31,13 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cleanReminder.applySetting()
         Notifier.shared.onClick(.diskFull) { _, _ in PageRequest.shared.show(.clean) }
         Notifier.shared.onClick(.cleanReminder) { _, _ in PageRequest.shared.show(.clean) }
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [capture, removedApps, accessories, cleanReminder] _ in
-            MainActor.assumeIsolated {
-                capture.applySetting()
-                accessories.applySetting()
-                cleanReminder.applySetting()
-                removedApps.applySetting()
-            }
+        UserDefaults.onChange { [capture, removedApps, accessories, cleanReminder] in
+            capture.applySetting()
+            accessories.applySetting()
+            cleanReminder.applySetting()
+            removedApps.applySetting()
         }
         // One turn later, when the window is open.
         let isFirstStart = !UserDefaults.standard.bool(forKey: "welcomeShown")

@@ -15,9 +15,7 @@ final class WindowWatcher: NSObject {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(becameMain), name: NSWindow.didBecomeMainNotification, object: nil)
         center.addObserver(self, selector: #selector(willClose), name: NSWindow.willCloseNotification, object: nil)
-        center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { WindowWatcher.shared.settingsChanged() }
-        }
+        UserDefaults.onChange { WindowWatcher.shared.settingsChanged() }
         guard keepsClosed else { return }
         self.keepsClosed = true
         center.addObserver(self, selector: #selector(appeared), name: NSWindow.didChangeOcclusionStateNotification, object: nil)

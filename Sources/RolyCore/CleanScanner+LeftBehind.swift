@@ -47,32 +47,22 @@ extension CleanScanner {
     /// What is left of downloads that stopped: nothing was written for a week, and no program has it open.
     public func unfinishedDownloads(idleFor days: Int = 7, now: Date = .now) async -> [CleanItem] {
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        return FolderReader.withoutDownloads {
+        let idle = FolderReader.withoutDownloads {
             downloadFiles { Self.downloader(of: $0) != nil }.filter { file in
                 Self.isOnThisMac(file) && Self.isUnused(file, since: limit) && isMovable(file)
                     // Safari's is a folder, whose own date does not show what is written inside.
                     && FileSize.allocatedAndChanged(at: file).changed.map { $0 < limit } ?? false
-                    && !Self.isOpen(file)
             }
+        }
+        // Takes most of a second, so only when there is something to ask about. Not `proc_listpidspath`, which passes over a
+        // program that closes any file at that moment.
+        guard !idle.isEmpty, let use = try? FolderUse.current(in: idle.map { PathGuard.place(of: $0.path) }, home: home) else { return [] }
+        return idle.filter { !use.isUsed(PathGuard.place(of: $0.path)) }
             .map { file in
                 single(file, category: .downloadRemains,
                        title: String(localized: "Unfinished download (\(Self.downloader(of: file) ?? "")): \(file.lastPathComponent)"))
             }
             .sorted { $0.size > $1.size }
-        }
-    }
-
-    /// Whether a program has the file, or one in the folder, open. True when macOS does not tell. Takes about 0.2 seconds for
-    /// each file, where `FolderUse` takes over a second, so it is the last question.
-    private static func isOpen(_ file: URL) -> Bool {
-        let inside = FileManager.default.enumerator(at: file, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        return ([file] + inside).contains { file in
-            var programs = [pid_t](repeating: 0, count: 16)
-            let space = Int32(programs.count * MemoryLayout<pid_t>.size)
-            // A program that only waits for news of the file, as Spotlight does, does not count.
-            return proc_listpidspath(
-                UInt32(PROC_ALL_PIDS), 0, file.path, UInt32(PROC_LISTPIDSPATH_EXCLUDE_EVTONLY), &programs, space) != 0
-        }
     }
 
     /// The program that adds this ending to a name until the download is complete.

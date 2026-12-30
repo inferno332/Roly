@@ -9,6 +9,8 @@ final class SensorReader {
     private var cpuKeys: [UInt32] = []
     private var gpuKeys: [UInt32] = []
     private var fanKeys: [UInt32] = []
+    /// A key keeps its size and type, and asking for them takes as long as reading the value.
+    private var formats: [UInt32: (size: Int, type: String)] = [:]
 
     init?() {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
@@ -62,9 +64,17 @@ final class SensorReader {
     }
 
     private func float(_ key: UInt32) -> Double? {
-        guard let info = call(key: key, command: 9), case let size = Int(info.load(at: 28)), (1...32).contains(size),
-              let data = bytes(key, size: size) else { return nil }
-        return SensorKey.value(data, type: Self.text(info.load(at: 32)))
+        guard let format = format(of: key), let data = bytes(key, size: format.size) else { return nil }
+        return SensorKey.value(data, type: format.type)
+    }
+
+    /// No answer is not kept, so the key is asked again the next time.
+    private func format(of key: UInt32) -> (size: Int, type: String)? {
+        if let known = formats[key] { return known }
+        guard let info = call(key: key, command: 9), case let size = Int(info.load(at: 28)), (1...32).contains(size) else { return nil }
+        let format = (size, Self.text(info.load(at: 32)))
+        formats[key] = format
+        return format
     }
 
     private func bytes(_ key: UInt32, size: Int) -> [UInt8]? {

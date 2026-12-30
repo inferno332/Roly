@@ -59,6 +59,9 @@ public struct MenuBarLayout: Equatable, Sendable {
         return showsIcon || text.isEmpty ? .gauge : nil
     }
 
+    /// True when the item can show a reading, or still shows an old one that a change of the settings took away.
+    public func isLive(isItemShown: Bool, text: String) -> Bool { isItemShown && !(metrics.isEmpty && text.isEmpty) }
+
     public var needsSensors: Bool { metrics.contains(where: \.needsSensors) }
 
     public static func load(from defaults: UserDefaults = .standard) -> MenuBarLayout {

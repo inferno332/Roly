@@ -20,9 +20,9 @@ public struct DuplicateFinder: Sendable {
     public init(home: String = URL.homeDirectory.path) { self.home = home }
 
     /// Looks among `paths`, which `PersonalFiles` lists.
-    public func scan(_ paths: [String]) async -> Result { group(paths) }
+    public func scan(_ paths: [String]) async -> Result { await group(paths) }
 
-    func group(_ paths: [String]) -> Result {
+    func group(_ paths: [String]) async -> Result {
         var bySize: [Int64: [File]] = [:], seen = Set<UInt64>()
         for path in paths {
             var info = stat()
@@ -35,23 +35,22 @@ public struct DuplicateFinder: Sendable {
                 .init(path: path, size: Int64(info.st_blocks) * 512, created: Double(info.st_birthtimespec.tv_sec), stamp: FileStamp(info)))
         }
         var result = Result()
-        for files in bySize.values where files.count > 1 {
-            // Only files that start the same are read to the end.
-            for copies in Self.alike(files, upTo: Self.start).flatMap({ Self.alike($0) }) {
-                let sorted = copies.sorted { ($0.created, $0.path) < ($1.created, $1.path) }
-                let clone = Self.cloneID(sorted[0].path)
-                let extra = sorted.dropFirst().map { (file: $0, clone: Self.cloneID($0.path)) }.filter { clone == nil || $0.clone != clone }
-                guard !extra.isEmpty else { continue }
-                // Extra copies can share their space with each other. The first of them counts it for all.
-                var counted = Set<UInt64>()
-                let original = sorted[0].path, kept = KeptCopy(path: original, stamp: sorted[0].stamp)
-                result.kept.insert(original)
-                let shown = original.hasPrefix(home) ? "~" + original.dropFirst(home.count) : original
-                result.items += extra.map { file, clone in
-                    let size = clone.map { counted.insert($0).inserted } == false ? 0 : file.size
-                    return CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
-                                     location: file.path, requests: [.init(path: file.path, size: size, purpose: .userFile, stamp: file.stamp, kept: [kept])])
-                }
+        let sameSize = bySize.values.filter { $0.count > 1 && !Self.shareSpace($0) }
+        // Only files that start the same are read to the end.
+        for copies in await Self.alike(Self.alike(sameSize, upTo: Self.start)) {
+            let sorted = copies.sorted { ($0.created, $0.path) < ($1.created, $1.path) }
+            let clone = Self.cloneID(sorted[0].path)
+            let extra = sorted.dropFirst().map { (file: $0, clone: Self.cloneID($0.path)) }.filter { clone == nil || $0.clone != clone }
+            guard !extra.isEmpty else { continue }
+            // Extra copies can share their space with each other. The first of them counts it for all.
+            var counted = Set<UInt64>()
+            let original = sorted[0].path, kept = KeptCopy(path: original, stamp: sorted[0].stamp)
+            result.kept.insert(original)
+            let shown = original.hasPrefix(home) ? "~" + original.dropFirst(home.count) : original
+            result.items += extra.map { file, clone in
+                let size = clone.map { counted.insert($0).inserted } == false ? 0 : file.size
+                return CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
+                                 location: file.path, requests: [.init(path: file.path, size: size, purpose: .userFile, stamp: file.stamp, kept: [kept])])
             }
         }
         if Task.isCancelled { return Result() }
@@ -78,13 +77,21 @@ public struct DuplicateFinder: Sendable {
         }
     }
 
-    /// Groups of two or more files with the same content, up to `limit` bytes.
-    private static func alike(_ files: [File], upTo limit: Int = .max) -> [[File]] {
-        var same: [SHA256.Digest: [File]] = [:]
-        for file in files {
-            if let digest = digest(file.path, upTo: limit) { same[digest, default: []].append(file) }
+    /// None of them would be offered, whatever is in them, so they need not be read.
+    private static func shareSpace(_ files: [File]) -> Bool {
+        guard let clone = cloneID(files[0].path) else { return false }
+        return files.dropFirst().allSatisfy { cloneID($0.path) == clone }
+    }
+
+    /// Splits each group into files with the same content, up to `limit` bytes. A file without another like it is left out.
+    private static func alike(_ groups: [[File]], upTo limit: Int = .max) async -> [[File]] {
+        let files = groups.enumerated().flatMap { group, files in files.map { (group: group, file: $0) } }
+        let digests = await files.concurrentMap { digest($0.file.path, upTo: limit) }
+        var same: [Int: [SHA256.Digest: [File]]] = [:]
+        for (found, digest) in zip(files, digests) {
+            if let digest { same[found.group, default: [:]][digest, default: []].append(found.file) }
         }
-        return same.values.filter { $0.count > 1 }
+        return same.values.flatMap(\.values).filter { $0.count > 1 }
     }
 
     /// Nil when the file cannot be read or the search was cancelled.

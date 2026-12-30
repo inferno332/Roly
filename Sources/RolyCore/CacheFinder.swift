@@ -37,11 +37,16 @@ public struct CacheFinder: Sendable {
     public func search() async -> Result {
         let programs = try? await runningPrograms()
         let whitelist = MoleWhitelist(home: home)
+        let candidates = await candidates()
+        // Nil for what is never listed. The checks read the disk, so they run side by side and are put together in order.
+        let checks = await candidates.concurrentMap { found in
+            whitelist.covers(found.path) || holdsLiveData(found.path) ? nil : isIdle(found, programs)
+        }
+        guard !Task.isCancelled else { return Result() }
         var sections: [String: String] = [:], result = Result()
-        for found in candidates() where sections[found.path] == nil {
-            guard !Task.isCancelled else { return Result() }
-            guard !whitelist.covers(found.path), !holdsLiveData(found.path) else { continue }
-            if isIdle(found, programs) {
+        for (found, isIdle) in zip(candidates, checks) where sections[found.path] == nil {
+            guard let isIdle else { continue }
+            if isIdle {
                 sections[found.path] = found.section
             } else if programs != nil {
                 result.inUse.append(found.path)
@@ -73,10 +78,10 @@ public struct CacheFinder: Sendable {
     }
     private static let apps = "App caches", browsers = "Browsers", developer = "Developer tools", devices = "Device backups & firmware"
 
-    private func candidates() -> [Candidate] {
-        appCaches() + profiles() + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions()
-            + edgeUpdates() + installedUpdates() + shell()
-            + (canReadContainers ? containers() : [])
+    private func candidates() async -> [Candidate] {
+        let profiles = await profiles(), containers = canReadContainers ? await containers() : []
+        return appCaches() + profiles + logs() + tools() + oldDeviceFiles() + firmware() + oldExtensions()
+            + edgeUpdates() + installedUpdates() + shell() + containers
     }
 
     private func appCaches() -> [Candidate] {
@@ -94,11 +99,11 @@ public struct CacheFinder: Sendable {
     }
 
     /// Caches inside the profiles of Chromium browsers and Electron apps.
-    private func profiles() -> [Candidate] {
+    private func profiles() async -> [Candidate] {
         let root = home + "/Library/Application Support"
-        return folders(in: root).filter { !CacheRules.keeps($0) }.flatMap { name in
+        return await folders(in: root).filter { !CacheRules.keeps($0) }.concurrentMap { name in
             profileCaches(in: root + "/" + name, depth: 4, needsMarks: true).map { Candidate(section: section(of: name), path: $0) }
-        }
+        }.flatMap(\.self)
     }
 
     private func profileCaches(in folder: String, depth: Int, needsMarks: Bool) -> [String] {
@@ -120,19 +125,19 @@ public struct CacheFinder: Sendable {
         CacheRules.browsers.contains(app) ? Self.browsers : CacheRules.developerApps.contains(app) ? Self.developer : Self.apps
     }
 
-    private func containers() -> [Candidate] {
+    private func containers() async -> [Candidate] {
         let library = home + "/Library"
         let sandboxed = folders(in: library + "/Containers").filter { !CacheRules.keeps($0) }
             .map { library + "/Containers/\($0)/Data/Library" }
         let own = sandboxed.map { $0 + "/Caches" }
         // Chromium and Electron apps from the App Store keep their profile in here.
-        let profiles = sandboxed.map { $0 + "/Application Support" }.filter(isRealFolder)
-            .flatMap { profileCaches(in: $0, depth: 5, needsMarks: true) }
+        let profiles = await sandboxed.map { $0 + "/Application Support" }.filter(isRealFolder)
+            .concurrentMap { profileCaches(in: $0, depth: 5, needsMarks: true) }.flatMap(\.self)
         let shared = folders(in: library + "/Group Containers").filter { !CacheRules.keeps($0) }
             .map { library + "/Group Containers/\($0)/Library/Caches" }
         let maps = ["Library/Caches", "tmp"].map { library + "/Containers/\(CacheRules.mapsContainer)/Data/" + $0 }
         // macOS makes the folder itself, so only what is in it goes.
-        return ((own + shared + maps).flatMap(contents) + profiles).map { Candidate(section: Self.apps, path: $0) }
+        return await ((own + shared + maps).concurrentMap(contents).flatMap(\.self) + profiles).map { Candidate(section: Self.apps, path: $0) }
     }
 
     private func logs() -> [Candidate] {

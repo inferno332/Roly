@@ -25,7 +25,7 @@ public struct LiveMetrics: Equatable, Sendable {
         public var percent: Double { total > 0 ? Double(used) / Double(total) * 100 : 0 }
     }
     /// Nil on the first sample: CPU load is a difference between two samples.
-    public let cpuPercent: Double?
+    public var cpuPercent: Double?
     public let memory: Usage?
     public let disk: Usage?
     public let gpuPercent: Double?
@@ -77,6 +77,9 @@ public struct LiveSampler {
         LiveMetrics(cpuPercent: cpu(), memory: memory(), disk: diskUsage(), gpuPercent: gpu(),
                     network: network(), battery: battery())
     }
+
+    /// Call it before a pause, or the next load and speed would be an average over all of it.
+    public mutating func forgetLastSample() { (previous, lastPercent, previousTraffic) = (nil, nil, nil) }
 
     private mutating func cpu() -> Double? {
         var info = host_cpu_load_info()

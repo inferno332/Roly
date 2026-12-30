@@ -84,11 +84,11 @@ public struct DetailSampler {
                      cores: cores(), memory: memory(), disk: disk(), battery: battery(), uptime: Self.uptime)
     }
 
-    /// Only the sensor readings, and the battery for power when asked. The menu bar uses this.
-    public mutating func sampleSensors(includingPower: Bool) -> DetailMetrics {
-        .init(cpuTemperature: sensors?.cpuTemperature, gpuTemperature: sensors?.gpuTemperature,
-              fans: sensors?.fans ?? [], cores: [], memory: nil, disk: nil,
-              battery: includingPower ? battery() : nil, uptime: 0)
+    /// Only what the menu bar shows. A temperature is the average of dozens of sensors, each read by itself.
+    public mutating func sampleSensors(for metrics: [MenuBarMetric]) -> DetailMetrics {
+        .init(cpuTemperature: metrics.contains(.temperature) ? sensors?.cpuTemperature : nil, gpuTemperature: nil,
+              fans: metrics.contains(.fan) ? sensors?.fans ?? [] : [], cores: [], memory: nil, disk: nil,
+              battery: metrics.contains(.power) ? battery() : nil, uptime: 0)
     }
 
     /// Time since boot, sleep included.
