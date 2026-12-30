@@ -11,7 +11,7 @@ Measured on 31 December 2026 on one Mac (Apple silicon, 10 cores, macOS 27, home
 | What an app leaves behind | mostly below 0.6 s | 1 to 4.6 s (`mo uninstall --dry-run`) |
 | Home folder | 5.6 to 6 s | 6 to 11 s (`mo analyze --json`) |
 | Whole disk, first time | 12 s | 20 s |
-| Whole disk, again | 12 s | 0.06 s, from its saved result |
+| Whole disk, again | the last result at once, new sizes after 12 s | 0.06 s, from its saved result |
 | A folder inside one that was scanned | up to 0.06 s | not measured |
 
 The searches do not cover exactly the same files. By size, Roly finds 97 % of the caches that Mole lists, and some that Mole does not.

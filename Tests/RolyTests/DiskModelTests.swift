@@ -267,6 +267,45 @@ struct DiskModelTests {
         }
     }
 
+    /// What the last scan found is there at once, but only to look at.
+    @Test func showsTheLastResultWhileItScansAgain() async throws {
+        try await TestHome.run { home in
+            let film = try home.file("Documents/film.mov")
+            _ = await scanned(home)
+
+            let (hold, release) = AsyncStream.makeStream(of: Void.self)
+            let model = DiskModel(folder: home.support) { folder in
+                for await _ in hold {}
+                return try list(folder)
+            }
+            try home.file("Documents/new.mov")
+            model.start(at: home.home.appending(path: "Documents"))
+            #expect(model.isScanning && model.shownFrom != nil)
+            #expect(model.entries.map(\.name) == ["film.mov"] && model.report?.totalSize == 100)
+            await model.trash(model.entries, using: home.history)
+            #expect(home.exists(film), "An old result proves nothing about the file")
+
+            release.finish()
+            await wait { !model.isScanning }
+            #expect(model.shownFrom == nil && model.entries.count == 2)
+        }
+    }
+
+    @Test func stoppingLeavesNoOldResultBehind() async throws {
+        try await TestHome.run { home in
+            try home.file("Documents/film.mov")
+            _ = await scanned(home)
+            let model = DiskModel(folder: home.support) { _ in
+                try await Task.sleep(for: .seconds(60))
+                throw CancellationError()
+            }
+            model.start(at: home.home.appending(path: "Documents"))
+            #expect(model.report != nil)
+            model.cancel()
+            #expect(model.report == nil && model.entries.isEmpty && model.shownFrom == nil && !model.isScanning)
+        }
+    }
+
     @Test func showsTheLastFolderAgainWhenAScanFails() async throws {
         struct Failed: Error {}
         try await TestHome.run { home in

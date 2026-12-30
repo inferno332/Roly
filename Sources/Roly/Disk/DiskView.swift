@@ -31,7 +31,7 @@ struct DiskView: View {
 
     var body: some View {
         Group {
-            if model.isScanning {
+            if model.isScanning, model.shownFrom == nil {
                 SlidingCottonSheet(mode: .split) {
                     VStack(alignment: .leading, spacing: 0) {
                         topStrip
@@ -50,12 +50,13 @@ struct DiskView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         topStrip
                         notices
+                        if let date = model.shownFrom { LastScanStrip(date: date, cancel: model.cancel) }
                         DiskSummary(report: report, trail: model.trail, growth: model.growth, note: model.note(for: report.path), open: model.go) {
                             LedgerSearchField(text: $query, prompt: String(localized: "Search this folder"), width: showsWideTable ? 210 : 168)
                         }
-                        content(report)
+                        content(report).disabled(model.shownFrom != nil)
                         let moving = model.selection.toMove
-                        if !moving.isEmpty {
+                        if !moving.isEmpty, model.shownFrom == nil {
                             TrashBar(
                                 count: moving.count,
                                 size: model.selection.size,
@@ -72,7 +73,7 @@ struct DiskView: View {
                     .motion(Motion.settle, value: model.selection.toMove.isEmpty)
                     .motion(Motion.settle, value: model.result == nil)
                 } wideStage: {
-                    PaperMapStage { map(report, showsRoly: true) }
+                    PaperMapStage { map(report, showsRoly: true).disabled(model.shownFrom != nil) }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -230,7 +231,7 @@ struct DiskView: View {
                     if query.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } else { ContentUnavailableView.search(text: query) }
                 }
             }
-            .task(id: report.path) {
+            .task(id: "\(report.path) \(model.isScanning)") {
                 kind = nil
                 let found = await Self.lastUse(of: report.largeFilesBySize)
                 // Another folder may be open by now, and its answer can be there already.

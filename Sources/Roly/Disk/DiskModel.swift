@@ -24,6 +24,9 @@ final class DiskModel {
     /// What was put back while a move ran or waited.
     @ObservationIgnored private var restoredMeanwhile: Set<String> = []
     private let snapshots: JSONStore<ScanHistory>
+    private let lastScans: JSONStore<LastScans>
+    /// Set while the page shows what an earlier scan found, until the one that runs is done. Nothing can be picked meanwhile.
+    private(set) var shownFrom: Date?
     private let analyze: @Sendable (URL) async throws -> DiskReport
     /// Opens a folder inside one that was scanned, without another scan.
     private let memory: DiskMemory
@@ -42,6 +45,7 @@ final class DiskModel {
     ) {
         // `scans.json` holds sizes measured by Mole, which counts less. Comparing with them would show growth that never was.
         snapshots = JSONStore(name: "disk-sizes.json", folder: folder)
+        lastScans = JSONStore(name: "disk-last.json", folder: folder)
         self.memory = memory
         self.analyze = analyze ?? { try await memory.report(of: $0) }
         (self.movable, self.appNames) = (movable, appNames)
@@ -88,12 +92,13 @@ final class DiskModel {
     func cancel() {
         task?.cancel()
         isScanning = false
+        hideLast()
         returnToBefore()
     }
 
     /// A scan that follows another unfinished one keeps the last folder that was shown.
     private func remember() {
-        if let nav, report != nil { before = (nav, scanned) }
+        if let nav, report != nil, shownFrom == nil { before = (nav, scanned) }
     }
 
     private func returnToBefore() {
@@ -125,6 +130,7 @@ final class DiskModel {
         }
         report = nil
         isScanning = true
+        showLast(of: folder)
         task = Task {
             do {
                 let found = try await analyze(folder)
@@ -134,8 +140,10 @@ final class DiskModel {
                 show(found, growth: growth)
                 selection.removeMissing()
                 scanned[folder.path] = (found, growth)
+                keepAsLast(found)
             } catch {
                 guard !Task.isCancelled else { return }
+                hideLast()
                 self.error = error.localizedDescription
                 returnToBefore()
             }
@@ -143,9 +151,29 @@ final class DiskModel {
         }
     }
 
+    /// Only for a folder that was chosen for a scan. Those inside it are known from that scan.
+    private func showLast(of folder: URL) {
+        shownFrom = nil
+        guard nav?.folders.count == 1, let last = lastScans.load()?.report(of: folder.path) else { return }
+        (report, entries, growth, shownFrom) = (last.report, last.report.entriesBySize, nil, last.date)
+    }
+
+    private func hideLast() {
+        guard shownFrom != nil else { return }
+        (report, entries, shownFrom) = (nil, [], nil)
+    }
+
+    private func keepAsLast(_ found: DiskReport) {
+        guard nav?.folders.count == 1 else { return }
+        var all = lastScans.load() ?? LastScans()
+        all.record(found)
+        try? lastScans.save(all)
+    }
+
     private func show(_ found: DiskReport, growth: ScanGrowth?) {
         self.growth = growth
         before = nil
+        shownFrom = nil
         entries = found.entriesBySize
         report = found
         selection.refresh(with: entries + found.largeFilesBySize)
